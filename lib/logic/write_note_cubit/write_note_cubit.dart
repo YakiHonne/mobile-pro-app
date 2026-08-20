@@ -1,0 +1,291 @@
+// ignore_for_file: constant_identifier_names
+
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nostr_core_enhanced/core/nostr_core_repository.dart';
+import 'package:nostr_core_enhanced/nostr/nostr.dart';
+import 'package:nostr_core_enhanced/utils/utils.dart';
+
+import '../../common/functions/diverse_functions.dart';
+import '../../models/base_model.dart';
+import '../../repositories/nostr_functions_repository.dart';
+import '../../utils/bot_toast_util.dart';
+import '../../utils/utils.dart';
+
+part 'write_note_state.dart';
+
+class WriteNoteCubit extends Cubit<WriteNoteState> {
+  WriteNoteCubit(
+    BaseEventModel? quotedNote, {
+    required bool isMention,
+    required bool isQuote,
+  }) : super(
+         WriteNoteState(
+           medias: const [],
+           imetas: const [],
+           isQuotedContentAvailable: quotedNote != null,
+           quotedContent: quotedNote,
+           isMention: isMention,
+           isQuote: isQuote,
+         ),
+       );
+
+  void addMedia(List<Map<String, String>> mediaData) {
+    if (!isClosed) {
+      final links = mediaData.map((e) => e['url'] ?? '').toList();
+      emit(
+        state.copyWith(
+          medias: List.from(state.medias)..addAll(links),
+          imetas: List.from(state.imetas)..addAll(mediaData),
+        ),
+      );
+    }
+  }
+
+  void removeMedia(int index) {
+    if (!isClosed) {
+      emit(
+        state.copyWith(
+          medias: List.from(state.medias)..removeAt(index),
+          imetas: List.from(state.imetas)..removeAt(index),
+        ),
+      );
+    }
+  }
+
+  void removeQuotedNote() {
+    if (!isClosed) {
+      emit(state.copyWith(isQuotedContentAvailable: false));
+    }
+  }
+
+  Future<void> postNote({
+    required String content,
+    required Function(Event) onSuccess,
+    required EventSigner signer,
+    Map<String, dynamic>? replyContent,
+    DateTime? scheduled,
+    bool isPremium = false,
+  }) async {
+    final ae = state.quotedContent;
+
+    if (content.trim().isEmpty && !state.isQuotedContentAvailable) {
+      BotToastUtils.showError(t.note_editor_empty_error);
+      return;
+    }
+
+    String updatedContent = content;
+    final pTags = getPtags(content);
+
+    List<List<String>>? replyData;
+
+    if (replyContent != null) {
+      if (replyContent['pTags'] != null) {
+        pTags.addAll(
+          (replyContent['pTags'] as List<String>?)?.where(
+                (e) => e.isNotEmpty,
+              ) ??
+              [],
+        );
+      }
+
+      final rPubkey = replyContent['pubkey'];
+      if (rPubkey != null &&
+          (rPubkey as String).isNotEmpty &&
+          rPubkey != signer.getPublicKey()) {
+        pTags.add(rPubkey);
+      }
+
+      if (replyContent['replyData'] != null) {
+        replyData = replyContent['replyData'];
+      }
+    }
+
+    String? qTag;
+
+    if (state.isQuotedContentAvailable && state.isQuote) {
+      qTag = getBaseEventModelId(ae!);
+      updatedContent = '$updatedContent \nnostr:${ae.getScheme()}';
+      if (!pTags.contains(ae.pubkey)) {
+        pTags.add(ae.pubkey);
+      }
+    }
+
+    updatedContent = sanitizeContent(updatedContent);
+
+    final hashtags = getTtags(content);
+    final nadresses = getNaddr(content);
+
+    for (final naddr in nadresses) {
+      if (naddr.pubkey.isNotEmpty) {
+        pTags.add(naddr.pubkey);
+      }
+    }
+
+    final tags = [
+      if (qTag != null) ['q', qTag],
+      if (pTags.isNotEmpty) ...pTags.map((p) => ['p', p, '', 'mention']),
+      if (hashtags.isNotEmpty) ...hashtags.map((t) => ['t', t.split('#')[1]]),
+      if (nadresses.isNotEmpty)
+        ...Nip33.coordinatesToTagsWithMentions(nadresses),
+      if (replyData != null) ...replyData,
+      if (isPremium) ['-'],
+      if (isPremium) ['nip63'],
+    ];
+
+    for (final imeta in state.imetas) {
+      if (imeta['url'] != null &&
+          (state.medias.contains(imeta['url']) ||
+              updatedContent.contains(imeta['url']!))) {
+        final imetaTag = <String>['imeta'];
+        imeta.forEach((key, value) {
+          if (value.isNotEmpty &&
+              (key == 'url' ||
+                  key == 'm' ||
+                  key == 'x' ||
+                  key == 'size' ||
+                  key == 'dim' ||
+                  key == 'blurhash' ||
+                  key == 'duration')) {
+            imetaTag.add('$key $value');
+          }
+        });
+        tags.add(imetaTag);
+      }
+    }
+
+    final cancel = BotToastUtils.showLoading();
+
+    final event = await Event.genEvent(
+      kind: EventKind.TEXT_NOTE,
+      tags: tags,
+      content: updatedContent,
+      signer: signer,
+      createdAt: scheduled?.toSecondsSinceEpoch() ?? 0,
+    );
+
+    cancel.call();
+
+    if (event == null) {
+      BotToastUtils.showError(t.note_editor_error_generating);
+
+      return;
+    }
+
+    await _sendAndVerify(
+      event: event,
+      onSuccess: onSuccess,
+      replyContent: replyContent,
+      scheduled: scheduled,
+      isPremium: isPremium,
+    );
+  }
+
+  Future<void> _sendAndVerify({
+    required Event event,
+    Function(Event)? onSuccess,
+    Map<String, dynamic>? replyContent,
+    DateTime? scheduled,
+    bool isPremium = false,
+  }) async {
+    String? pubkey;
+    if (state.isQuotedContentAvailable) {
+      pubkey = state.quotedContent!.pubkey;
+    }
+    if (replyContent != null) {
+      pubkey = replyContent['pubkey'] as String?;
+    }
+
+    final List<String> relays;
+    if (isPremium) {
+      final infos = relayInfoCubit.state.relayInfos;
+      final userUrls = currentUserRelayList.urls.toList();
+      final nip63Relays = userUrls
+          .where((url) => infos[url]?.nips.contains('63') == true)
+          .toList();
+
+      if (nip63Relays.isEmpty) {
+        BotToastUtils.showError(t.note_editor_no_premium_relays);
+        return;
+      }
+
+      relays = nip63Relays;
+    } else if (pubkey != null) {
+      relays = await broadcastRelays(pubkey);
+    } else {
+      relays = currentUserRelayList.writes;
+    }
+
+    if (relays.isEmpty) {
+      BotToastUtils.showError(t.note_editor_no_relays);
+      return;
+    }
+
+    final bool isSuccessful;
+
+    if (scheduled != null) {
+      isSuccessful = await submitEventScheduled(event: event, relays: relays);
+    } else {
+      isSuccessful = await NostrFunctionsRepository.sendEvent(
+        event: event,
+        relays: relays,
+        setProgress: true,
+        destinationPubkey: pubkey,
+      );
+    }
+
+    lg.i(isSuccessful);
+    if (isSuccessful) {
+      BotToastUtils.showSuccess(
+        scheduled != null
+            ? t.note_editor_schedule_success
+            : t.note_editor_publish_success,
+      );
+      _resetDraft(replyContent);
+      onSuccess?.call(event);
+    } else {
+      BotToastUtils.showError(t.note_editor_error_sending);
+    }
+  }
+
+  Future<bool> submitEventScheduled({
+    required Event event,
+    required List<String> relays,
+  }) async {
+    final dvmMaster = await NostrFunctionsRepository.getDvmMasterResponse();
+
+    if (dvmMaster == null) {
+      BotToastUtils.showError(t.note_editor_error_sending);
+      return false;
+    }
+
+    final giftWrap = await dvmMaster.generateScheduleEvent(
+      relays: relays,
+      event: event,
+      dvmPubkey: DEFAULT_SCHEDULE_DVM_PUBKEY,
+      signer: currentSigner!,
+    );
+
+    if (giftWrap == null) {
+      BotToastUtils.showError(t.note_editor_error_sending);
+      return false;
+    }
+
+    return NostrFunctionsRepository.sendEvent(
+      event: giftWrap,
+      relays: dvmMaster.relays,
+      setProgress: true,
+    );
+  }
+
+  void _resetDraft(Map<String, dynamic>? replyContent) {
+    if (replyContent != null) {
+      final replyId = replyContent['id'] as String?;
+      if (replyId != null && replyId.isNotEmpty) {
+        nostrRepository.deleteNoteReplyDraft(id: replyId);
+      }
+    } else {
+      nostrRepository.deleteNoteDraft();
+    }
+  }
+}

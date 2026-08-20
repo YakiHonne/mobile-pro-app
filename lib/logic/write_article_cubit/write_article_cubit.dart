@@ -1,0 +1,274 @@
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nostr_core_enhanced/nostr/nostr.dart';
+import 'package:nostr_core_enhanced/utils/utils.dart';
+
+import '../../models/article_model.dart';
+import '../../repositories/nostr_functions_repository.dart';
+import '../../utils/bot_toast_util.dart';
+import '../../utils/utils.dart';
+
+part 'write_article_state.dart';
+
+class WriteArticleCubit extends Cubit<WriteArticleState> {
+  WriteArticleCubit({this.article})
+    : super(
+        WriteArticleState(
+          title: article?.title ?? '',
+          content: article?.content ?? '',
+          imageLink: article?.image ?? '',
+          excerpt: article?.summary ?? '',
+          isSensitive: article?.isSensitive ?? false,
+          isPremium: article?.isPremium ?? false,
+          keywords: article?.hashTags.toSet() ?? {},
+          isDraft: article?.isDraft ?? false,
+          imetas: const [],
+        ),
+      ) {
+    _initAutoSave();
+  }
+
+  final Article? article;
+  late ArticleAutoSaveModel _autoSave;
+
+  void _initAutoSave() {
+    final drafts = nostrRepository.userDrafts;
+    if (article == null && drafts != null && drafts.articleDraft.isNotEmpty) {
+      _loadDraft(drafts.articleDraft);
+    } else {
+      _autoSave = ArticleAutoSaveModel(
+        content: article?.content ?? '',
+        title: article?.title ?? '',
+        description: article?.summary ?? '',
+        isSensitive: article?.isSensitive ?? false,
+        tags: article?.hashTags ?? [],
+      );
+    }
+  }
+
+  void _loadDraft(String json) {
+    _autoSave = ArticleAutoSaveModel.fromJson(json);
+    if (!isClosed) {
+      emit(
+        state.copyWith(
+          title: _autoSave.title,
+          content: _autoSave.content,
+          excerpt: _autoSave.description,
+          isSensitive: _autoSave.isSensitive,
+          keywords: _autoSave.tags.toSet(),
+        ),
+      );
+    }
+  }
+
+  void _persistAutoSave() {
+    final isEmpty =
+        _autoSave.title.trim().isEmpty && _autoSave.content.trim().isEmpty;
+    nostrRepository.saveArticleDraft(
+      article: isEmpty ? '' : _autoSave.toJson(),
+    );
+  }
+
+  // ── State mutations ──────────────────────────────────────────────────────
+
+  void setTitle(String title) {
+    if (isClosed) return;
+    emit(state.copyWith(title: title));
+    _autoSave = _autoSave.copyWith(title: title);
+    _persistAutoSave();
+  }
+
+  void setContent(String content) {
+    if (isClosed) return;
+    emit(state.copyWith(content: content));
+    _autoSave = _autoSave.copyWith(content: content);
+    _persistAutoSave();
+  }
+
+  void setExcerpt(String excerpt) {
+    if (isClosed) return;
+    emit(state.copyWith(excerpt: excerpt));
+    _autoSave = _autoSave.copyWith(description: excerpt);
+    _persistAutoSave();
+  }
+
+  void setImage(String url) {
+    if (!isClosed) emit(state.copyWith(imageLink: url));
+  }
+
+  void clearImage() {
+    if (!isClosed) emit(state.copyWith(imageLink: ''));
+  }
+
+  void toggleSensitive() {
+    if (isClosed) return;
+    emit(state.copyWith(isSensitive: !state.isSensitive));
+    _autoSave = _autoSave.copyWith(isSensitive: state.isSensitive);
+    _persistAutoSave();
+  }
+
+  // ponytail: not autosaved, unlike isSensitive; persist it if users lose the
+  // toggle across drafts often enough to complain.
+  void togglePremium() {
+    if (!isClosed) emit(state.copyWith(isPremium: !state.isPremium));
+  }
+
+  void addKeyword(String keyword) {
+    final kw = keyword.trim();
+    if (kw.isEmpty || state.keywords.contains(kw)) return;
+    final updated = {...state.keywords, kw};
+    if (!isClosed) emit(state.copyWith(keywords: updated));
+    _autoSave = _autoSave.copyWith(tags: updated.toList());
+    _persistAutoSave();
+  }
+
+  void removeKeyword(String keyword) {
+    if (!state.keywords.contains(keyword)) return;
+    final updated = Set<String>.from(state.keywords)..remove(keyword);
+    if (!isClosed) emit(state.copyWith(keywords: updated));
+    _autoSave = _autoSave.copyWith(tags: updated.toList());
+    _persistAutoSave();
+  }
+
+  void addImeta(Map<String, String> data) {
+    if (!isClosed) {
+      emit(state.copyWith(imetas: List.from(state.imetas)..add(data)));
+    }
+  }
+
+  void deleteDraft() {
+    nostrRepository.deleteArticleDraft();
+    _autoSave = ArticleAutoSaveModel(
+      content: '',
+      title: '',
+      description: '',
+      isSensitive: false,
+      tags: [],
+    );
+    if (!isClosed) {
+      emit(
+        state.copyWith(
+          title: '',
+          content: '',
+          excerpt: '',
+          isSensitive: false,
+          keywords: {},
+        ),
+      );
+    }
+    BotToastUtils.showSuccess(t.article_editor_draft_deleted);
+  }
+
+  // ── Publish ──────────────────────────────────────────────────────────────
+
+  Future<void> publish({
+    required bool isDraft,
+    required EventSigner signer,
+    required Function(Article?) onSuccess,
+  }) async {
+    if (state.title.trim().isEmpty || state.content.trim().isEmpty) {
+      BotToastUtils.showError(t.article_editor_empty_error);
+      return;
+    }
+
+    final isPremium = state.isPremium && !isDraft;
+
+    List<String> relays = currentUserRelayList.writes;
+
+    if (isPremium) {
+      final infos = relayInfoCubit.state.relayInfos;
+      relays = currentUserRelayList.urls
+          .where((url) => infos[url]?.nips.contains('63') == true)
+          .toList();
+
+      if (relays.isEmpty) {
+        BotToastUtils.showError(t.note_editor_no_premium_relays);
+        return;
+      }
+    }
+
+    final cancel = BotToastUtils.showLoading();
+
+    try {
+      final content = state.content;
+
+      final tags = <List<String>>[
+        ['d', article?.identifier ?? randomHexString(16)],
+        ['title', state.title],
+        ['image', state.imageLink],
+        ['summary', state.excerpt],
+        [
+          'published_at',
+          article != null
+              ? article!.publishedAt.toSecondsSinceEpoch().toString()
+              : currentUnixTimestampSeconds().toString(),
+        ],
+        if (state.isSensitive) ...[
+          ['content-warning', ''],
+          ['L', 'content-warning'],
+        ],
+        ...state.keywords.map((t) => ['t', t]),
+        if (isPremium) ...[
+          ['-'],
+          ['nip63'],
+        ],
+      ];
+
+      for (final imeta in state.imetas) {
+        if (imeta['url'] != null &&
+            (content.contains(imeta['url']!) ||
+                state.imageLink == imeta['url'])) {
+          final imetaTag = <String>['imeta'];
+          imeta.forEach((key, value) {
+            if (value.isNotEmpty &&
+                (key == 'url' ||
+                    key == 'm' ||
+                    key == 'x' ||
+                    key == 'size' ||
+                    key == 'dim' ||
+                    key == 'blurhash')) {
+              imetaTag.add('$key $value');
+            }
+          });
+          tags.add(imetaTag);
+        }
+      }
+
+      final event = await Event.genEvent(
+        content: content,
+        kind: isDraft ? EventKind.LONG_FORM_DRAFT : EventKind.LONG_FORM,
+        signer: signer,
+        tags: tags,
+      );
+
+      cancel.call();
+
+      if (event == null) {
+        BotToastUtils.showError(t.article_editor_error_generating);
+        return;
+      }
+
+      final isSuccessful = await NostrFunctionsRepository.sendEvent(
+        event: event,
+        relays: relays,
+        setProgress: true,
+      );
+
+      if (isSuccessful) {
+        nostrRepository.saveArticleDraft(article: '');
+        if (!isDraft && article != null && article!.isDraft) {
+          await NostrFunctionsRepository.deleteEvent(eventId: article!.id);
+        }
+        BotToastUtils.showSuccess(
+          isDraft ? t.article_editor_draft_saved : t.article_editor_published,
+        );
+        onSuccess(!isDraft ? Article.fromEvent(event) : null);
+      } else {
+        BotToastUtils.showError(t.article_editor_error_sending);
+      }
+    } catch (e) {
+      cancel.call();
+      BotToastUtils.showError(t.article_editor_error_sending);
+    }
+  }
+}

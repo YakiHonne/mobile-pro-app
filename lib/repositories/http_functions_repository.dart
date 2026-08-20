@@ -1,0 +1,1069 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:cookie_jar/cookie_jar.dart';
+import 'package:dio/dio.dart';
+import 'package:dio_cookie_manager/dio_cookie_manager.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../models/points_system_models.dart';
+import '../models/yakipro_pricing_plan_model.dart';
+import '../models/yakipro_subscription_model.dart';
+import '../utils/utils.dart';
+
+// ==================================================
+// MAIN HTTP REPOSITORY CLASS
+// ==================================================
+
+class HttpFunctionsRepository {
+  // Private Dio instances
+  static Dio? _dio;
+  static Dio? _smDio;
+
+  // Shared timeout constants
+  static const _kConnectTimeout = Duration(seconds: 10);
+  static const _kReceiveTimeout = Duration(seconds: 15);
+  static const _kSendTimeout = Duration(seconds: 15);
+
+  // ==================================================
+  // DIO FACTORY METHODS (PRESERVED EXACTLY)
+  // ==================================================
+
+  static Future<Dio> getDio({Map<String, dynamic>? headers}) async {
+    if (_dio == null) {
+      final appDocPath = (await getApplicationDocumentsDirectory()).path;
+      final cookieJar = PersistCookieJar(
+        storage: FileStorage('$appDocPath/cookies'),
+      );
+
+      _dio = Dio(
+        BaseOptions(
+          connectTimeout: _kConnectTimeout,
+          receiveTimeout: _kReceiveTimeout,
+          sendTimeout: _kSendTimeout,
+          headers:
+              headers ?? {'yakihonne-api-key': dotenv.env['YAKIPRO_API_KEY']},
+        ),
+      );
+
+      _dio!.options.headers['user-agent'] = 'Yakihonne';
+      _dio!.options.headers['accept-encoding'] = 'gzip';
+      _dio!.interceptors.add(CookieManager(cookieJar));
+    }
+
+    return _dio!;
+  }
+
+  static Future<Dio> getSmDio() async {
+    if (_smDio == null) {
+      final appDocPath = (await getApplicationDocumentsDirectory()).path;
+      final cookieJar = PersistCookieJar(
+        storage: FileStorage('$appDocPath/cookies'),
+      );
+
+      _smDio = Dio(
+        BaseOptions(
+          connectTimeout: _kConnectTimeout,
+          receiveTimeout: _kReceiveTimeout,
+          sendTimeout: _kSendTimeout,
+        ),
+      );
+
+      _smDio!.options.headers['user-agent'] = 'Yakihonne';
+      _smDio!.options.headers['accept-encoding'] = 'gzip';
+      _smDio!.interceptors.add(CookieManager(cookieJar));
+    }
+    return _smDio!;
+  }
+
+  // ==================================================
+  // BASIC HTTP METHODS (PRESERVED EXACTLY)
+  // ==================================================
+
+  static Future<Map<String, dynamic>?> get(
+    String link, [
+    Map<String, dynamic>? queryParameters,
+    Map<String, String>? header,
+    Map<String, dynamic>? data,
+  ]) async {
+    final dio = await getDio();
+
+    if (header != null) {
+      dio.options.headers.addAll(header);
+    }
+
+    try {
+      final Response resp = await dio.get(
+        link,
+        queryParameters: queryParameters,
+        data: data,
+      );
+
+      if (resp.statusCode == 200) {
+        if (resp.data is String) {
+          final data = json.decode(resp.data);
+          return data;
+        }
+        return resp.data is Map ? resp.data : {'data': resp.data};
+      } else {
+        return null;
+      }
+    } on DioException catch (ex) {
+      if (kDebugMode) {
+        print(ex.error);
+      }
+    }
+
+    return null;
+  }
+
+  static Future<String?> getStr(
+    String link, [
+    Map<String, dynamic>? queryParameters,
+    Map<String, String>? header,
+  ]) async {
+    final dio = await getDio();
+    if (header != null) {
+      dio.options.headers.addAll(header);
+    }
+    try {
+      final Response resp = await dio.get<String>(
+        link,
+        queryParameters: queryParameters,
+      );
+      if (resp.statusCode == 200) {
+        return resp.data;
+      } else {
+        return null;
+      }
+    } on DioException catch (ex) {
+      if (kDebugMode) {
+        print(ex.error);
+      }
+    }
+    return null;
+  }
+
+  static Future<dynamic> getSpecified(
+    String link, [
+    Map<String, dynamic>? queryParameters,
+    Map<String, String>? header,
+  ]) async {
+    final dio = await getDio();
+
+    if (header != null) {
+      dio.options.headers.addAll(header);
+    }
+
+    try {
+      final Response resp = await dio.get(
+        link,
+        queryParameters: queryParameters,
+      );
+
+      if (resp.statusCode == 200) {
+        return resp.data;
+      } else {
+        return null;
+      }
+    } on DioException catch (ex) {
+      if (kDebugMode) {
+        print(ex.error);
+      }
+    }
+
+    return null;
+  }
+
+  static Future<Map<String, dynamic>?> post(
+    String link,
+    Map<String, dynamic> data, [
+    Map<String, String>? header,
+    bool? addRedirectOption,
+  ]) async {
+    try {
+      final dio = await getDio();
+      if (header != null) {
+        dio.options.headers.addAll(header);
+      }
+
+      final resp = await dio.post(link, data: data);
+
+      return resp.data;
+    } on DioException catch (ex) {
+      lg.i(ex.response);
+      rethrow;
+    } catch (e, stack) {
+      lg.i(stack);
+      return null;
+    }
+  }
+
+  // ==================================================
+  // CONTENT TYPE & URL UTILITIES
+  // ==================================================
+
+  static Future<UrlType> getUrlType(String link) async {
+    try {
+      final dio = await _getHeadDio();
+
+      final Response resp = await dio.head(link);
+      if (resp.statusCode == 200 || resp.statusCode == 204) {
+        final contentType =
+            (resp.headers.map['content-type'] ??
+                    resp.headers.map['Content-Type'])
+                ?.first ??
+            '';
+
+        if (contentType.toLowerCase().startsWith('image')) {
+          return UrlType.image;
+        } else if (contentType.toLowerCase().startsWith('video')) {
+          return UrlType.video;
+        } else if (contentType.toLowerCase().startsWith('audio')) {
+          return UrlType.audio;
+        } else {
+          return UrlType.text;
+        }
+      } else {
+        return UrlType.text;
+      }
+    } catch (_) {
+      return UrlType.text;
+    }
+  }
+
+  static Dio? _headDio;
+
+  static Future<Dio> _getHeadDio() async {
+    if (_headDio == null) {
+      _headDio = Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 3),
+          receiveTimeout: const Duration(seconds: 3),
+          sendTimeout: const Duration(seconds: 3),
+          followRedirects: true,
+          maxRedirects: 3,
+        ),
+      );
+      _headDio!.options.headers['user-agent'] = 'Yakihonne';
+    }
+    return _headDio!;
+  }
+
+  static Future<int> getUserFollowers(String pubkey) async {
+    try {
+      final response = await HttpFunctionsRepository.get(
+        '${nostrBandURl}stats/profile/$pubkey',
+      );
+      lg.i(response);
+      return (response?['stats']?[pubkey]?['followers_pubkey_count'] as num?)
+              ?.toInt() ??
+          0;
+    } catch (e) {
+      lg.i(e);
+      return 0;
+    }
+  }
+
+  static Dio? _yakiProDio;
+  static PersistCookieJar? _yakiProCookieJar;
+
+  static Future<Dio> getYakiProDio() async {
+    if (_yakiProDio != null) return _yakiProDio!;
+
+    final appDocPath = (await getApplicationDocumentsDirectory()).path;
+    _yakiProCookieJar = PersistCookieJar(
+      storage: FileStorage('$appDocPath/yakipro_cookies'),
+    );
+
+    _yakiProDio = Dio(
+      BaseOptions(
+        baseUrl: dotenv.env['YAKIPRO_API_URL']!,
+        connectTimeout: _kConnectTimeout,
+        receiveTimeout: _kReceiveTimeout,
+        sendTimeout: _kSendTimeout,
+        headers: {
+          'yakihonne-api-key': dotenv.env['YAKIPRO_API_KEY']!,
+          'user-agent': 'YakiPro-Flutter',
+          'accept-encoding': 'gzip',
+        },
+      ),
+    );
+    _yakiProDio!.interceptors.add(CookieManager(_yakiProCookieJar!));
+    return _yakiProDio!;
+  }
+
+  static Future<void> yakiProClearCookies() async {
+    try {
+      final uri = Uri.parse(dotenv.env['YAKIPRO_API_URL']!);
+      await _yakiProCookieJar?.delete(uri, true);
+    } catch (_) {}
+  }
+
+  static Future<void> yakiProResetDio() async {
+    await yakiProClearCookies();
+    _yakiProDio?.close();
+    _yakiProDio = null;
+    _yakiProCookieJar = null;
+  }
+
+  // -- Auth --
+
+  static Future<Map<String, dynamic>?> yakiProLogin({
+    required String pubkey,
+    required String password,
+  }) async {
+    try {
+      final dio = await getYakiProDio();
+
+      final resp = await dio.post(
+        '/api/v1/login',
+        data: {'pubkey': pubkey, 'password': password},
+      );
+
+      return resp.data as Map<String, dynamic>?;
+    } on DioException catch (ex) {
+      lg.i(ex.response);
+      return null;
+    }
+  }
+
+  static Future<bool> yakiProLogout() async {
+    try {
+      final dio = await getYakiProDio();
+      await dio.post('/api/v1/logout');
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> yakiProCheckOnline() async {
+    try {
+      final dio = await getYakiProDio();
+      final resp = await dio.get('/api/v1/online');
+      return resp.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // -- Subscription --
+
+  static Future<Map<String, dynamic>?> yakiProGetSubscriptionStatus() async {
+    try {
+      final dio = await getYakiProDio();
+      final resp = await dio.get('/api/v1/subscription-status');
+      return resp.data as Map<String, dynamic>?;
+    } on DioException catch (ex) {
+      lg.i(ex.response);
+      return null;
+    }
+  }
+
+  /// [onReceiptOwnedByOtherAccount] fires when the backend rejects the receipt
+  /// with 409 because it is already bound to a different pubkey — a distinct
+  /// outcome from "no purchase found", which callers surface differently.
+  ///
+  /// [onAnotherSubscriptionActive] fires on the other 409: this account is
+  /// already subscribed through a different store subscription (typically the
+  /// companion app), so a second one would be charged but never honoured.
+  static Future<Map<String, dynamic>?> yakiProValidateIap({
+    required String platform,
+    required String receipt,
+    required String productId,
+    required String pubkey,
+    VoidCallback? onReceiptOwnedByOtherAccount,
+    VoidCallback? onAnotherSubscriptionActive,
+  }) async {
+    try {
+      final dio = await getYakiProDio();
+      final resp = await dio.post(
+        '/api/v1/iap/validate',
+        data: {
+          'platform': platform,
+          'receipt': receipt,
+          'product_id': productId,
+          'pubkey': pubkey,
+        },
+      );
+      final data = resp.data;
+
+      if (data is! Map<String, dynamic>) {
+        lg.i('[IAP] validate returned unexpected body for $productId: $data');
+        return null;
+      }
+      return data;
+    } on DioException catch (ex) {
+      lg.i(
+        '[IAP] validate failed for $productId on $platform: '
+        'status=${ex.response?.statusCode} '
+        'type=${ex.type.name} '
+        'body=${ex.response?.data}',
+      );
+      // Two distinct 409s share this path; `reason` marks the newer one.
+      if (ex.response?.statusCode == 409) {
+        final reason = (ex.response?.data as Map<String, dynamic>?)?['reason'];
+        if (reason == 'another_iap_subscription_active') {
+          onAnotherSubscriptionActive?.call();
+        } else {
+          onReceiptOwnedByOtherAccount?.call();
+        }
+      }
+      return null;
+    }
+  }
+
+  static Future<bool> yakiProCancelSubscription() async {
+    try {
+      final dio = await getYakiProDio();
+      await dio.post('/api/v1/subscription-cancel');
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> yakiProResumeSubscription() async {
+    try {
+      final dio = await getYakiProDio();
+      await dio.post('/api/v1/subscription-resume');
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> yakiProChangeSubscription({
+    required String newPlan,
+    required String newPriceId,
+  }) async {
+    try {
+      final dio = await getYakiProDio();
+      await dio.post(
+        '/api/v1/subscription-change',
+        data: {'new_plan': newPlan, 'new_price_id': newPriceId},
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> yakiProCancelPendingChange() async {
+    try {
+      final dio = await getYakiProDio();
+      await dio.post('/api/v1/subscription-change-cancel');
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<YakiProUsageData?> yakiProGetUsage() async {
+    try {
+      final dio = await getYakiProDio();
+      final resp = await dio.get('/api/v1/usage');
+      final data = resp.data;
+      if (data is Map<String, dynamic>) {
+        return YakiProUsageData.fromJson(data);
+      }
+      return null;
+    } on DioException catch (ex) {
+      lg.i(ex.response);
+      return null;
+    }
+  }
+
+  static Future<String?> yakiProGetBillingPortal() async {
+    try {
+      final dio = await getYakiProDio();
+      final resp = await dio.post(
+        '/api/v1/billing-portal',
+        data: {'main': true},
+      );
+      final data = resp.data;
+      if (data is Map<String, dynamic>) {
+        return data['url'] as String?;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<List<YakiProRedeemCode>> yakiProGetRedeemCodes() async {
+    try {
+      final dio = await getYakiProDio();
+      final resp = await dio.get('/api/v1/points/codes');
+      final data = resp.data;
+      if (data is Map<String, dynamic>) {
+        final list = data['codes'] as List<dynamic>? ?? [];
+        return list
+            .map((e) => YakiProRedeemCode.fromJson(e as Map<String, dynamic>))
+            .toList();
+      }
+      return [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  static Future<void> yakiProRequestRedeemCode() async {
+    final dio = await getYakiProDio();
+    await dio.post('/api/v1/points/codes/request');
+  }
+
+  static Future<void> yakiProRedeemPointsCode({
+    required String code,
+    required String lightningAddress,
+  }) async {
+    final dio = await getYakiProDio();
+    await dio.post(
+      '/api/v1/points/codes/redeem',
+      data: {'code': code, 'lightning_address': lightningAddress},
+    );
+  }
+
+  // -- Creator Plans --
+  static Future<List<dynamic>?> yakiProGetSubPlans() async {
+    try {
+      final dio = await getYakiProDio();
+      final resp = await dio.get('/api/v1/subplans');
+      return resp.data as List<dynamic>?;
+    } on DioException catch (ex) {
+      lg.i(ex.response);
+      return null;
+    }
+  }
+
+  static Future<Map<String, dynamic>?> yakiProGetProvider() async {
+    try {
+      final dio = await getYakiProDio();
+      final resp = await dio.get('/api/v1/provider');
+      return resp.data as Map<String, dynamic>?;
+    } on DioException catch (ex) {
+      lg.i(ex.response);
+      return null;
+    }
+  }
+
+  static Future<String?> yakiProGetProviderLogin() async {
+    try {
+      final dio = await getYakiProDio();
+      final resp = await dio.get('/api/v1/provider-login');
+      lg.i(resp);
+      return resp.data as String?;
+    } on DioException catch (ex) {
+      lg.i(ex.response);
+      return null;
+    }
+  }
+
+  static Future<String?> yakiProEnableStripe({String? country}) async {
+    try {
+      final dio = await getYakiProDio();
+      final resp = await dio.post(
+        '/api/v1/enable-stripe',
+        data: country != null ? {'country': country} : null,
+      );
+
+      lg.i(resp);
+      return resp.data as String?;
+    } on DioException catch (ex) {
+      lg.i(ex.message);
+      return null;
+    }
+  }
+
+  static Future<dynamic> yakiProPostProducts({
+    required List<Map<String, dynamic>> pricings,
+    required String currency,
+    required String method,
+  }) async {
+    try {
+      final newPricings = pricings.where((p) => p['id'] == null).toList();
+      if (newPricings.isEmpty) return pricings;
+      final dio = await getYakiProDio();
+      final resp = await dio.post(
+        '/api/v1/products',
+        data: {'pricings': newPricings, 'currency': currency, 'method': method},
+      );
+      return resp.data;
+    } on DioException catch (ex) {
+      lg.i(ex.response);
+      return null;
+    }
+  }
+
+  static Future<bool> yakiProRemoveProduct({
+    required String priceId,
+    required String method,
+  }) async {
+    try {
+      final dio = await getYakiProDio();
+      await dio.delete(
+        '/api/v1/products',
+        queryParameters: {'price_id': priceId, 'method': method},
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> yakiProChangeProductStatus({
+    required String method,
+  }) async {
+    try {
+      final dio = await getYakiProDio();
+      await dio.post('/api/v1/products/status', data: {'method': method});
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<String?> yakiProGetSubscriptionLink({
+    required String plan,
+  }) async {
+    try {
+      final dio = await getYakiProDio();
+      final resp = await dio.post(
+        '/api/v1/subscription-link',
+        data: {'plan': plan, 'main': true},
+      );
+      return (resp.data as Map<String, dynamic>?)?['url'] as String?;
+    } on DioException catch (ex) {
+      lg.i(ex.response);
+      return null;
+    }
+  }
+
+  static Future<List<PricingPlan>> yakiProGetSubscriptionPlans() async {
+    try {
+      final dio = await getYakiProDio();
+      final resp = await dio.get('/api/v1/plans');
+      final raw =
+          ((resp.data as Map<String, dynamic>?)?['plans'] as List<dynamic>? ??
+                  [])
+              .cast<Map<String, dynamic>>();
+      if (raw.isEmpty) return [];
+
+      final mostExpensivePlan =
+          raw.reduce(
+                (a, b) =>
+                    (a['usd_price'] as num) >= (b['usd_price'] as num) ? a : b,
+              )['plan']
+              as String;
+
+      return raw.map((p) {
+        final plan = p['plan'] as String;
+        final perks = (p['perks'] as List<dynamic>? ?? [])
+            .map((e) => (text: e as String, dim: false))
+            .toList();
+        return (
+          id: p['id'] as String? ?? '',
+          plan: plan,
+          priceId: p['price_id'] as String? ?? '',
+          iapProductId: p['yakipro_iap_prod_id'] as String? ?? '',
+          name: p['name'] as String? ?? '',
+          price: '\$${(p['usd_price'] as num).toStringAsFixed(2)}',
+          satsRaw: (p['sats_price'] as num?)?.toInt() ?? 0,
+          sats: formatSatsPrice((p['sats_price'] as num?)?.toInt() ?? 0),
+          period: kPricingPeriod,
+          desc: '',
+          highlighted: plan == mostExpensivePlan,
+          features: perks,
+        );
+      }).toList();
+    } on DioException catch (ex) {
+      lg.i(ex.response);
+      return [];
+    }
+  }
+
+  /// Fetch lnurlp metadata from a lightning address (e.g. user@domain.com).
+  static Future<Map<String, dynamic>?> lnurlpFetch(
+    String lightningAddress,
+  ) async {
+    try {
+      final parts = lightningAddress.split('@');
+      if (parts.length != 2) return null;
+      final username = parts[0];
+      final domain = parts[1];
+      final dio = Dio();
+      final resp = await dio.get(
+        'https://$domain/.well-known/lnurlp/$username',
+      );
+      return resp.data as Map<String, dynamic>?;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Generate a Lightning invoice via LNURL callback.
+  static Future<String?> lnurlpInvoice({
+    required String callback,
+    required int amountSats,
+    required String comment,
+  }) async {
+    try {
+      final dio = Dio();
+      final resp = await dio.get(
+        callback,
+        queryParameters: {'amount': amountSats * 1000, 'comment': comment},
+      );
+      return (resp.data as Map<String, dynamic>?)?['pr'] as String?;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// SSE stream for Lightning payment confirmation.
+  /// Yields parsed JSON objects as they arrive. Caller should cancel when `status == "paid"`.
+  static Stream<Map<String, dynamic>> yakiProLightningPaymentStream(
+    String pubkey,
+  ) async* {
+    try {
+      final dio = await getYakiProDio();
+      final response = await dio.get<ResponseBody>(
+        '/api/lightning/payment-stream/$pubkey',
+        options: Options(responseType: ResponseType.stream),
+      );
+      await for (final chunk in response.data!.stream) {
+        final text = utf8.decode(chunk);
+        for (final line in text.split('\n')) {
+          final trimmed = line.trim();
+          if (trimmed.startsWith('data:')) {
+            final jsonStr = trimmed.substring(5).trim();
+            if (jsonStr.isEmpty) continue;
+            try {
+              final parsed = jsonDecode(jsonStr) as Map<String, dynamic>;
+              yield parsed;
+            } catch (_) {}
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  // -- Creator payment history --
+
+  /// Returns the raw `{ payments: [...], subscribers: [...] }` body.
+  static Future<Map<String, dynamic>?> yakiProGetPaymentHistory() async {
+    try {
+      final dio = await getYakiProDio();
+      final resp = await dio.get('/api/v1/creator/payment-history');
+      return resp.data as Map<String, dynamic>?;
+    } on DioException catch (ex) {
+      lg.i(ex.response);
+      return null;
+    }
+  }
+
+  // -- Relay Management --
+
+  static Future<Map<String, dynamic>?> yakiProGetAllowedRelays() async {
+    try {
+      final dio = await getYakiProDio();
+      final resp = await dio.get('/api/v1/allowed-relays');
+      return resp.data as Map<String, dynamic>?;
+    } on DioException catch (ex) {
+      lg.i(ex.response);
+      return null;
+    }
+  }
+
+  static Future<String?> yakiProGetRelayInviteCode() async {
+    try {
+      final dio = await getYakiProDio();
+      final resp = await dio.get('/api/v1/premium-relay/invite-code');
+      final data = resp.data;
+      if (data is Map) return data['code']?.toString();
+      if (data is String && data.isNotEmpty) return data;
+      return null;
+    } on DioException catch (ex) {
+      lg.i(ex.response);
+      return null;
+    }
+  }
+
+  static Future<bool> yakiProAddAllowedRelays({
+    required List<String> relaysList,
+    String? delegatedRelay,
+    String? delegatedRelayAccessCode,
+  }) async {
+    try {
+      final dio = await getYakiProDio();
+      await dio.post(
+        '/api/v1/allowed-relays',
+        data: {
+          'relays_list': relaysList,
+          'delegated_relay': delegatedRelay,
+          'delegated_relay_access_code': delegatedRelayAccessCode,
+        },
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // -- Identity onboarding: username / NIP-05 / wallet --
+
+  /// One row's availability verdict. [owned] means this account already holds
+  /// the name, so there is nothing left to claim.
+  static Future<({bool available, bool owned, String? reason})>
+  _checkAvailability(String route, String name) async {
+    try {
+      final dio = await getYakiProDio();
+
+      final resp = await dio.get('/api/v1/user/$route-availability/$name');
+      final data = resp.data;
+
+      if (data is Map) {
+        return (
+          available: data['available'] == true,
+          owned: data['owned'] == true,
+          reason: data['reason']?.toString(),
+        );
+      }
+      return (available: true, owned: false, reason: null);
+    } catch (_) {
+      // Network issues must not block claiming: let the backend decide on POST.
+      return (available: true, owned: false, reason: null);
+    }
+  }
+
+  static Future<({bool available, bool owned, String? reason})>
+  checkUsernameAvailability(String name) =>
+      _checkAvailability('username', name);
+
+  static Future<({bool available, bool owned, String? reason})>
+  checkNip05Availability(String name) => _checkAvailability('nip05', name);
+
+  static Future<({bool available, bool owned, String? reason})>
+  checkWalletAvailability(String name) => _checkAvailability('wallet', name);
+
+  /// Claims a name. Returns null on success, otherwise the server's reason.
+  /// A `already_set` conflict is success-shaped — the account already owns it.
+  static Future<String?> _claim(String path, Map<String, dynamic> body) async {
+    try {
+      final dio = await getYakiProDio();
+      await dio.post(path, data: body);
+      return null;
+    } on DioException catch (ex) {
+      final data = ex.response?.data;
+      final reason = data is Map ? data['reason']?.toString() : null;
+      if (reason == 'already_set') return null;
+      lg.i(ex.response);
+      return reason ?? 'failed';
+    }
+  }
+
+  static Future<String?> yakiProClaimUsername(String name) =>
+      _claim('/api/v1/user/username', {'username': name});
+
+  static Future<String?> yakiProClaimNip05({
+    required String name,
+    required String pubkey,
+  }) => _claim('/api/v1/user/nip05', {'name': name, 'pubkey': pubkey});
+
+  /// Creates a `name@wallet.yakihonne.com` wallet.
+  ///
+  /// [rejected] separates "the server refused this name" from "the call went
+  /// through but the body did not parse". Only the former means the name is
+  /// unusable — a 2xx we cannot read must not be reported as a taken name,
+  /// since the wallet may well have been created.
+  static Future<
+    ({String? lightningAddress, String? nwc, String? reason, bool rejected})
+  >
+  createLightningWallet(String name) async {
+    try {
+      final dio = await getYakiProDio();
+      final resp = await dio.post('/api/v1/wallet', data: {'username': name});
+      final data = resp.data;
+      if (data is Map && data['connectionSecret'] != null) {
+        return (
+          lightningAddress:
+              data['lightningAddress']?.toString() ??
+              '$name@wallet.yakihonne.com',
+          nwc: data['connectionSecret'].toString(),
+          reason: null,
+          rejected: false,
+        );
+      }
+      lg.i('[wallet] unreadable success body for $name: $data');
+      return (lightningAddress: null, nwc: null, reason: null, rejected: false);
+    } on DioException catch (ex) {
+      final data = ex.response?.data;
+      lg.i('[wallet] create failed: $data');
+      final reason = data is Map ? data['reason']?.toString() : null;
+      return (
+        lightningAddress: null,
+        nwc: null,
+        reason: reason,
+        rejected: true,
+      );
+    }
+  }
+
+  /// Flags the account as having been through onboarding. Fire-and-forget: a
+  /// failure here must not trap the user on the screen.
+  static Future<void> yakiProMarkOnboarded() async {
+    try {
+      final dio = await getYakiProDio();
+      await dio.post('/api/v1/user/onboarded');
+    } catch (_) {}
+  }
+
+  // -- Yaki Points --
+
+  static Future<Map<String, dynamic>?> yakiProGetYakiChestStats() async {
+    try {
+      final dio = await getYakiProDio();
+      final resp = await dio.get('/api/v1/yaki-chest/stats');
+      return resp.data as Map<String, dynamic>?;
+    } on DioException catch (ex) {
+      lg.i(ex.response);
+      return null;
+    }
+  }
+
+  static Future<YakiProPointsConfig?> yakiProGetPointsConfig() async {
+    try {
+      final dio = await getYakiProDio();
+      final resp = await dio.get('/api/v1/points/config');
+      final data = resp.data;
+      if (data is Map<String, dynamic>) {
+        return YakiProPointsConfig.fromJson(data);
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // ==================================================
+  // AI WRITING TOOLS
+  // ==================================================
+
+  static Future<Map<String, dynamic>?> yakiProEnergyMapper(String note) async {
+    try {
+      final dio = await getYakiProDio();
+      final res = await dio.post(
+        '/api/v1/chat/energy-mapper',
+        data: {'note': note},
+      );
+      lg.i(res);
+      if (res.data is Map && res.data['success'] == true) {
+        return res.data['data'] as Map<String, dynamic>;
+      }
+      return null;
+    } catch (e) {
+      lg.i(e);
+      return null;
+    }
+  }
+
+  static Future<Map<String, dynamic>?> yakiProSecondReaderFull({
+    required String article,
+    required String personaId,
+  }) async {
+    try {
+      final dio = await getYakiProDio();
+      final res = await dio.post(
+        '/api/v1/chat/second-reader/full',
+        data: {'article': article, 'personaId': personaId},
+      );
+      if (res.data is Map && res.data['success'] == true) {
+        return res.data['data'] as Map<String, dynamic>;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<Map<String, dynamic>?> yakiProSecondReaderParagraph({
+    required String paragraph,
+    required String contextBefore,
+    required String contextAfter,
+    required String personaId,
+  }) async {
+    try {
+      final dio = await getYakiProDio();
+      final res = await dio.post(
+        '/api/v1/chat/second-reader/paragraph',
+        data: {
+          'paragraph': paragraph,
+          'contextBefore': contextBefore,
+          'contextAfter': contextAfter,
+          'personaId': personaId,
+        },
+      );
+      if (res.data is Map && res.data['success'] == true) {
+        return res.data['data'] as Map<String, dynamic>;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<Map<String, dynamic>?> yakiProAskAI({
+    required String message,
+    required String article,
+  }) async {
+    try {
+      final dio = await getYakiProDio();
+      final res = await dio.post(
+        '/api/v1/chat/articles',
+        data: {'message': message, 'article': article},
+      );
+
+      if (res.data is Map && res.data['success'] == true) {
+        return res.data['data'] as Map<String, dynamic>;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<Map<String, dynamic>?> secondReaderAnalyze({
+    required String article,
+    required String personaId,
+  }) async {
+    try {
+      final dio = await getYakiProDio();
+      final res = await dio.post(
+        '/api/v1/chat/second-reader/full',
+        data: {'article': article, 'personaId': personaId},
+      );
+
+      if (res.data is Map && res.data['success'] == true) {
+        return res.data['data'] as Map<String, dynamic>;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // ==================================================
+
+  /// Dispose of all Dio instances to free resources
+  static void dispose() {
+    _dio?.close();
+    _smDio?.close();
+    _yakiProDio?.close();
+    _dio = null;
+    _smDio = null;
+    _yakiProDio = null;
+    _yakiProCookieJar = null;
+  }
+}

@@ -1,0 +1,219 @@
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nostr_core_enhanced/utils/utils.dart';
+
+import '../../models/article_model.dart';
+import '../../models/detailed_note_model.dart';
+import '../../models/dvm_pending_pages_result.dart';
+import '../../repositories/nostr_functions_repository.dart';
+import '../../utils/utils.dart';
+
+part 'content_state.dart';
+
+const _kBatchSize = 50;
+
+class ContentCubit extends Cubit<ContentState> {
+  @override
+  void emit(state) {
+    if (!isClosed) super.emit(state);
+  }
+
+  ContentCubit() : super(const ContentState());
+
+  String? _pubkey;
+  int? _notesCursor;
+  int? _articlesCursor;
+
+  Future<void> initialize() async {
+    _pubkey = currentSigner?.getPublicKey();
+    if (_pubkey == null || _pubkey!.isEmpty) return;
+    _notesCursor = null;
+    _articlesCursor = null;
+    emit(const ContentState(status: ContentStatus.loading));
+    await _fetchCurrentTab();
+  }
+
+  Future<void> switchTab(ContentTab tab) async {
+    if (state.tab == tab && state.status != ContentStatus.idle) return;
+    emit(
+      state.copyWith(tab: tab, status: ContentStatus.loading, hasMore: true),
+    );
+    await _fetchCurrentTab();
+  }
+
+  Future<void> switchNoteFilter(ContentNoteFilter filter) async {
+    if (state.noteFilter == filter) return;
+
+    emit(
+      state.copyWith(
+        noteFilter: filter,
+        status: ContentStatus.loading,
+        hasMore: filter == ContentNoteFilter.live,
+      ),
+    );
+
+    if (filter == ContentNoteFilter.live) {
+      _notesCursor = null;
+      emit(state.copyWith(notes: [], status: ContentStatus.loading));
+      await _fetchNotes();
+    } else {
+      emit(state.copyWith(notes: [], status: ContentStatus.loading));
+      await _fetchScheduledNotes();
+    }
+  }
+
+  Future<void> switchContentArticleFilter(ContentArticleFilter filter) async {
+    if (state.articleFilter == filter) return;
+    _articlesCursor = null;
+    emit(
+      state.copyWith(
+        articleFilter: filter,
+        articles: [],
+        status: ContentStatus.loading,
+        hasMore: true,
+      ),
+    );
+    await _fetchArticles(reset: true);
+  }
+
+  Future<void> loadMore() async {
+    if (state.isLoading || !state.hasMore) return;
+    if (state.tab == ContentTab.notes &&
+        state.noteFilter == ContentNoteFilter.scheduled) {
+      return;
+    }
+    emit(state.copyWith(status: ContentStatus.loading));
+    await _fetchCurrentTab();
+  }
+
+  Future<void> refresh() async {
+    _pubkey = currentSigner?.getPublicKey();
+    if (_pubkey == null || _pubkey!.isEmpty) return;
+    _notesCursor = null;
+    _articlesCursor = null;
+    emit(
+      state.copyWith(
+        status: ContentStatus.loading,
+        notes: [],
+        scheduledNotes: [],
+        articles: [],
+        hasMore: true,
+        deletedIds: {},
+      ),
+    );
+    await _fetchCurrentTab();
+  }
+
+  void markDeleted(String id) {
+    emit(state.copyWith(deletedIds: {...state.deletedIds, id}));
+  }
+
+  Future<void> _fetchCurrentTab() async {
+    if (state.tab == ContentTab.notes) {
+      if (state.noteFilter == ContentNoteFilter.scheduled) {
+        await _fetchScheduledNotes();
+      } else {
+        await _fetchNotes();
+      }
+    } else {
+      await _fetchArticles();
+    }
+  }
+
+  Future<void> _fetchNotes() async {
+    if (_pubkey == null) return;
+
+    final events = await NostrFunctionsRepository.getEventsAsync(
+      pubkeys: [_pubkey!],
+      kinds: [EventKind.TEXT_NOTE],
+      limit: _kBatchSize,
+      until: _notesCursor,
+    );
+
+    final sorted = [...events]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+    if (sorted.isNotEmpty) {
+      _notesCursor = sorted.last.createdAt - 1;
+    }
+
+    final mapped = sorted.map(DetailedNoteModel.fromEvent).toList();
+    final merged = [...state.notes, ...mapped];
+    emit(
+      state.copyWith(
+        status: ContentStatus.loaded,
+        notes: merged,
+        hasMore: sorted.length >= _kBatchSize,
+      ),
+    );
+  }
+
+  Future<void> _fetchScheduledNotes() async {
+    final items = await NostrFunctionsRepository.getScheduledNotes();
+    emit(
+      state.copyWith(
+        status: ContentStatus.loaded,
+        scheduledNotes: items,
+        hasMore: false,
+      ),
+    );
+  }
+
+  Future<void> _fetchArticles({bool reset = false}) async {
+    if (_pubkey == null) return;
+
+    final isDraft = state.articleFilter == ContentArticleFilter.drafts;
+    final kind = isDraft ? EventKind.LONG_FORM_DRAFT : EventKind.LONG_FORM;
+
+    final events = await NostrFunctionsRepository.getEventsAsync(
+      pubkeys: [_pubkey!],
+      kinds: [kind],
+      limit: _kBatchSize,
+      until: _articlesCursor,
+    );
+
+    final sorted = [...events]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+    if (sorted.isNotEmpty) {
+      _articlesCursor = sorted.last.createdAt - 1;
+    }
+
+    final mapped = sorted
+        .map((e) => Article.fromEvent(e, isDraft: isDraft))
+        .toList();
+    final existing = reset ? <Article>[] : state.articles;
+    final merged = [...existing, ...mapped];
+
+    emit(
+      state.copyWith(
+        status: ContentStatus.loaded,
+        articles: merged,
+        hasMore: sorted.length >= _kBatchSize,
+      ),
+    );
+  }
+
+  Future<bool> deleteNote(DetailedNoteModel note) async {
+    final ok = await NostrFunctionsRepository.deleteEvent(
+      eventId: note.id,
+      relyOnUnsentEvents: false,
+    );
+    if (ok) markDeleted(note.id);
+    return ok;
+  }
+
+  Future<bool> deleteArticle(Article article) async {
+    final kind = article.isDraft
+        ? EventKind.LONG_FORM_DRAFT
+        : EventKind.LONG_FORM;
+    final aTag = '$kind:${article.pubkey}:${article.identifier}';
+    final ok = await NostrFunctionsRepository.deleteEvent(
+      eventId: article.id,
+      aTag: aTag,
+      relyOnUnsentEvents: false,
+    );
+    if (ok) markDeleted(article.id);
+    return ok;
+  }
+}
