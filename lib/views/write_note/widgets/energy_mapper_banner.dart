@@ -1,0 +1,60 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../../logic/subscription_cubit/usage_limit.dart';
+import '../../../utils/utils.dart';
+import '../../widgets/app_icon.dart';
+
+class NoteEnergyMapperBanner extends StatelessWidget {
+  const NoteEnergyMapperBanner({super.key, required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final blocked = isUsageBlocked(kUsageKeyEnergyMapper);
+    return GestureDetector(
+      onTap: blocked ? null : onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(
+          kDefaultPadding / 2,
+          kDefaultPadding / 4,
+          kDefaultPadding / 2,
+          kDefaultPadding / 2,
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: kDefaultPadding,
+          vertical: kDefaultPadding / 2,
+        ),
+        decoration: BoxDecoration(
+          color: blocked
+              ? theme.disabledColor.withValues(alpha: 0.08)
+              : theme.cardColor,
+          borderRadius: BorderRadius.circular(kDefaultPadding / 2),
+          border: Border.all(color: theme.dividerColor, width: 0.5),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AppIcon(
+              blocked ? LucideIcons.triangleAlert : LucideIcons.sparkles,
+              size: 20,
+              color: blocked ? theme.highlightColor : theme.primaryColor,
+            ),
+            const SizedBox(width: kDefaultPadding / 2),
+            Text(
+              blocked
+                  ? t.usage_limit_reached_short
+                  : t.note_editor_energy_mapper,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: blocked ? theme.highlightColor : theme.primaryColorDark,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,362 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_spinkit/flutter_spinkit.dart';
+
+import '../../logic/checkout_cubit/checkout_cubit.dart';
+import '../../logic/metadata_cubit/metadata_cubit.dart';
+import '../../models/yakipro_pricing_plan_model.dart';
+import '../../repositories/http_functions_repository.dart';
+import '../../utils/bot_toast_util.dart';
+import '../../utils/theme/custom/buttons_theme.dart';
+import '../../utils/utils.dart';
+import '../widgets/glass/yaki_glass_scaffold.dart';
+import '../widgets/response_snackbar.dart';
+import 'widgets/checkout_screen.dart';
+import 'widgets/plan_card.dart';
+import 'widgets/pricing_hero.dart';
+
+class PricingScreen extends StatefulWidget {
+  const PricingScreen({super.key, this.blocking = false});
+
+  // true when shown because the trial ended / access is blocked: hides the
+  // close button and disables back-navigation, since there's no home to
+  // return to until the user picks a plan.
+  final bool blocking;
+
+  static Route<void> route() =>
+      MaterialPageRoute(builder: (_) => const PricingScreen());
+
+  @override
+  State<PricingScreen> createState() => _PricingScreenState();
+}
+
+class _PricingScreenState extends State<PricingScreen> {
+  bool _isLn = false;
+  List<PricingPlan> _plans = [];
+  bool _plansLoading = true;
+  late final PageController _pageCtrl;
+  int _page = 0;
+
+  bool get _useIap => kIapEnabled;
+
+  @override
+  void initState() {
+    super.initState();
+    // Slightly under a full page so the neighbouring card peeks in, making the
+    // horizontal swipe discoverable.
+    _pageCtrl = PageController(viewportFraction: 0.88)
+      ..addListener(() {
+        final p = _pageCtrl.page?.round() ?? 0;
+        if (p != _page) setState(() => _page = p);
+      });
+    _fetchPlans();
+  }
+
+  @override
+  void dispose() {
+    _pageCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _fetchPlans() async {
+    final result = await HttpFunctionsRepository.yakiProGetSubscriptionPlans();
+    if (mounted) {
+      setState(() {
+        _plans = result;
+        _plansLoading = false;
+      });
+    }
+  }
+
+  /// Hands the plan off to [CheckoutScreen], which owns the payment, its
+  /// states, the success screen and onboarding.
+  Future<void> _checkout(PricingPlan plan) async {
+    await Navigator.of(context).push(
+      CheckoutScreen.route(
+        plan: plan,
+        method: _useIap
+            ? CheckoutMethod.iap
+            : _isLn
+            ? CheckoutMethod.lightning
+            : CheckoutMethod.stripe,
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  void _confirmChangeUser(BuildContext context) {
+    showCupertinoDeletionDialogue(
+      context: context,
+      title: context.t.settings_logout_confirm_title,
+      description: context.t.settings_logout_confirm_desc,
+      buttonText: context.t.pricing_change_user,
+      onDelete: () {
+        Navigator.pop(context);
+        settingsCubit.onLogoutTap(onPop: () {});
+      },
+    );
+  }
+
+  void _confirmDeleteAccount(BuildContext context) {
+    showAccountDeletionDialogue(
+      context: context,
+      onDelete: () {
+        settingsCubit.deleteUserAccount(
+          onSuccess: () {
+            Navigator.of(context).pop();
+            BotToastUtils.showSuccess(context.t.deleteAccountMessage);
+            settingsCubit.onLogoutTap(onPop: () {});
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final bottomPad = MediaQuery.of(context).padding.bottom;
+    final pubkey = currentSigner?.getPublicKey() ?? '';
+    final plans = _plans;
+    final userPlan = yakiProAuthCubit.state.user?.plan ?? '';
+    final lastPaymentMethod =
+        yakiProAuthCubit.state.user?.lastPaymentMethod ?? '';
+    final isActivePaidSub =
+        yakiProAuthCubit.state.user?.active == true &&
+        yakiProAuthCubit.state.user?.inTrial == false;
+    // User subscribed via web (Stripe/Lightning) while IAP is enabled — read-only on this screen
+    final isWebManaged =
+        _useIap && isActivePaidSub && lastPaymentMethod != 'iap';
+
+    return PopScope(
+      canPop: !widget.blocking,
+      child: YakiGlassScaffold(
+        body: SafeArea(
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: BlocBuilder<MetadataCubit, MetadataState>(
+                  bloc: metadataCubit,
+                  builder: (context, metaState) {
+                    final meta = metaState.metadataCache[pubkey];
+                    final picture = meta?.picture ?? '';
+                    final name =
+                        (meta?.displayName.isNotEmpty == true
+                            ? meta!.displayName
+                            : meta?.name) ??
+                        '';
+                    final nip05 = yakiProAuthCubit.state.user?.nip05;
+                    final email = nip05?.isActive == true
+                        ? '${nip05!.name}@yakihonne.com'
+                        : '';
+                    return ReadableColumn(
+                      child: PricingHeroHeader(
+                        picture: picture,
+                        name: name,
+                        pubkey: pubkey,
+                        isLn: _isLn,
+                        blocking: widget.blocking,
+                        email: email,
+                        onChangeUser: widget.blocking
+                            ? () => _confirmChangeUser(context)
+                            : null,
+                        // null hides the USD/Sats toggle — store controls pricing on IAP
+                        onToggleLn: _useIap
+                            ? null
+                            : (v) => setState(() => _isLn = v),
+                        onClose: widget.blocking
+                            ? null
+                            : () => Navigator.of(context).pop(),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              if (isWebManaged)
+                SliverToBoxAdapter(
+                  child: Container(
+                    margin: const EdgeInsets.fromLTRB(
+                      kDefaultPadding,
+                      kDefaultPadding,
+                      kDefaultPadding,
+                      0,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: kDefaultPadding,
+                      vertical: kDefaultPadding * 0.75,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.primaryColor.withValues(alpha: 0.08),
+                      border: Border.all(
+                        color: theme.primaryColor.withValues(alpha: 0.3),
+                      ),
+                      borderRadius: BorderRadius.circular(kDefaultPadding / 2),
+                    ),
+                    child: Text(
+                      context.t.pricing_web_managed,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.primaryColor,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              if (_plansLoading)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.all(kDefaultPadding * 2),
+                    child: Center(
+                      child: SpinKitCircle(color: theme.primaryColor),
+                    ),
+                  ),
+                )
+              else if (context.isTablet)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    kDefaultPadding,
+                    kDefaultPadding,
+                    kDefaultPadding,
+                    0,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final itemWidth =
+                            (constraints.maxWidth - kDefaultPadding / 2) / 2;
+                        return Wrap(
+                          spacing: kDefaultPadding / 2,
+                          runSpacing: kDefaultPadding / 2,
+                          children: [
+                            for (final plan in plans)
+                              SizedBox(
+                                width: itemWidth,
+                                child: PlanCard(
+                                  plan: plan,
+                                  isLn: _useIap ? false : _isLn,
+                                  isCurrent:
+                                      isActivePaidSub && userPlan == plan.plan,
+                                  isUpgrade:
+                                      isActivePaidSub &&
+                                      plan.plan == 'premium' &&
+                                      userPlan == 'basic',
+                                  onCheckout: isWebManaged
+                                      ? null
+                                      : () => _checkout(plan),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                )
+              else ...[
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 500,
+                    child: PageView.builder(
+                      controller: _pageCtrl,
+                      padEnds: false,
+                      itemCount: plans.length,
+                      itemBuilder: (context, i) {
+                        final plan = plans[i];
+                        return Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            kDefaultPadding,
+                            kDefaultPadding,
+                            i == plans.length - 1 ? kDefaultPadding : 0,
+                            kDefaultPadding / 2,
+                          ),
+                          child: PlanCard(
+                            plan: plan,
+                            isLn: _useIap ? false : _isLn,
+                            scrollable: true,
+                            isCurrent: isActivePaidSub && userPlan == plan.plan,
+                            isUpgrade:
+                                isActivePaidSub &&
+                                plan.plan == 'premium' &&
+                                userPlan == 'basic',
+                            onCheckout: isWebManaged
+                                ? null
+                                : () => _checkout(plan),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                if (plans.length > 1)
+                  SliverToBoxAdapter(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (var i = 0; i < plans.length; i++)
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            height: 6,
+                            width: i == _page ? 18 : 6,
+                            decoration: BoxDecoration(
+                              color: i == _page
+                                  ? theme.primaryColor
+                                  : theme.dividerColor,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+
+              if (widget.blocking)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      kDefaultPadding,
+                      kDefaultPadding,
+                      kDefaultPadding,
+                      0,
+                    ),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: TextButton(
+                        onPressed: () => _confirmDeleteAccount(context),
+                        style: TbuttonsTheme.solidTextButtonStyle(
+                          Colors.red,
+                          padding: const EdgeInsets.symmetric(
+                            vertical: kDefaultPadding / 2 + 2,
+                          ),
+                        ),
+                        child: Text(
+                          context.t.deleteAccount.capitalizeFirst(),
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    kDefaultPadding,
+                    kDefaultPadding,
+                    kDefaultPadding,
+                    bottomPad + kDefaultPadding,
+                  ),
+                  child: Text(
+                    context.t.pricing_footer,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.highlightColor.withValues(alpha: 0.6),
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

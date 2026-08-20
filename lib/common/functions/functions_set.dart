@@ -1,0 +1,1221 @@
+// ignore_for_file: public_member_api_docs, sort_constructors_first, prefer_foreach, use_build_context_synchronously
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+import 'dart:ui' as ui;
+
+import 'package:aescryptojs/aescryptojs.dart';
+import 'package:bolt11_decoder/bolt11_decoder.dart';
+import 'package:crypto/crypto.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_file_saver/flutter_file_saver.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart' as intl;
+import 'package:nostr_core_enhanced/models/metadata.dart';
+import 'package:nostr_core_enhanced/nostr/nostr.dart';
+import 'package:nostr_core_enhanced/utils/utils.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:video_url_validator/video_url_validator.dart';
+import 'package:yaki_pro/common/functions/diverse_functions.dart';
+import 'package:yaki_pro/views/widgets/dotted_container.dart';
+
+import '../../models/article_model.dart';
+import '../../models/base_model.dart';
+import '../../models/detailed_note_model.dart';
+import '../../models/picture_model.dart';
+import '../../models/smart_widgets_components.dart';
+import '../../models/video_model.dart';
+import '../../utils/bot_toast_util.dart';
+import '../../utils/utils.dart';
+import '../../views/widgets/content_renderer/content_renderer.dart';
+import '../common_regex.dart';
+import '../linkify/linkifiers.dart';
+
+// Future<void> onScrollsToTop(
+//   ScrollsToTopEvent event,
+//   ScrollController controller,
+// ) async {
+//   controller.animateTo(
+//     0,
+//     duration: const Duration(milliseconds: 1000),
+//     curve: Curves.easeOut,
+//   );
+// }
+
+List<String> getLoadingBookmarkIds(Map<String, Set<String>> bookmarks) {
+  final bookmarksList = <String>{};
+
+  for (final bookmarkList in bookmarks.values) {
+    bookmarksList.addAll(bookmarkList);
+  }
+
+  return bookmarksList.toSet().toList();
+}
+
+List<String> getZapPubkey(List<List<String>> tags) {
+  String? zapRequestEventStr;
+  String senderPubkey = '';
+  String content = '';
+
+  for (final tag in tags) {
+    if (tag.length > 1) {
+      final key = tag[0];
+      if (key == 'description') {
+        zapRequestEventStr = tag[1];
+      }
+    }
+  }
+
+  if (StringUtil.isNotBlank(zapRequestEventStr)) {
+    try {
+      final eventJson = jsonDecode(zapRequestEventStr!);
+      final zapRequestEvent = Event.fromJson(eventJson);
+      senderPubkey = zapRequestEvent.pubkey;
+      content = zapRequestEvent.content;
+    } catch (e) {
+      senderPubkey = SpiderUtil.subUntil(zapRequestEventStr!, 'pubkey":"', '"');
+    }
+  }
+
+  return [senderPubkey, content];
+}
+
+String? getInvoiceFromEvent(List<List<String>> tags) {
+  String? invoice;
+
+  for (final tag in tags) {
+    if (tag.length > 1) {
+      final key = tag[0];
+      if (key == 'bolt11') {
+        invoice = tag[1];
+      }
+    }
+  }
+
+  return invoice;
+}
+
+Map<String, dynamic> getZapByPollStats(Event event) {
+  String? zapRequestEventStr;
+  final map = <String, dynamic>{};
+
+  for (final tag in event.tags) {
+    if (tag.length > 1) {
+      final key = tag[0];
+      if (key == 'description') {
+        zapRequestEventStr = tag[1];
+      }
+    }
+  }
+
+  if (StringUtil.isNotBlank(zapRequestEventStr)) {
+    try {
+      final eventJson = jsonDecode(zapRequestEventStr!);
+      final zapRequestEvent = Event.fromJson(eventJson);
+      map['pubkey'] = zapRequestEvent.pubkey;
+      map['index'] = -1;
+      for (final tag in zapRequestEvent.tags) {
+        if (tag.first == 'poll_option' && tag.length > 1) {
+          map['index'] = int.tryParse(tag[1]) ?? -1;
+        }
+      }
+      map['amount'] = getZapValue(event);
+    } catch (e) {
+      map['pubkey'] = SpiderUtil.subUntil(
+        zapRequestEventStr!,
+        'pubkey":"',
+        '"',
+      );
+    }
+  }
+
+  return map;
+}
+
+double getZapValue(Event event) {
+  final receipt = Nip57.getZapReceipt(event);
+  if (receipt.bolt11.isNotEmpty) {
+    final req = Bolt11PaymentRequest(receipt.bolt11);
+
+    return (req.amount.toDouble() * 100000000).round().toDouble();
+  } else {
+    return 0;
+  }
+}
+
+double getlnbcValue(String invoice) {
+  double amount = -1;
+
+  try {
+    final req = Bolt11PaymentRequest(invoice);
+
+    amount = (req.amount.toDouble() * 100000000).round().toDouble();
+  } catch (_) {}
+
+  return amount;
+}
+
+bool rootComments({required List<Comment> comments}) {
+  final rootComments = comments.where((comment) => comment.isRoot).toList();
+
+  return rootComments.isEmpty;
+}
+
+Future<void> launchInstantUrl(String url) async {
+  String toAddUrl = url;
+
+  if (!url.startsWith('http')) {
+    toAddUrl = 'https://$toAddUrl';
+  }
+
+  final uri = Uri.parse(toAddUrl);
+  await launchUrl(
+    uri,
+    mode: !settingsCubit.useExternalBrowser
+        ? LaunchMode.inAppWebView
+        : LaunchMode.externalApplication,
+  );
+}
+
+/// Opens a note (kind 1) authored by the current user on yakihonne.com,
+/// using the relay-hinted nevent so the web client can resolve it even
+/// off relays it doesn't already know about.
+Future<void> openNoteOnYakiHonne(String eventId, int kind) async {
+  final pubkey = currentSigner?.getPublicKey();
+  if (pubkey == null || pubkey.isEmpty) return;
+
+  final note = DetailedNoteModel(
+    id: eventId,
+    pubkey: pubkey,
+    content: '',
+    createdAt: DateTime.now(),
+    isRoot: true,
+    isQuote: false,
+    replyTo: '',
+    stringifiedEvent: '',
+    pTags: const [],
+    isPaid: false,
+    kind: kind,
+  );
+  final scheme = await note.getSchemeWithRelays();
+  await launchInstantUrl('${baseUrl}notes/$scheme');
+}
+
+/// Opens a user's yakihonne.com profile from their hex pubkey.
+Future<void> openProfileOnYakiHonne(String pubkey) async {
+  if (pubkey.isEmpty) return;
+  await launchInstantUrl('${baseUrl}profile/${Nip19.encodePubkey(pubkey)}');
+}
+
+Future<String> _getOpenableFilePath(
+  String originalPath,
+  String fileName,
+  String fileContent,
+) async {
+  if (!Platform.isIOS) {
+    return originalPath;
+  }
+
+  try {
+    // Try copying original file to Documents directory
+    final originalFile = File(originalPath);
+    if (originalFile.existsSync()) {
+      final documentsDir = await getApplicationDocumentsDirectory();
+      final documentsPath = '${documentsDir.path}/$fileName';
+      await originalFile.copy(documentsPath);
+      return documentsPath;
+    }
+  } catch (e) {
+    lg.w('Failed to copy original file: $e');
+  }
+
+  // Fallback: create new file in Documents directory
+  final Directory documentsDir = await getApplicationDocumentsDirectory();
+  final String documentsPath = '${documentsDir.path}/$fileName';
+  final File file = File(documentsPath);
+  await file.writeAsString(fileContent);
+  return documentsPath;
+}
+
+Future<ResultType> exportKeysToUserDirectory({
+  required String publicKey,
+  required String secretKey,
+}) async {
+  try {
+    const fileName = 'keys.txt';
+    String fileContent =
+        'Important: Store this information securely. If you lose it, recovery may not be possible. Keep it private and protected at all times';
+    fileContent = '$fileContent\n-----\n';
+    fileContent = 'Public key: ${Nip19.encodePubkey(publicKey)}';
+    fileContent = '$fileContent\nSecret key: ${Nip19.encodePrivkey(secretKey)}';
+
+    final path = await FlutterFileSaver().writeFileAsString(
+      fileName: fileName,
+      data: fileContent,
+    );
+
+    final openablePath = await _getOpenableFilePath(
+      path,
+      fileName,
+      fileContent,
+    );
+
+    return (await OpenFilex.open(openablePath)).type;
+  } catch (e) {
+    lg.i(e);
+    return ResultType.error;
+  }
+}
+
+Future<XFile?> getLogoXFile() async {
+  try {
+    final byteData = await rootBundle.load('assets/icon.png');
+    final directory = await getTemporaryDirectory();
+    final path = '${directory.path}/icon.png';
+    final file = File(path);
+    await file.writeAsBytes(byteData.buffer.asUint8List());
+    return XFile(path);
+  } catch (e) {
+    lg.e('Failed to load logo asset: $e');
+    return null;
+  }
+}
+
+RenderBox? getCurrentRenderBox() {
+  final context = nostrRepository.currentContext();
+  RenderBox? box;
+
+  if (ResponsiveBreakpoints.of(context).largerThan(MOBILE)) {
+    box = context.findRenderObject() as RenderBox?;
+  }
+
+  return box;
+}
+
+Future<void> shareContent({
+  String? text,
+  String? subject,
+  List<XFile>? files,
+}) async {
+  final renderBox = getCurrentRenderBox();
+  final logoXFile = await getLogoXFile();
+
+  await SharePlus.instance.share(
+    ShareParams(
+      text: text,
+      files: files,
+      subject: subject ?? (text != null ? 'Sharing: $text' : 'Sharing'),
+      previewThumbnail: logoXFile,
+      sharePositionOrigin: renderBox != null
+          ? renderBox.localToGlobal(Offset.zero) & renderBox.size
+          : null,
+    ),
+  );
+}
+
+/// Hands the OS a text file to save or send. Returns false when the file
+/// could not be written.
+Future<bool> shareTextFile({
+  required String fileName,
+  required String content,
+}) async {
+  File? file;
+  try {
+    final directory = await getTemporaryDirectory();
+    file = File('${directory.path}/$fileName');
+    await file.writeAsString(content);
+    await shareContent(files: [XFile(file.path)], subject: fileName);
+    return true;
+  } catch (e) {
+    lg.i(e);
+    return false;
+  } finally {
+    // The share sheet has closed by now; nothing shared here should outlive it
+    // in temp storage.
+    try {
+      if (file != null && file.existsSync()) await file.delete();
+    } catch (_) {}
+  }
+}
+
+Future<void> shareLink({
+  required RenderBox? renderBox,
+  required String pubkey,
+  required String id,
+  required int kind,
+}) async {
+  final res = await externalShearableLink(kind: kind, pubkey: pubkey, id: id);
+
+  shareContent(text: res, subject: 'Check out www.yakihonne.com for more');
+}
+
+bool isReplaceable(int? kind) {
+  return kind == EventKind.LONG_FORM ||
+      kind == EventKind.CURATION_ARTICLES ||
+      kind == EventKind.CURATION_VIDEOS ||
+      kind == EventKind.LEGACY_VIDEO_HORIZONTAL ||
+      kind == EventKind.LEGACY_VIDEO_VERTICAL ||
+      kind == EventKind.SMART_WIDGET_ENH ||
+      kind == EventKind.MEDIA_PACKS ||
+      kind == EventKind.STARTER_PACKS;
+}
+
+bool isSupportedEvent(int? kind) {
+  return kind == EventKind.LONG_FORM ||
+      kind == EventKind.CURATION_ARTICLES ||
+      kind == EventKind.CURATION_VIDEOS ||
+      kind == EventKind.SMART_WIDGET_ENH ||
+      kind == EventKind.TEXT_NOTE ||
+      kind == EventKind.VIDEO_HORIZONTAL ||
+      kind == EventKind.VIDEO_VERTICAL ||
+      kind == EventKind.LEGACY_VIDEO_HORIZONTAL ||
+      kind == EventKind.LEGACY_VIDEO_VERTICAL ||
+      kind == EventKind.POLL;
+}
+
+Future<String> externalShearableLink({
+  required int kind,
+  required String pubkey,
+  required String id,
+  bool includeRelays = true,
+}) async {
+  Event? ev;
+
+  if (includeRelays) {
+    ev = await nc.db.loadEventById(id, isReplaceable(kind));
+  }
+
+  final nScheme = await createShareableLink(
+    kind,
+    pubkey,
+    id,
+    relays: ev?.seenOn.take(2).toList() ?? [],
+  );
+
+  final page = kind == EventKind.LONG_FORM
+      ? 'article'
+      : (kind == EventKind.CURATION_ARTICLES ||
+            kind == EventKind.CURATION_VIDEOS)
+      ? 'curation'
+      : kind == EventKind.METADATA
+      ? 'profile'
+      : kind == EventKind.SMART_WIDGET_ENH
+      ? 'smart-widget'
+      : VideoModel.isVideo(kind)
+      ? 'video'
+      : kind == EventKind.PICTURE
+      ? 'image'
+      : 'note';
+
+  final link = '$baseUrl$page/$nScheme';
+
+  return link;
+}
+
+// List<dynamic> getVotes({
+//   required Map<String, VoteModel>? votes,
+//   required String? pubkey,
+// }) {
+//   int calculatedUpvotes = 0;
+//   int calculatedDownvotes = 0;
+//   bool userUpvote = false;
+//   bool userDownvote = false;
+
+//   if (votes == null) {
+//     return [calculatedUpvotes, userUpvote, calculatedDownvotes, userDownvote];
+//   }
+
+//   votes.forEach((key, value) {
+//     if (value.vote) {
+//       calculatedUpvotes++;
+//       if (pubkey != null && key == pubkey) {
+//         userUpvote = true;
+//       }
+//     } else {
+//       calculatedDownvotes++;
+//       if (pubkey != null && key == pubkey) {
+//         userDownvote = true;
+//       }
+//     }
+//   });
+
+//   return [calculatedUpvotes, userUpvote, calculatedDownvotes, userDownvote];
+// }
+
+Future<String> createShareableLink(
+  int kind,
+  String pubkey,
+  String id, {
+  bool useDefault = true,
+  List<String> relays = const [],
+}) async {
+  String shareableLink = '';
+  String hexString = '';
+  final m = await metadataCubit.getAvailableMetadata(pubkey);
+
+  if (kind == EventKind.TEXT_NOTE ||
+      kind == EventKind.VIDEO_HORIZONTAL ||
+      kind == EventKind.VIDEO_VERTICAL ||
+      kind == EventKind.PICTURE ||
+      kind == EventKind.METADATA) {
+    hexString = id;
+  } else {
+    final List<int> charCodes = id.runes.toList();
+    hexString = charCodes.map((code) => code.toRadixString(16)).join();
+  }
+
+  final isReplaceableKind = isReplaceable(kind);
+
+  if (isReplaceableKind) {
+    if (emailRegExp.hasMatch(m.nip05) && useDefault) {
+      if (kind == EventKind.CURATION_ARTICLES ||
+          kind == EventKind.CURATION_VIDEOS) {
+        shareableLink =
+            '${kind == EventKind.CURATION_ARTICLES ? 'a' : 'v'}/${m.nip05}/${urlRegExp.hasMatch(id) ? Uri.encodeComponent(id) : id}';
+      } else {
+        shareableLink =
+            's/${m.nip05}/${urlRegExp.hasMatch(id) ? Uri.encodeComponent(id) : id}';
+      }
+    } else {
+      shareableLink = Nip19.encodeShareableEntity(
+        'naddr',
+        hexString,
+        relays,
+        pubkey,
+        kind,
+      );
+    }
+  } else {
+    shareableLink = Nip19.encodeShareableEntity(
+      kind == EventKind.METADATA ? 'nprofile' : 'nevent',
+      hexString,
+      relays,
+      pubkey,
+      kind,
+    );
+  }
+  lg.i(shareableLink);
+  return shareableLink;
+}
+
+class ParsedText extends HookWidget {
+  const ParsedText({
+    super.key,
+    required this.text,
+    this.onClicked,
+    this.pubkey,
+    this.color,
+    this.style,
+    this.isScreenshot,
+    this.disableNoteParsing,
+    this.disableUrlParsing,
+    this.inverseNoteColor,
+    this.isMainNote,
+    this.enableTruncation = true,
+    this.isDm = false,
+    this.isNotification,
+    this.scrollPhysics,
+    this.maxLines,
+    this.minLines,
+    this.maxWords,
+    this.useDetailedNote = false,
+  });
+
+  final String text;
+  final Function()? onClicked;
+  final String? pubkey;
+  final Color? color;
+  final TextStyle? style;
+  final bool? isScreenshot;
+  final bool? disableNoteParsing;
+  final bool? disableUrlParsing;
+  final bool? inverseNoteColor;
+  final bool? isMainNote;
+  final bool? isNotification;
+  final int? maxWords;
+  final int? maxLines;
+  final int? minLines;
+  final bool? useDetailedNote;
+  final ScrollPhysics? scrollPhysics;
+  final bool isDm;
+  final bool enableTruncation;
+
+  @override
+  Widget build(BuildContext context) {
+    final canTruncate =
+        isNotification == null &&
+        enableTruncation &&
+        (isMainNote == null || !isMainNote!);
+
+    final content = useMemoized(() {
+      if (canTruncate) {
+        final res = truncateTextWords(
+          text,
+          isNotification: isNotification,
+          maxLines: maxLines,
+        );
+        return MapEntry(canTruncate && res.wasTruncated, res.optimizedText);
+      } else {
+        return MapEntry(false, text);
+      }
+    }, isDm ? [text, canTruncate] : [text]);
+
+    useMemoized(() {
+      final pubkeys = getPtags(text);
+      if (pubkeys.isNotEmpty) {
+        metadataCubit.fetchMetadata(pubkeys.toList());
+      }
+      final events = getStandAloneEvents(text);
+      if (events.isNotEmpty) {
+        singleEventCubit.searchEvents(events);
+      }
+    }, []);
+
+    return RepaintBoundary(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ContentRenderer(
+            text: content.value,
+            onClicked: onClicked,
+            maxLines: maxLines,
+            minLines: minLines,
+            overflow: TextOverflow.ellipsis,
+            disableNoteParsing: disableNoteParsing,
+            disableUrlParsing: disableUrlParsing,
+            isScreenshot: isScreenshot,
+            scrollPhysics: scrollPhysics,
+            textDirection: intl.Bidi.detectRtlDirectionality(content.value)
+                ? TextDirection.rtl
+                : TextDirection.ltr,
+            inverseNoteColor: inverseNoteColor,
+            style:
+                (style ??
+                        Theme.of(
+                          context,
+                        ).textTheme.bodyMedium!.copyWith(color: color))
+                    .copyWith(fontFamilyFallback: ['NotoSans']),
+            linkStyle:
+                (style?.copyWith(color: Theme.of(context).primaryColor) ??
+                        Theme.of(context).textTheme.bodyMedium!.copyWith(
+                          color: Theme.of(context).primaryColor,
+                        ))
+                    .copyWith(fontFamilyFallback: ['NotoSans']),
+            linkifiers: const [
+              CustomUrlLinkifier(),
+              RelayLinkifier(),
+              TagLinkifier(),
+              NostrSchemeLinkifier(),
+              InvoiceLinkifier(),
+              Base64ImageLinkifier(),
+            ],
+            onOpen: (link) => _handleLinkOpen(link, context),
+          ),
+          if (content.key)
+            Text.rich(
+              TextSpan(
+                style: Theme.of(context).textTheme.labelLarge!.copyWith(
+                  color: Theme.of(context).primaryColor,
+                  fontWeight: FontWeight.w500,
+                ),
+                children: [
+                  const TextSpan(text: '... '),
+                  TextSpan(text: context.t.seeMore),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _handleLinkOpen(
+    LinkableElement link,
+    BuildContext context,
+  ) async {
+    final linkStr = link.toString();
+
+    if (linkStr.startsWith('user:') ||
+        linkStr.startsWith('article:') ||
+        linkStr.startsWith('curation:') ||
+        linkStr.startsWith('video:') ||
+        linkStr.startsWith('smartWidget:') ||
+        linkStr.startsWith('note:')) {
+      if (link.url.isNotEmpty) {
+        openWebPage.call(url: link.url);
+      }
+    } else if (linkStr.startsWith('TagElement:')) {
+      if (link.url.isNotEmpty) {
+        openWebPage.call(url: link.url);
+      }
+    } else if (linkStr.startsWith('RelayElement:')) {
+      openWebPage.call(url: link.url);
+    } else if (linkStr.startsWith('LinkElement:')) {
+      openWebPage.call(url: link.url);
+    }
+  }
+}
+
+void moveUp(List list, int index) {
+  if (index > 0 && index < list.length) {
+    final temp = list[index];
+    list[index] = list[index - 1];
+    list[index - 1] = temp;
+  }
+}
+
+void moveDown(List list, int index) {
+  if (index >= 0 && index < list.length - 1) {
+    final temp = list[index];
+    list[index] = list[index + 1];
+    list[index + 1] = temp;
+  }
+}
+
+Color? getColorFromHex(String hexColor) {
+  try {
+    hexColor = hexColor.toUpperCase().replaceAll('#', '');
+    if (hexColor.length == 6) {
+      hexColor = 'FF$hexColor';
+    }
+
+    return Color(int.parse(hexColor, radix: 16));
+  } catch (e) {
+    return null;
+  }
+}
+
+bool canAddNote(List<String> tag, String noteId) {
+  return (tag.first == 'e' &&
+          tag.length > 3 &&
+          tag[3] == 'root' &&
+          tag[1] == noteId) ||
+      tag.first == 'e' && tag.length > 1 && tag[1] == noteId;
+}
+
+Color randomColor() {
+  return Color(
+    (Random().nextDouble() * 0xFFFFFF).toInt(),
+  ).withValues(alpha: 1.0);
+}
+
+bool checkAuthenticity(String encryption, DateTime createdAt) {
+  try {
+    final decryptedDate = decryptAESCryptoJS(encryption, dotenv.env['FN_KEY']!);
+
+    final parsedDate = int.tryParse(decryptedDate);
+
+    if (parsedDate != null) {
+      final newDate = DateTime.fromMillisecondsSinceEpoch(parsedDate * 1000);
+      return newDate.isAtSameMomentAs(createdAt);
+    } else {
+      return false;
+    }
+  } catch (e) {
+    return false;
+  }
+}
+
+Future<File?> selectGalleryImage() async {
+  try {
+    final XFile? image;
+    image = await ImagePicker().pickImage(source: ImageSource.gallery);
+
+    if (image != null) {
+      return File(image.path);
+    } else {
+      return null;
+    }
+  } catch (e) {
+    return null;
+  }
+}
+
+bool isImageExtension(String extension) {
+  return [
+    'jpg',
+    'jpeg',
+    'png',
+    'gif',
+    'bmp',
+    'webp',
+  ].contains(extension.toLowerCase());
+}
+
+bool isAudioExtension(String extension) {
+  return ['m4a', 'mp3', 'wav', 'wma', 'aac'].contains(extension.toLowerCase());
+}
+
+bool isVideoExtension(String extension) {
+  return [
+    'mp4',
+    'avi',
+    'mkv',
+    'mov',
+    'flv',
+    'webm',
+    '3gp',
+    'qt',
+  ].contains(extension.toLowerCase());
+}
+
+final emptyComment = Comment(
+  id: '',
+  pubKey: '',
+  content: '',
+  createdAt: DateTime.now(),
+  isRoot: false,
+  replyTo: '',
+);
+
+final videoUrlValidator = VideoURLValidator();
+
+int getUnixTimestampWithinOneWeek() {
+  final now = DateTime.now();
+  final weekBefore = now.subtract(const Duration(days: 7));
+
+  final random = Random();
+
+  return weekBefore.toSecondsSinceEpoch() +
+      random.nextInt(
+        now.toSecondsSinceEpoch() - weekBefore.toSecondsSinceEpoch(),
+      );
+}
+
+int getRemainingXp(int nextLevel) {
+  if (nextLevel == 1) {
+    return 0;
+  } else {
+    return getRemainingXp(nextLevel - 1) + (nextLevel - 1) * 4;
+  }
+}
+
+int getCurrentLevel(int xp) {
+  return ((1 + sqrt(1 + (100 * xp) / 50)) / 2).floor();
+}
+
+String formattedTime({required int timeInSecond}) {
+  final int sec = timeInSecond % 60;
+  final int min = (timeInSecond / 60).floor();
+  final String minute = min.toString().length <= 1 ? '0$min' : '$min';
+  final String second = sec.toString().length <= 1 ? '0$sec' : '$sec';
+  return '$minute:$second';
+}
+
+Color getPercentageColor(double percentage) {
+  if (percentage >= 0 && percentage <= 25) {
+    return kRed;
+  } else if (percentage >= 26 && percentage <= 50) {
+    return Theme.of(nostrRepository.currentContext()).primaryColor;
+  } else if (percentage >= 51 && percentage <= 75) {
+    return kYellow;
+  } else {
+    return kGreen;
+  }
+}
+
+PageRouteBuilder createViewFromBottom(Widget widget) {
+  return PageRouteBuilder(
+    pageBuilder: (context, animation, secondaryAnimation) => widget,
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      const begin = Offset(0.0, 1.0);
+      const end = Offset.zero;
+      const curve = Curves.ease;
+
+      final tween = Tween(
+        begin: begin,
+        end: end,
+      ).chain(CurveTween(curve: curve));
+      final offsetAnimation = animation.drive(tween);
+
+      return SlideTransition(position: offsetAnimation, child: child);
+    },
+  );
+}
+
+PageRouteBuilder createViewFromRight(Widget widget) {
+  return PageRouteBuilder(
+    pageBuilder: (context, animation, secondaryAnimation) => widget,
+    opaque: false,
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      const begin = Offset(1.0, 0.0);
+      const end = Offset.zero;
+      const curve = Curves.ease;
+
+      final tween = Tween(
+        begin: begin,
+        end: end,
+      ).chain(CurveTween(curve: curve));
+      final offsetAnimation = animation.drive(tween);
+
+      return SlideTransition(position: offsetAnimation, child: child);
+    },
+  );
+}
+
+void useInterval(VoidCallback callback, Duration delay) {
+  final savedCallback = useRef(callback);
+  savedCallback.value = callback;
+
+  useEffect(() {
+    final timer = Timer.periodic(delay, (_) => savedCallback.value());
+    return timer.cancel;
+  }, [delay]);
+}
+
+bool canUserBeZapped(Metadata user) {
+  return canSign() &&
+      (user.lud16.isNotEmpty || user.lud06.isNotEmpty) &&
+      user.pubkey != currentSigner!.getPublicKey();
+}
+
+bool canUserBeFollowed(Metadata user) {
+  return canSign() && user.pubkey != currentSigner!.getPublicKey();
+}
+
+void moveItem(List<dynamic> list, int fromIndex, int toIndex) {
+  if (fromIndex < 0 ||
+      fromIndex >= list.length ||
+      toIndex < 0 ||
+      toIndex >= list.length) {
+    return;
+  }
+
+  // Remove the item from the original position
+  final item = list.removeAt(fromIndex);
+
+  // Insert the item into the new position
+  list.insert(toIndex, item);
+}
+
+double getTextSize(TextSize textSize, BuildContext context) {
+  if (textSize == TextSize.H1) {
+    return Theme.of(context).textTheme.titleMedium!.fontSize!;
+  } else if (textSize == TextSize.H2) {
+    return Theme.of(context).textTheme.titleSmall!.fontSize!;
+  } else if (textSize == TextSize.Regular) {
+    return Theme.of(context).textTheme.bodyMedium!.fontSize!;
+  } else {
+    return Theme.of(context).textTheme.labelMedium!.fontSize!;
+  }
+}
+
+Map<String, dynamic> getSmartWidgetButtonProps(SmartWidgetButtonType action) {
+  if (action == SmartWidgetButtonType.Youtube) {
+    return {'color': '#FF0000', 'icon': FeatureIcons.youtube};
+  } else if (action == SmartWidgetButtonType.Telegram) {
+    return {'color': '#24A1DE', 'icon': FeatureIcons.telegram};
+  } else if (action == SmartWidgetButtonType.Discord) {
+    return {'color': '#7785cc', 'icon': FeatureIcons.discord};
+  } else if (action == SmartWidgetButtonType.X) {
+    return {'color': kBlack.toHex(), 'icon': FeatureIcons.x};
+  } else if (action == SmartWidgetButtonType.Nostr) {
+    return {'color': kPurple.toHex(), 'icon': FeatureIcons.nostr};
+  } else {
+    return {};
+  }
+}
+
+bool isListOfMaps(List<dynamic> list) {
+  for (final item in list) {
+    if (item is! Map) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+PropertyStatus getPropertyStatus(SmartWidgetBoxComponent swComponent) {
+  if (swComponent is SmartWidgetImage) {
+    return urlRegExp.hasMatch(swComponent.url)
+        ? PropertyStatus.valid
+        : PropertyStatus.invalid;
+  } else if (swComponent is SmartWidgetInputField) {
+    return swComponent.placeholder.isNotEmpty
+        ? PropertyStatus.valid
+        : PropertyStatus.invalid;
+  } else if (swComponent is SmartWidgetButton) {
+    if (swComponent.type == SWBType.Zap) {
+      if (swComponent.url.isNotEmpty &&
+          (emailRegExp.hasMatch(swComponent.url) ||
+              swComponent.url.toLowerCase().startsWith('lnbc') ||
+              swComponent.url.toLowerCase().startsWith('lnurl'))) {
+        return PropertyStatus.valid;
+      } else {
+        return PropertyStatus.invalid;
+      }
+    }
+
+    if (swComponent.type == SWBType.Nostr &&
+        !Nip19.nip19regex.hasMatch(swComponent.url)) {
+      return PropertyStatus.invalid;
+    }
+
+    if (!urlRegExp.hasMatch(swComponent.url)) {
+      return PropertyStatus.invalid;
+    }
+
+    return PropertyStatus.valid;
+  } else {
+    return PropertyStatus.unknown;
+  }
+}
+
+String getYoutubeVideoId(String url) {
+  final RegExp regExp = RegExp(
+    r'(?:https?:\/\/)?(?:(?:www\.)?youtube\.com\/(?:(?:shorts\/)|(?:watch\?v=))|(?:youtu.be\/))([\-a-zA-Z0-9_]+)',
+  );
+  final match = regExp.firstMatch(url);
+  final result = match?.group(1) ?? '';
+  return result;
+}
+
+String? keyValidator(String? usedKey, BuildContext context) {
+  bool isValid = true;
+
+  if (usedKey == null || usedKey.isEmpty) {
+    isValid = false;
+  } else {
+    final cleanKey = usedKey.trim();
+
+    if ((cleanKey.startsWith('nsec') || cleanKey.startsWith('npub')) &&
+        cleanKey.length != 63) {
+      isValid = false;
+    } else if ((!cleanKey.startsWith('nsec') && !cleanKey.startsWith('npub')) &&
+        cleanKey.length != 64) {
+      isValid = false;
+    }
+  }
+
+  return isValid ? null : context.t.setValidKey.capitalizeFirst();
+}
+
+int countWords(String text) {
+  if (text.isEmpty) {
+    return 0;
+  }
+
+  return text.trim().split(RegExp(r'\s+')).length;
+}
+
+bool hasMedia(String text) {
+  final mediaRegex = RegExp(
+    r'(https?://\S+\.(?:jpg|jpeg|png|gif|bmp|webm|mp4|mov|avi|mkv|wmv|flv))\b',
+    caseSensitive: false,
+  );
+
+  return mediaRegex.hasMatch(text);
+}
+
+Future<void> openWebPage({
+  required String url,
+  bool openInternal = true,
+}) async {
+  try {
+    launchInstantUrl(url);
+  } catch (_) {
+    BotToastUtils.showError(t.inaccessibleLink.capitalizeFirst());
+  }
+}
+
+String getProperRelayUrl(String url) {
+  if (relayRegExp.hasMatch(url)) {
+    return url;
+  } else if (urlRegExp.hasMatch(url)) {
+    return url.replaceAll(RegExp(r'^https?://'), 'wss://');
+  }
+
+  return 'wss://$url';
+}
+
+void launchRemoteSignerAuth({required String url, Function()? onDismissed}) {
+  openWebPage(url: url);
+}
+
+String? getCountryFlag(String countryCode) {
+  return countryFlags[countryCode];
+}
+
+bool hasMention({required String content, required String pubkey}) {
+  try {
+    if (content.contains(Nip19.encodePubkey(pubkey))) {
+      return true;
+    }
+
+    final nProfiles = userRegex.allMatches(content);
+
+    if (nProfiles.isNotEmpty) {
+      for (final match in nProfiles) {
+        final content = Nip19.decodeShareableEntity(
+          match.group(0)!.split(':').last,
+        );
+
+        if ((content['special'] ?? content['author']) == pubkey) {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  } catch (e) {
+    return false;
+  }
+}
+
+String cleanUrl(String url) {
+  final uri = Uri.parse(url);
+  return Uri(
+    scheme: uri.scheme,
+    userInfo: uri.userInfo,
+    host: uri.host,
+    port: uri.hasPort ? uri.port : null,
+    path: uri.path,
+  ).toString();
+}
+
+Future<List<String>> getEventSeenOnRelays({
+  required String id,
+  required bool isReplaceable,
+}) async {
+  final ev = await nc.db.loadEventById(id, isReplaceable);
+  return ev?.seenOn.take(2).toList() ?? [];
+}
+
+TextDirection getTextDirect(String text) {
+  return intl.Bidi.detectRtlDirectionality(text)
+      ? TextDirection.rtl
+      : TextDirection.ltr;
+}
+
+Future<File> saveUint8ListToTempFile(Uint8List data, String filename) async {
+  final tempDir = await getTemporaryDirectory();
+  final file = File('${tempDir.path}/$filename');
+  await file.writeAsBytes(data);
+  return file;
+}
+
+bool isMediaModel(BaseEventModel model) {
+  return model is PictureModel || model is VideoModel;
+}
+
+Future<ui.Image> getImageDimensions(File file) async {
+  final bytes = await file.readAsBytes();
+  final codec = await ui.instantiateImageCodec(bytes);
+  final frame = await codec.getNextFrame();
+  return frame.image;
+}
+
+void showScheduledNoteDatePicker({
+  required BuildContext context,
+  required Function(DateTime?) onDateTimeChanged,
+  DateTime? scheduled,
+}) {
+  final sheetHeight = MediaQuery.of(context).size.height * 0.5;
+  showCupertinoModalPopup(
+    context: context,
+    builder: (_) => Container(
+      height: sheetHeight,
+      decoration: BoxDecoration(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(kDefaultPadding),
+          topRight: Radius.circular(kDefaultPadding),
+        ),
+        border: Border.all(color: Theme.of(context).dividerColor, width: 0.5),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: kDefaultPadding / 2),
+      child: Column(
+        children: [
+          const ModalBottomSheetHandle(),
+          Text(
+            context.t.scheduleYourPost,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium!.copyWith(fontWeight: FontWeight.w600),
+          ),
+          Text(
+            context.t.scheduleYourPostDesc,
+            style: Theme.of(context).textTheme.labelLarge!.copyWith(
+              color: Theme.of(context).highlightColor,
+            ),
+          ),
+          Expanded(
+            child: CupertinoDatePicker(
+              initialDateTime: scheduled ?? DateTime.now(),
+              minimumDate: DateTime.now().subtract(const Duration(seconds: 1)),
+              onDateTimeChanged: (value) {
+                onDateTimeChanged(value);
+              },
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: SizedBox(
+              width: double.infinity,
+              child: TextButton(
+                onPressed: () {
+                  onDateTimeChanged(null);
+                  Navigator.pop(context);
+                },
+                child: Text(context.t.clear.capitalizeFirst()),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+String encodeGiftToken(Map<String, dynamic> payload) {
+  try {
+    final secret = dotenv
+        .get('NEXT_PUBLIC_ENC_SECRET', fallback: 'fallback_secret')
+        .trim();
+    final header = {'typ': 'JWT', 'alg': 'HS256'};
+
+    String base64url(List<int> source) {
+      return base64Url.encode(source).replaceAll('=', '');
+    }
+
+    final h = base64url(utf8.encode(jsonEncode(header)));
+    final p = base64url(utf8.encode(jsonEncode(payload)));
+
+    final hmac = Hmac(sha256, utf8.encode(secret));
+    final signaturePart = '$h.$p';
+    final signature = hmac.convert(utf8.encode(signaturePart));
+    final s = base64url(signature.bytes);
+
+    final token = '$h.$p.$s';
+    return token;
+  } catch (err) {
+    lg.e('JWT Encoding error: $err');
+    return '';
+  }
+}
+
+Map<String, dynamic> decodeGiftToken(String token) {
+  try {
+    final parts = token.split('.');
+    if (parts.length != 3) {
+      return {};
+    }
+
+    final payload = parts[1];
+    final normalized = base64.normalize(payload);
+    final decoded = utf8.decode(base64Url.decode(normalized));
+    return jsonDecode(decoded);
+  } catch (e) {
+    lg.e('Error decoding gift token: $e');
+    return {};
+  }
+}
