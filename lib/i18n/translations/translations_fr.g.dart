@@ -595,6 +595,9 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_most_popular => 'Le plus populaire';
 	@override String get pricing_cta_subscribe => 'S\'abonner';
 	@override String get pricing_footer => 'Résiliable à tout moment depuis les paramètres. Facturation mensuelle.';
+	@override String get legal => 'Mentions légales';
+	@override String get termsOfUse => 'Conditions d\'utilisation';
+	@override String get privacyPolicy => 'Politique de confidentialité';
 	@override String get pricing_pay_lightning => 'Payer avec Lightning';
 	@override String get pricing_waiting => 'En attente du paiement…';
 	@override String get pricing_cancel => 'Annuler';
@@ -1561,6 +1564,9 @@ extension on TranslationsFr {
 			'pricing_most_popular' => 'Le plus populaire',
 			'pricing_cta_subscribe' => 'S\'abonner',
 			'pricing_footer' => 'Résiliable à tout moment depuis les paramètres. Facturation mensuelle.',
+			'legal' => 'Mentions légales',
+			'termsOfUse' => 'Conditions d\'utilisation',
+			'privacyPolicy' => 'Politique de confidentialité',
 			'pricing_pay_lightning' => 'Payer avec Lightning',
 			'pricing_waiting' => 'En attente du paiement…',
 			'pricing_cancel' => 'Annuler',

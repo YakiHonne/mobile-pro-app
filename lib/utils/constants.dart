@@ -48,6 +48,8 @@ const String appVersion = 'v2.0.5+189';
 //** network
 const uploadUrl = 'api/v1/file-upload';
 const baseUrl = 'https://yakihonne.com/';
+const termsUrl = 'https://yakihonne.com/terms';
+const privacyUrl = 'https://yakihonne.com/privacy';
 const baseUrl2 = 'www.yakihonne.com';
 const baseUrl3 = 'yakihonne.com';
 const apiBaseUrl = 'https://api.yakihonne.com/';

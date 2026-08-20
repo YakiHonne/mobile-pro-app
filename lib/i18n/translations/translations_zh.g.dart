@@ -595,6 +595,9 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_most_popular => '最受欢迎';
 	@override String get pricing_cta_subscribe => '订阅';
 	@override String get pricing_footer => '可随时在设置中取消。按月计费。';
+	@override String get legal => '法律条款';
+	@override String get termsOfUse => '使用条款';
+	@override String get privacyPolicy => '隐私政策';
 	@override String get pricing_pay_lightning => '使用闪电网络支付';
 	@override String get pricing_waiting => '等待付款…';
 	@override String get pricing_cancel => '取消';
@@ -1561,6 +1564,9 @@ extension on TranslationsZh {
 			'pricing_most_popular' => '最受欢迎',
 			'pricing_cta_subscribe' => '订阅',
 			'pricing_footer' => '可随时在设置中取消。按月计费。',
+			'legal' => '法律条款',
+			'termsOfUse' => '使用条款',
+			'privacyPolicy' => '隐私政策',
 			'pricing_pay_lightning' => '使用闪电网络支付',
 			'pricing_waiting' => '等待付款…',
 			'pricing_cancel' => '取消',
