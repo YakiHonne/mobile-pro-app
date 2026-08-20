@@ -1928,6 +1928,15 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// en: 'Cancel anytime from settings. Billed monthly.'
 	String get pricing_footer => 'Cancel anytime from settings. Billed monthly.';
 
+	/// en: 'Legal'
+	String get legal => 'Legal';
+
+	/// en: 'Terms of Use'
+	String get termsOfUse => 'Terms of Use';
+
+	/// en: 'Privacy Policy'
+	String get privacyPolicy => 'Privacy Policy';
+
 	/// en: 'Pay with Lightning'
 	String get pricing_pay_lightning => 'Pay with Lightning';
 
@@ -3543,6 +3552,9 @@ extension on Translations {
 			'pricing_most_popular' => 'Most popular',
 			'pricing_cta_subscribe' => 'Subscribe',
 			'pricing_footer' => 'Cancel anytime from settings. Billed monthly.',
+			'legal' => 'Legal',
+			'termsOfUse' => 'Terms of Use',
+			'privacyPolicy' => 'Privacy Policy',
 			'pricing_pay_lightning' => 'Pay with Lightning',
 			'pricing_waiting' => 'Waiting for payment…',
 			'pricing_cancel' => 'Cancel',

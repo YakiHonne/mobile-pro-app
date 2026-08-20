@@ -15,6 +15,7 @@ import 'widgets/keys_section.dart';
 import 'widgets/preferences_section.dart';
 import 'widgets/settings_app_bar.dart';
 import 'widgets/settings_header.dart';
+import 'widgets/settings_primitives.dart';
 import 'widgets/wallets_section.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -96,6 +97,32 @@ class SettingsScreenState extends State<SettingsScreen> {
                           ),
                         ),
                       const SliverToBoxAdapter(child: PreferencesSection()),
+                      SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SettingsSectionLabel(context.t.legal),
+                            SettingsGroupCard(
+                              children: [
+                                SettingsRow(
+                                  label: context.t.termsOfUse,
+                                  onTap: () => openWebPage(
+                                    url: termsUrl,
+                                    openInternal: false,
+                                  ),
+                                ),
+                                SettingsRow(
+                                  label: context.t.privacyPolicy,
+                                  onTap: () => openWebPage(
+                                    url: privacyUrl,
+                                    openInternal: false,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
                       SliverToBoxAdapter(
                         child: Padding(
                           padding: EdgeInsets.fromLTRB(
