@@ -43,12 +43,12 @@ const kNip63Tag = 'nip63';
 const kIapEnabled = bool.fromEnvironment('IAP_ENABLED', defaultValue: true);
 
 // ** App version
-const String appVersion = 'v1.0.0+12';
+const String appVersion = 'v1.0.0+13';
 
 //** network
 const uploadUrl = 'api/v1/file-upload';
 const baseUrl = 'https://yakihonne.com/';
-const termsUrl = 'https://pro.yakihonne.com/terms';
+const termsUrl = 'https://pro.yakihonne.com/terms-app';
 const privacyUrl = 'https://pro.yakihonne.com/privacy';
 const baseUrl2 = 'www.yakihonne.com';
 const baseUrl3 = 'yakihonne.com';
