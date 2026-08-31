@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 class LogosIcons {
   LogosIcons._();
 
-  static const String logoMarkBlack = ' assets/icons/logos/logo-mark-black.svg';
+  static const String logoMarkBlack = 'assets/icons/logos/logo-mark-black.svg';
   static const String logoMarkPurple =
       'assets/icons/logos/logo-mark-purple.svg';
   static const String logoMarkWhite = 'assets/icons/logos/logo-mark-white.svg';
@@ -38,6 +38,8 @@ class FeatureIcons {
   static const String gif = 'assets/icons/features/gif.svg';
 
   static const IconData trash = LucideIcons.trash2;
+  static const IconData edit = LucideIcons.pencil;
+  static const IconData crown = LucideIcons.crown;
   static const IconData article = LucideIcons.fileText;
   static const IconData analytics = LucideIcons.chartNoAxesColumn;
   static const IconData settings = LucideIcons.settings;

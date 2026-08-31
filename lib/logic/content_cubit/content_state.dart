@@ -2,9 +2,9 @@ part of 'content_cubit.dart';
 
 enum ContentTab { notes, articles }
 
-enum ContentNoteFilter { live, scheduled }
+enum ContentNoteFilter { live, scheduled, premium }
 
-enum ContentArticleFilter { published, drafts }
+enum ContentArticleFilter { published, drafts, premium }
 
 enum ContentStatus { idle, loading, loaded, error }
 
@@ -33,14 +33,18 @@ class ContentState extends Equatable {
 
   bool get isLoading => status == ContentStatus.loading;
 
-  List<DetailedNoteModel> get visibleNotes =>
-      notes.where((e) => !deletedIds.contains(e.id)).toList();
+  List<DetailedNoteModel> get visibleNotes => notes
+      .where((e) => !deletedIds.contains(e.id))
+      .where((e) => noteFilter != ContentNoteFilter.premium || e.isPaid)
+      .toList();
 
   List<DvmPendingItem> get visibleScheduledNotes =>
       scheduledNotes.where((e) => !deletedIds.contains(e.noteId)).toList();
 
-  List<Article> get visibleArticles =>
-      articles.where((e) => !deletedIds.contains(e.id)).toList();
+  List<Article> get visibleArticles => articles
+      .where((e) => !deletedIds.contains(e.id))
+      .where((e) => articleFilter != ContentArticleFilter.premium || e.isPremium)
+      .toList();
 
   ContentState copyWith({
     ContentStatus? status,

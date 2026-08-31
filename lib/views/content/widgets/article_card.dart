@@ -11,7 +11,9 @@ import '../../../utils/utils.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/common_thumbnail.dart';
 import '../../widgets/media_components/article_view.dart';
+import '../../write_article/article_editor_screen.dart';
 import 'content_helpers.dart';
+import 'premium_container.dart';
 
 class ArticleCard extends StatelessWidget {
   const ArticleCard({super.key, required this.article});
@@ -21,17 +23,27 @@ class ArticleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return GestureDetector(
+    final card = GestureDetector(
       onTap: () => YNavigator.pushPage(
         context,
         (context) => ArticleView(article: article),
       ),
       child: Container(
-        height: 110,
+        height: 96,
         decoration: BoxDecoration(
-          color: theme.cardColor,
+          color: article.isPremium
+              ? Color.alphaBlend(
+                  kPremiumColor.withValues(alpha: 0.04),
+                  theme.cardColor,
+                )
+              : theme.cardColor,
           borderRadius: BorderRadius.circular(kDefaultPadding / 2 + 2),
-          border: Border.all(color: theme.dividerColor),
+          border: Border.all(
+            color: article.isPremium
+                ? kPremiumColor.withValues(alpha: 0.3)
+                : theme.dividerColor,
+            width: 1,
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: Row(
@@ -40,7 +52,7 @@ class ArticleCard extends StatelessWidget {
             CommonThumbnail(
               image: article.image,
               width: 80,
-              height: 100,
+              height: 96,
               fit: BoxFit.cover,
               isLeftRound: true,
               radius: kDefaultPadding / 2 + 2,
@@ -49,9 +61,9 @@ class ArticleCard extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(
                   kDefaultPadding / 2,
-                  kDefaultPadding / 2,
+                  kDefaultPadding / 2 - 2,
                   kDefaultPadding / 4,
-                  kDefaultPadding / 2,
+                  kDefaultPadding / 2 - 2,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,7 +91,7 @@ class ArticleCard extends StatelessWidget {
                       const SizedBox(height: kDefaultPadding / 4),
                       Text(
                         article.summary,
-                        maxLines: 2,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.highlightColor,
@@ -129,6 +141,8 @@ class ArticleCard extends StatelessWidget {
         ),
       ),
     );
+
+    return article.isPremium ? PremiumContainer(child: card) : card;
   }
 }
 
@@ -144,6 +158,18 @@ class _ArticleMenu extends StatelessWidget {
         backgroundColor: Theme.of(context).cardColor,
       ),
       itemBuilder: (context) => [
+        PullDownMenuItem(
+          title: context.t.edit,
+          onTap: () => YNavigator.pushPage(
+            context,
+            (context) => ArticleEditorScreen(article: article),
+          ),
+          iconWidget: AppIcon(
+            FeatureIcons.edit,
+            size: 18,
+            color: Theme.of(context).primaryColorDark,
+          ),
+        ),
         if (!article.isDraft) ...[
           PullDownMenuItem(
             title: context.t.content_copy_id,

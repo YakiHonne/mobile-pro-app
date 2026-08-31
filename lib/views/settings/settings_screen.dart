@@ -12,11 +12,13 @@ import '../../utils/utils.dart';
 import '../widgets/glass/yaki_glass_scaffold.dart';
 import '../widgets/response_snackbar.dart';
 import 'widgets/keys_section.dart';
+import 'widgets/media_servers_section.dart';
 import 'widgets/preferences_section.dart';
 import 'widgets/settings_app_bar.dart';
 import 'widgets/settings_header.dart';
 import 'widgets/settings_primitives.dart';
 import 'widgets/wallets_section.dart';
+import 'whats_new_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -97,6 +99,27 @@ class SettingsScreenState extends State<SettingsScreen> {
                           ),
                         ),
                       const SliverToBoxAdapter(child: PreferencesSection()),
+                      const SliverToBoxAdapter(child: MediaServersSection()),
+                      SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SettingsSectionLabel(
+                              context.t.settings_section_about,
+                            ),
+                            SettingsGroupCard(
+                              children: [
+                                SettingsRow(
+                                  label: context.t.whatsNew,
+                                  onTap: () => Navigator.of(
+                                    context,
+                                  ).push(WhatsNewScreen.route()),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
                       SliverToBoxAdapter(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

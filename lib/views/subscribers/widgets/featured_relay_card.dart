@@ -124,34 +124,34 @@ class _FeaturedRelayCardState extends State<FeaturedRelayCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          context.t.relays_featured_title,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
                         Row(
-                          spacing: kDefaultPadding / 4,
                           children: [
-                            Text(
-                              yakiProPremiumDefaultRelay.replaceFirst(
-                                'wss://',
-                                '',
-                              ),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.highlightColor,
+                            Flexible(
+                              child: Text(
+                                context.t.relays_featured_title,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
+                            const SizedBox(width: kDefaultPadding / 4),
                             if (isChecking)
                               SpinKitCircle(color: theme.primaryColor, size: 16)
                             else
                               _Badge(isActive: isActive),
                           ],
                         ),
+                        Text(
+                          yakiProPremiumDefaultRelay.replaceFirst('wss://', ''),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.highlightColor,
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                  if (row != null)
+                  if (row != null) ...[
+                    const SizedBox(width: kDefaultPadding / 2),
                     GestureDetector(
                       onTap: _confirmRemove,
                       child: const AppIcon(
@@ -160,15 +160,8 @@ class _FeaturedRelayCardState extends State<FeaturedRelayCard> {
                         color: Colors.red,
                       ),
                     ),
+                  ],
                 ],
-              ),
-              const SizedBox(height: kDefaultPadding / 2 + 2),
-              Text(
-                context.t.relays_featured_desc,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.highlightColor,
-                  height: 1.4,
-                ),
               ),
               if (!isActive && !isChecking) ...[
                 const SizedBox(height: kDefaultPadding / 2 + 4),

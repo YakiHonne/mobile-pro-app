@@ -1,5 +1,32 @@
 # Changelog
 
+## [1.0.1] - 2026-08-31
+
+### Added
+
+- Blossom media server management from settings.
+- Premium badge on notes and articles in the content library, and inside the article view.
+- New Yakihonne article reader view.
+- Edit article from the pull-down menu.
+- Posting time shown in the analytics top-content table.
+- What's new screen in settings.
+- Italian, Portuguese and Thai translations.
+
+### Changed
+
+- New country picker when enabling Stripe payouts.
+- Redesigned the publish article sheet: container-style cover upload, "Update" label once a cover is picked, bordered sheet, and fixed side-by-side Publish and Save draft buttons.
+- Second Reader AI actions now match each paragraph's feedback, and the AI assistant stays open after processing.
+- Warn before discarding an article's AI discussion and Second Reader data.
+- Analytics drill-down clears the previous data when a new bar is selected.
+- Lazy tab loading for faster navigation.
+
+### Fixed
+
+- Removing a tag in the publish article sheet no longer takes multiple taps.
+- Enabling premium on content now animates immediately and reverts if the requirements aren't met.
+- General bug fixes and performance enhancements.
+
 ## [1.0.0] - 2026-08-20
 
 ### Added

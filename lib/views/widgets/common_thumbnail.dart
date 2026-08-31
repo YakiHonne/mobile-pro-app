@@ -125,7 +125,7 @@ class CommonThumbnail extends StatelessWidget {
 
   Widget _buildNetworkImage(BuildContext context, String image) {
     return ExtendedImage.network(
-      image,
+      normalizeMediaUrl(image),
       width: width,
       height: _getEffectiveHeight(),
       compressionRatio: _getCompressionRatio(),
