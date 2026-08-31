@@ -9,6 +9,7 @@ import '../../../utils/bot_toast_util.dart';
 import '../../../utils/utils.dart';
 import '../../widgets/app_icon.dart';
 import 'content_helpers.dart';
+import 'premium_container.dart';
 
 class NoteCard extends StatelessWidget {
   const NoteCard({super.key, required this.note});
@@ -18,11 +19,21 @@ class NoteCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Container(
+    final card = Container(
       decoration: BoxDecoration(
-        color: theme.cardColor,
+        color: note.isPaid
+            ? Color.alphaBlend(
+                kPremiumColor.withValues(alpha: 0.04),
+                theme.cardColor,
+              )
+            : theme.cardColor,
         borderRadius: BorderRadius.circular(kDefaultPadding / 2 + 2),
-        border: Border.all(color: theme.dividerColor),
+        border: Border.all(
+          color: note.isPaid
+              ? kPremiumColor.withValues(alpha: 0.3)
+              : theme.dividerColor,
+          width: 1,
+        ),
       ),
       padding: const EdgeInsets.fromLTRB(
         kDefaultPadding / 2 + 2,
@@ -65,6 +76,8 @@ class NoteCard extends StatelessWidget {
         ],
       ),
     );
+
+    return note.isPaid ? PremiumContainer(child: card) : card;
   }
 }
 

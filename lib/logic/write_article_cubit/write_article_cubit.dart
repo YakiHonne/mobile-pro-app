@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nostr_core_enhanced/nostr/nostr.dart';
 import 'package:nostr_core_enhanced/utils/utils.dart';
 
+import '../../common/functions/diverse_functions.dart';
 import '../../models/article_model.dart';
 import '../../repositories/nostr_functions_repository.dart';
 import '../../utils/bot_toast_util.dart';
@@ -193,6 +194,7 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
       final content = state.content;
 
       final tags = <List<String>>[
+        getClientTag(),
         ['d', article?.identifier ?? randomHexString(16)],
         ['title', state.title],
         ['image', state.imageLink],

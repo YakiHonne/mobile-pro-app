@@ -120,6 +120,7 @@ const kPaleGrey2 = Color(0xffF4F4F4);
 const kPaleGrey = Color(0xffE5E5E5);
 const kLightGrey = Color(0xffF2F2F2);
 const kDimPurple = Color(0xff220038);
+const kPremiumColor = Color(0xffffed4b);
 const kRed = Color(0xffFF4A4A);
 const kRedSide = Color(0xfffff6f6);
 const kYellow = Color(0xffFFE604);

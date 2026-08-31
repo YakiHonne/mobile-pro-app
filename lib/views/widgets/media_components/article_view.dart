@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:nostr_core_enhanced/utils/utils.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../common/functions/diverse_functions.dart';
 import '../../../models/article_model.dart';
 import '../../../utils/utils.dart';
+import '../../content/widgets/premium_container.dart';
 import '../../gallery_view/gallery_view.dart';
 import '../app_icon.dart';
 import '../buttons_containers_widgets.dart';
@@ -14,6 +16,10 @@ import '../glass/yaki_glass_nav_app_bar.dart';
 import '../glass/yaki_glass_scaffold.dart';
 import '../mark_down_widget.dart';
 import '../profile_picture.dart';
+
+// Reading measure for the article column: on a phone the screen is narrower
+// than this so it's a no-op; it only kicks in on larger screens (tablets).
+const double _kMaxReadingWidth = 700;
 
 class ArticleView extends StatelessWidget {
   const ArticleView({super.key, required this.article});
@@ -46,13 +52,21 @@ class ArticleView extends StatelessWidget {
         ),
         physics: const ClampingScrollPhysics(),
         children: [
-          _ArticleHeader(article: article),
-          Divider(
-            thickness: 0.3,
-            height: kDefaultPadding,
-            color: Theme.of(context).dividerColor,
+          // Center passes loose constraints down; without it the ConstrainedBox
+          // inherits the ListView's tight width and the cap does nothing.
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _kMaxReadingWidth),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _ArticleAuthorRow(article: article),
+                  const SizedBox(height: kDefaultPadding),
+                  _ArticleBody(article: article),
+                ],
+              ),
+            ),
           ),
-          _ArticleBody(article: article),
           const SizedBox(height: kDefaultPadding),
         ],
       ),
@@ -60,19 +74,19 @@ class ArticleView extends StatelessWidget {
   }
 }
 
-// ── Author header ─────────────────────────────────────────────────────────────
+// ── Author row ────────────────────────────────────────────────────────────────
 
-class _ArticleHeader extends StatelessWidget {
-  const _ArticleHeader({required this.article});
+class _ArticleAuthorRow extends StatelessWidget {
+  const _ArticleAuthorRow({required this.article});
 
   final Article article;
 
   @override
   Widget build(BuildContext context) {
-    lg.i(article.pubkey);
     return MetadataProvider(
       pubkey: article.pubkey,
       child: (metadata, isNip05Valid) => Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           ProfilePicture3(
             size: 40,
@@ -84,39 +98,29 @@ class _ArticleHeader extends StatelessWidget {
             onClicked: () {},
           ),
           const SizedBox(width: kDefaultPadding / 2),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Flexible(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  t.posted_by,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: Theme.of(context).highlightColor,
+                Flexible(
+                  child: Text(
+                    metadata.getName(),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).primaryColorDark,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(height: kDefaultPadding / 4),
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        metadata.getName(),
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).primaryColor,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (isNip05Valid) ...[
-                      const SizedBox(width: kDefaultPadding / 4),
-                      AppIcon(
-                        FeatureIcons.verified,
-                        size: 15,
-                        color: Theme.of(context).primaryColor,
-                      ),
-                    ],
-                  ],
-                ),
+                if (isNip05Valid) ...[
+                  const SizedBox(width: kDefaultPadding / 4),
+                  AppIcon(
+                    FeatureIcons.verified,
+                    size: 15,
+                    color: Theme.of(context).primaryColor,
+                  ),
+                ],
               ],
             ),
           ),
@@ -138,12 +142,13 @@ class _ArticleBody extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Title
         SelectableText(
           article.title.trim().isEmpty ? t.no_title : article.title.trim(),
-          style: theme.textTheme.titleLarge?.copyWith(
+          textAlign: TextAlign.center,
+          style: theme.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.w800,
             color: article.title.trim().isEmpty
                 ? theme.highlightColor
@@ -152,8 +157,16 @@ class _ArticleBody extends StatelessWidget {
         ),
         const SizedBox(height: kDefaultPadding / 2),
 
-        // Posted-from + date
-        Row(
+        // Premium tag
+        if (article.isPremium) ...[
+          const Center(child: PremiumBadge(large: true)),
+          const SizedBox(height: kDefaultPadding / 2),
+        ],
+
+        // Posted-from + date + read time
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
               '${t.posted_from} ',
@@ -161,19 +174,26 @@ class _ArticleBody extends StatelessWidget {
                 color: theme.highlightColor,
               ),
             ),
-            Flexible(
-              child: Text(
-                article.client.isEmpty ? 'N/A' : article.client,
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: theme.primaryColor,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            Text(
+              article.client.isEmpty ? 'N/A' : article.client,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.primaryColor,
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
             DotContainer(color: theme.highlightColor, size: 2),
             Text(
               StringUtil.formatTimeDifference(article.createdAt),
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.highlightColor,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            DotContainer(color: theme.highlightColor, size: 2),
+            Text(
+              t.read_time(time: estimateReadingTime(article.content)),
               style: theme.textTheme.labelLarge?.copyWith(
                 color: theme.highlightColor,
               ),
@@ -185,9 +205,10 @@ class _ArticleBody extends StatelessWidget {
 
         // Summary
         if (article.summary.trim().isNotEmpty) ...[
-          const SizedBox(height: kDefaultPadding / 2),
+          const SizedBox(height: kDefaultPadding),
           SelectableText(
             article.summary.trim(),
+            textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.highlightColor,
             ),
@@ -198,9 +219,11 @@ class _ArticleBody extends StatelessWidget {
         if (article.hashTags.isNotEmpty) ...[
           const SizedBox(height: kDefaultPadding / 2),
           Wrap(
+            alignment: WrapAlignment.center,
             spacing: kDefaultPadding / 3,
             runSpacing: kDefaultPadding / 3,
-            children: article.hashTags
+            children: [
+              ...article.hashTags
                 .where((tag) => tag.trim().isNotEmpty)
                 .map(
                   (tag) => Container(
@@ -231,8 +254,8 @@ class _ArticleBody extends StatelessWidget {
                       ],
                     ),
                   ),
-                )
-                .toList(),
+                ),
+            ],
           ),
         ],
 
@@ -259,9 +282,12 @@ class _ArticleBody extends StatelessWidget {
         ],
 
         // Markdown body
-        MarkDownWidget(
-          content: article.content,
-          onLinkClicked: (link) => openWebPage(url: link),
+        Directionality(
+          textDirection: getTextDirect(article.content),
+          child: MarkDownWidget(
+            content: article.content,
+            onLinkClicked: (link) => openWebPage(url: link),
+          ),
         ),
       ],
     );

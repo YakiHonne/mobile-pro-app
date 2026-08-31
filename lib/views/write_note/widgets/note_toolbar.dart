@@ -76,12 +76,13 @@ class NoteToolbar extends StatelessWidget {
                   width: 0.8,
                 ),
               ),
+
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const SizedBox(width: kDefaultPadding / 2),
                   AppIcon(
-                    FeatureIcons.reward,
+                    FeatureIcons.crown,
                     size: 16,
                     color: isPremium
                         ? theme.primaryColor

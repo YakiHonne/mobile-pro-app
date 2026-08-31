@@ -37,10 +37,8 @@ class YakiDrawer extends StatelessWidget {
       title: context.t.settings_logout_confirm_title,
       description: context.t.settings_logout_confirm_desc,
       buttonText: context.t.settings_logout,
-      onDelete: () {
-        Navigator.of(context).pop();
-        settingsCubit.onLogoutTap(onPop: () => YNavigator.pop(context));
-      },
+      onDelete: () =>
+          settingsCubit.onLogoutTap(onPop: () => YNavigator.pop(null)),
     );
   }
 

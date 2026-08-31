@@ -19,7 +19,6 @@ class YakiPointsCubit extends Cubit<YakiPointsState> {
     emit(state.copyWith(status: YakiPointsStatus.loading));
     try {
       final json = await HttpFunctionsRepository.yakiProGetYakiChestStats();
-      lg.i(json);
       if (json == null) {
         emit(state.copyWith(status: YakiPointsStatus.error));
         return;

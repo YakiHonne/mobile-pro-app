@@ -181,10 +181,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       setState(() => _isPremium = false);
       return;
     }
-    setState(() => _checkingPremium = true);
+    setState(() {
+      _isPremium = true;
+      _checkingPremium = true;
+    });
     try {
       final allowed = await canMarkPremium(context);
-      if (mounted && allowed) setState(() => _isPremium = true);
+      if (mounted && !allowed) setState(() => _isPremium = false);
     } finally {
       if (mounted) setState(() => _checkingPremium = false);
     }
