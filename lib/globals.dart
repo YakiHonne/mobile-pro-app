@@ -37,7 +37,8 @@ late VideoControllerManagerCubit videoControllerManagerCubit;
 
 late RoutingCubit routingCubit;
 
-late RelaysProgressCubit relaysProgressCubit;
+// Nullable: a relay OK can arrive before initializers wire the cubits up.
+RelaysProgressCubit? relaysProgressCubit;
 
 late UnsentEventsCubit unsentEventsCubit;
 

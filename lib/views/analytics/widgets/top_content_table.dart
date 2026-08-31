@@ -223,12 +223,7 @@ class _AnalyticsTopContentState extends State<AnalyticsTopContent> {
                       : item.summary.isNotEmpty
                       ? item.summary
                       : context.t.analytics_no_content_text,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    decoration: item.kind == 1
-                        ? TextDecoration.underline
-                        : null,
-                    decorationColor: theme.highlightColor,
-                  ),
+                  style: theme.textTheme.bodySmall,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -323,7 +318,9 @@ class _AnalyticsTopContentState extends State<AnalyticsTopContent> {
       'Nov',
       'Dec',
     ];
-    return '${months[d.month - 1]} ${d.day}';
+    final h = d.hour.toString().padLeft(2, '0');
+    final m = d.minute.toString().padLeft(2, '0');
+    return '${months[d.month - 1]} ${d.day}, $h:$m';
   }
 
   static String _fmtSats(int n) {

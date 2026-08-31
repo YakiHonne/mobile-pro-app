@@ -28,6 +28,10 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
 
   int get _selected => _tabs.index;
 
+  // Subscribers mounts on first visit and stays mounted — this also defers
+  // its one-time onboarding tour until the user actually opens the tab.
+  final _visited = <int>{0};
+
   @override
   void initState() {
     super.initState();
@@ -48,7 +52,7 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
 
   void _onTabChanged() {
     if (_tabs.indexIsChanging) return;
-    setState(() {});
+    setState(() => _visited.add(_selected));
     widget.onActiveControllerChanged?.call(
       _selected == 0 ? _plansController : _subscribersController,
     );
@@ -71,10 +75,13 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
                 scrollController: _plansController,
                 topInsetOverride: contentTopInset,
               ),
-              SubscribersScreen(
-                scrollController: _subscribersController,
-                topInsetOverride: contentTopInset,
-              ),
+              if (_visited.contains(1))
+                SubscribersScreen(
+                  scrollController: _subscribersController,
+                  topInsetOverride: contentTopInset,
+                )
+              else
+                const SizedBox.shrink(),
             ],
           ),
         ),

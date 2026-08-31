@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
+import 'package:pull_down_button/pull_down_button.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../logic/plans_cubit/plans_cubit.dart';
 import '../../../utils/utils.dart';
+import '../../widgets/app_icon.dart';
 import '../../widgets/modal_sheet_container.dart';
 
 const _kCountries = [
@@ -80,23 +82,56 @@ class _EnableStripeSheetState extends State<EnableStripeSheet> {
             ),
           ),
           const SizedBox(height: kDefaultPadding),
-          DropdownButtonFormField<String>(
-            initialValue: _country,
-            decoration: InputDecoration(
-              labelText: context.t.plans_country,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(kDefaultPadding / 2),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.t.plans_country,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.highlightColor,
+                ),
               ),
-            ),
-            items: _kCountries
-                .map(
-                  (c) => DropdownMenuItem(
-                    value: c,
-                    child: Text(c, style: theme.textTheme.bodyMedium),
+              const SizedBox(height: kDefaultPadding / 4),
+              PullDownButton(
+                routeTheme: PullDownMenuRouteTheme(
+                  backgroundColor: theme.cardColor,
+                ),
+                itemBuilder: (_) => _kCountries
+                    .map(
+                      (c) => PullDownMenuItem.selectable(
+                        title: c,
+                        selected: c == _country,
+                        onTap: () => setState(() => _country = c),
+                      ),
+                    )
+                    .toList(),
+                buttonBuilder: (_, showMenu) => GestureDetector(
+                  onTap: showMenu,
+                  child: Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: kDefaultPadding / 2 + 2,
+                      vertical: kDefaultPadding / 2 + 2,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(kDefaultPadding / 2),
+                      border: Border.all(color: theme.dividerColor),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(_country, style: theme.textTheme.bodyMedium),
+                        AppIcon(
+                          FeatureIcons.arrowDown,
+                          size: 12,
+                          color: theme.highlightColor,
+                        ),
+                      ],
+                    ),
                   ),
-                )
-                .toList(),
-            onChanged: (v) => setState(() => _country = v ?? 'US'),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: kDefaultPadding),
           SizedBox(

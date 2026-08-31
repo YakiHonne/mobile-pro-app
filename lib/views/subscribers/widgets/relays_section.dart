@@ -57,7 +57,7 @@ class _RelaysSectionState extends State<RelaysSection> {
               Expanded(
                 child: Text(
                   context.t.relays_title,
-                  style: theme.textTheme.titleLarge?.copyWith(
+                  style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.primaryColor,
                     fontWeight: FontWeight.w700,
                   ),

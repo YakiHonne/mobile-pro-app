@@ -104,12 +104,15 @@ void showCupertinoDeletionDialogue({
             context: alertContext,
             label: buttonText,
             textColor: kRed,
-            onTap: onDelete,
+            onTap: () {
+              Navigator.pop(alertContext);
+              onDelete();
+            },
           ),
           _dialogAction(
             context: alertContext,
             label: context.t.cancel.capitalizeFirst(),
-            onTap: () => Navigator.pop(context),
+            onTap: () => Navigator.pop(alertContext),
           ),
         ],
       );

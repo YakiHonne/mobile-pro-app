@@ -139,10 +139,17 @@ class _AddSubscriberSheet extends StatefulWidget {
 class _AddSubscriberSheetState extends State<_AddSubscriberSheet> {
   final _ctrl = TextEditingController();
   Timer? _debounce;
+  late final SubscribersCubit _cubit;
+
+  @override
+  void initState() {
+    super.initState();
+    _cubit = context.read<SubscribersCubit>();
+  }
 
   @override
   void dispose() {
-    context.read<SubscribersCubit>().clearSearch();
+    _cubit.clearSearch();
     _ctrl.dispose();
     _debounce?.cancel();
     super.dispose();
@@ -151,7 +158,7 @@ class _AddSubscriberSheetState extends State<_AddSubscriberSheet> {
   void _onChanged(String val) {
     _debounce?.cancel();
     final trimmed = val.trim();
-    final cubit = context.read<SubscribersCubit>();
+    final cubit = _cubit;
     if (trimmed.isEmpty) {
       cubit.clearSearch();
       return;

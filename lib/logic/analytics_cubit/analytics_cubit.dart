@@ -389,7 +389,8 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
 
   void _openLiveSubscription() {
     _closeLive();
-    final pubkey = _pubkey!;
+    final pubkey = _pubkey;
+    if (pubkey == null || pubkey.isEmpty) return;
     final now = Helpers.now;
 
     _liveSubId = nc.addSubscription(
@@ -430,6 +431,9 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
   // ---------------------------------------------------------------------------
 
   void _processEvent(Event event) {
+    // A late backfill/live callback can land after reset()/refresh() nulled the
+    // pubkey; without an owner there is no profile to attribute stats to.
+    if (_pubkey == null) return;
     if (_processedIds.contains(event.id)) return;
     _processedIds.add(event.id);
     final dateKey = _dateKey(event.createdAt);

@@ -238,10 +238,11 @@ class VideoControllerManagerCubit extends Cubit<VideoControllerManagerState> {
     try {
       bool hasBeenDisposed = false;
 
+      final normalizedUrl = normalizeMediaUrl(url);
       final videoController = enableSound
-          ? VideoPlayerController.networkUrl(Uri.parse(url))
+          ? VideoPlayerController.networkUrl(Uri.parse(normalizedUrl))
           : VideoPlayerController.networkUrl(
-              Uri.parse(url),
+              Uri.parse(normalizedUrl),
               videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
             );
 

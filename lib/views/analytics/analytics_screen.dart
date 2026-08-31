@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../logic/analytics_cubit/analytics_cubit.dart';
 import '../../logic/yakipro_auth_cubit/yakipro_auth_cubit.dart';
@@ -49,6 +50,8 @@ class AnalyticsScreen extends StatelessWidget {
                 stats: state.stats,
                 defaultDays: 30,
                 hasFullAccess: hasFullAccess,
+                drilldownIcon: LucideIcons.zap,
+                drilldownMetric: DrilldownMetric.sats,
                 drilldownBuilder: (start, end) =>
                     engagementInRange(
                           records: state.stats?.engagementRecords ?? const [],
@@ -58,12 +61,7 @@ class AnalyticsScreen extends StatelessWidget {
                           end: end,
                           sumSats: true,
                         )
-                        .map(
-                          (e) => DrilldownItem(
-                            content: e.$1,
-                            metric: '${_fmt(e.$2.toInt())} sats',
-                          ),
-                        )
+                        .map((e) => DrilldownItem(content: e.$1, value: e.$2))
                         .toList(),
               ),
               AnalyticsChartBody(
@@ -75,6 +73,8 @@ class AnalyticsScreen extends StatelessWidget {
                 stats: state.stats,
                 defaultDays: 30,
                 hasFullAccess: hasFullAccess,
+                drilldownIcon: LucideIcons.heart,
+                drilldownMetric: DrilldownMetric.reactions,
                 drilldownBuilder: (start, end) =>
                     engagementInRange(
                           records: state.stats?.engagementRecords ?? const [],
@@ -83,12 +83,7 @@ class AnalyticsScreen extends StatelessWidget {
                           start: start,
                           end: end,
                         )
-                        .map(
-                          (e) => DrilldownItem(
-                            content: e.$1,
-                            metric: '${e.$2.toInt()} reactions',
-                          ),
-                        )
+                        .map((e) => DrilldownItem(content: e.$1, value: e.$2))
                         .toList(),
               ),
               AnalyticsChartBody(
@@ -111,15 +106,11 @@ class AnalyticsScreen extends StatelessWidget {
                 stats: state.stats,
                 defaultDays: 30,
                 hasFullAccess: hasFullAccess,
+                drilldownIcon: LucideIcons.fileText,
                 drilldownBuilder: (start, end) =>
-                    contentPublishedInRange(state.allContent, start, end).map((
-                      c,
-                    ) {
-                      final kindLabel = c.kind == 30023
-                          ? context.t.analytics_kind_article
-                          : context.t.analytics_kind_note;
-                      return DrilldownItem(content: c, metric: kindLabel);
-                    }).toList(),
+                    contentPublishedInRange(state.allContent, start, end)
+                        .map((c) => DrilldownItem(content: c))
+                        .toList(),
               ),
             ];
 
@@ -213,12 +204,6 @@ class AnalyticsScreen extends StatelessWidget {
         );
       },
     );
-  }
-
-  static String _fmt(int n) {
-    if (n >= 1000000) return '${(n / 1000000).toStringAsFixed(1)}M';
-    if (n >= 1000) return '${(n / 1000).toStringAsFixed(1)}K';
-    return n.toString();
   }
 
   static Map<String, ContentStat> _contentById(AnalyticsState state) => {

@@ -138,7 +138,7 @@ class DetailedNoteModel extends Equatable implements BaseEventModel {
           }
         } else if (tag.first == 'q') {
           isQuote = true;
-        } else if (tag.first == FN_ENCRYPTION && tag.length > 1) {
+        } else if (tag.first == kNip63Tag) {
           isPaid = true;
         }
       }

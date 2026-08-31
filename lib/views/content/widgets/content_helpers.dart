@@ -71,9 +71,6 @@ void confirmContentDelete({
     title: title,
     description: desc,
     buttonText: context.t.delete,
-    onDelete: () {
-      Navigator.pop(context);
-      onDelete();
-    },
+    onDelete: onDelete,
   );
 }

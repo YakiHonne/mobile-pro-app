@@ -81,20 +81,46 @@ class _AiChatSheetState extends State<AiChatSheet> {
                     ),
                   ),
                   Align(
+                    alignment: Alignment.centerLeft,
+                    child: GestureDetector(
+                      onTap: state.messages.isEmpty
+                          ? null
+                          : () {
+                              cubit.clear();
+                              widget.controller.clear();
+                            },
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: theme.cardColor,
+                          shape: BoxShape.circle,
+                        ),
+                        child: AppIcon(
+                          LucideIcons.trash2,
+                          size: 20,
+                          color: state.messages.isEmpty
+                              ? theme.dividerColor
+                              : Colors.red,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Align(
                     alignment: Alignment.centerRight,
                     child: GestureDetector(
                       onTap: () => Navigator.of(context).pop(),
                       child: Container(
-                        width: 32,
-                        height: 32,
+                        width: 40,
+                        height: 40,
                         decoration: BoxDecoration(
                           color: theme.cardColor,
                           shape: BoxShape.circle,
                         ),
                         child: AppIcon(
                           LucideIcons.x,
-                          size: 16,
-                          color: theme.highlightColor,
+                          size: 20,
+                          color: theme.primaryColorDark,
                         ),
                       ),
                     ),
@@ -145,7 +171,7 @@ class _AiChatSheetState extends State<AiChatSheet> {
                         ),
                       ),
                       child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         spacing: kDefaultPadding / 4,
                         children: [
                           Expanded(
@@ -180,29 +206,16 @@ class _AiChatSheetState extends State<AiChatSheet> {
                               cubit.send(msg);
                               widget.controller.clear();
                             },
-                            icon: LucideIcons.arrowUp,
+                            icon: LucideIcons.sendHorizontal,
                             iconColor: Colors.white,
+                            vd: 1,
                             size: 20,
                             backgroundColor: state.isLoading || quota != null
                                 ? theme.dividerColor
                                 : theme.primaryColor,
+                            borderRadius: kDefaultPadding / 2 - 2,
                             isLoading: state.isLoading,
                             loadingColor: theme.highlightColor,
-                          ),
-                          CustomIconButton(
-                            onClicked: state.messages.isEmpty
-                                ? () {}
-                                : () {
-                                    cubit.clear();
-                                    widget.controller.clear();
-                                  },
-                            icon: LucideIcons.trash2,
-                            iconColor: state.messages.isEmpty
-                                ? theme.dividerColor
-                                : theme.highlightColor,
-                            size: 18,
-                            backgroundColor: theme.cardColor,
-                            borderRadius: kDefaultPadding / 2,
                           ),
                         ],
                       ),

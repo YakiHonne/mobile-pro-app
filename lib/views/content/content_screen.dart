@@ -64,6 +64,9 @@ class _ContentView extends StatelessWidget {
 
   bool _isEmpty(ContentState state) {
     if (state.isLoading) return false;
+    // A filtered view (e.g. premium) can hide every item in the current
+    // batch while more remain to page in — keep the load-more row mounted.
+    if (state.hasMore) return false;
     if (state.tab == ContentTab.notes) {
       return state.noteFilter == ContentNoteFilter.scheduled
           ? state.visibleScheduledNotes.isEmpty

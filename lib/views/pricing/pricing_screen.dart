@@ -90,10 +90,7 @@ class _PricingScreenState extends State<PricingScreen> {
       title: context.t.settings_logout_confirm_title,
       description: context.t.settings_logout_confirm_desc,
       buttonText: context.t.pricing_change_user,
-      onDelete: () {
-        Navigator.pop(context);
-        settingsCubit.onLogoutTap(onPop: () {});
-      },
+      onDelete: () => settingsCubit.onLogoutTap(onPop: () {}),
     );
   }
 

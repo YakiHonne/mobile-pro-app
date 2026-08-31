@@ -66,6 +66,9 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _index = 0;
+  // Tabs mount on first visit and stay mounted (IndexedStack keeps their
+  // state). Analytics (0) is eager so the shell has content at launch.
+  final _visited = <int>{0};
   final _headerKey = GlobalKey();
   final _drawerOpen = ValueNotifier<bool>(false);
 
@@ -102,20 +105,55 @@ class _HomeScreenState extends State<HomeScreen> {
     final requested = HomeScreen.requestedTab.value;
     if (requested == null) return;
     HomeScreen.requestedTab.value = null;
-    setState(() => _index = requested);
-    _navScroll.value = requested == _kCombinedTabIndex
-        ? _combinedActive
-        : _tabControllers[requested];
+    final firstVisit = !_visited.contains(requested);
+    setState(() {
+      _index = requested;
+      _visited.add(requested);
+    });
+    _retargetNavScroll(requested, deferred: firstVisit);
+  }
+
+  // A tab's scroll controller only has clients once the tab has laid out.
+  // Handing the nav bar an unattached controller on first visit crashes its
+  // glass pill, so defer the retarget a frame (matching mobile-app's
+  // settledGlassIndex).
+  void _retargetNavScroll(int i, {required bool deferred}) {
+    void apply() {
+      if (!mounted) return;
+      _navScroll.value =
+          i == _kCombinedTabIndex ? _combinedActive : _tabControllers[i];
+    }
+
+    if (deferred) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => apply());
+    } else {
+      apply();
+    }
   }
 
   List<Widget> get _screens => [
     AnalyticsScreen(scrollController: _tabControllers[0]),
-    ContentScreen(scrollController: _tabControllers[1]),
-    MediaScreen(scrollController: _tabControllers[2]),
-    PlansSubscribersScreen(
-      onActiveControllerChanged: _onCombinedControllerChanged,
+    _lazy(1, () => ContentScreen(scrollController: _tabControllers[1])),
+    _lazy(2, () => MediaScreen(scrollController: _tabControllers[2])),
+    _lazy(
+      _kCombinedTabIndex,
+      () => PlansSubscribersScreen(
+        onActiveControllerChanged: _onCombinedControllerChanged,
+      ),
     ),
   ];
+
+  Widget _lazy(int index, Widget Function() build) {
+    if (!_visited.contains(index)) return const SizedBox.shrink();
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
+      child: build(),
+      builder: (context, opacity, child) =>
+          Opacity(opacity: opacity, child: child),
+    );
+  }
 
   @override
   void dispose() {
@@ -137,10 +175,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _onTap(int i) {
     HapticFeedback.mediumImpact();
-    setState(() => _index = i);
-    _navScroll.value = i == _kCombinedTabIndex
-        ? _combinedActive
-        : _tabControllers[i];
+    final firstVisit = !_visited.contains(i);
+    setState(() {
+      _index = i;
+      _visited.add(i);
+    });
+    _retargetNavScroll(i, deferred: firstVisit);
   }
 
   void _onCombinedControllerChanged(ScrollController controller) {

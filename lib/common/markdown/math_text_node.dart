@@ -73,12 +73,12 @@ class LatexNode extends SpanNode {
     final content = attributes['content'] ?? '';
     final isInline = attributes['isInline'] == 'true';
     final style = parentStyle ?? config.p.textStyle;
-    final context = nostrRepository.ctx;
     if (content.isEmpty) {
       return TextSpan(style: style, text: textContent);
     }
 
     try {
+      final context = nostrRepository.ctx;
       final widget = Math.tex(
         content.trim(),
         mathStyle: MathStyle.text,
@@ -112,7 +112,7 @@ class LatexNode extends SpanNode {
       );
     } catch (e) {
       lg.i(e);
-      return const WidgetSpan(child: Text('empty'));
+      return TextSpan(style: style, text: textContent);
     }
   }
 }
