@@ -44,7 +44,7 @@ class EnergyChipRow extends StatelessWidget {
             padding: EdgeInsets.only(
               right: i < sentences.length - 1 ? chipGap : 0,
             ),
-            child: GestureDetector(
+            child: InkWell(
               onTap: () => isActive ? onDeselect(i) : onSelect(i),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 150),

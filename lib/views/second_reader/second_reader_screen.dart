@@ -11,21 +11,38 @@ Future<void> showSecondReader(
   BuildContext context,
   String content, {
   required void Function(String prefill) onFixWithAi,
+  String? owner,
+  bool Function()? isEditorActive,
+  @visibleForTesting SecondReaderCubit Function()? createCubit,
 }) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    builder: (_) =>
-        _SecondReaderSheet(content: content, onFixWithAi: onFixWithAi),
+    builder: (_) => _SecondReaderSheet(
+      content: content,
+      onFixWithAi: onFixWithAi,
+      owner: owner,
+      isEditorActive: isEditorActive,
+      createCubit: createCubit,
+    ),
   );
 }
 
 class _SecondReaderSheet extends StatefulWidget {
-  const _SecondReaderSheet({required this.content, required this.onFixWithAi});
+  const _SecondReaderSheet({
+    required this.content,
+    required this.onFixWithAi,
+    this.owner,
+    this.isEditorActive,
+    this.createCubit,
+  });
   final String content;
   final void Function(String prefill) onFixWithAi;
+  final String? owner;
+  final bool Function()? isEditorActive;
+  final SecondReaderCubit Function()? createCubit;
 
   @override
   State<_SecondReaderSheet> createState() => _SecondReaderSheetState();
@@ -37,7 +54,12 @@ class _SecondReaderSheetState extends State<_SecondReaderSheet> {
   @override
   void initState() {
     super.initState();
-    _cubit = SecondReaderCubit();
+    _cubit =
+        widget.createCubit?.call() ??
+        SecondReaderCubit(
+          owner: widget.owner,
+          isEditorActive: widget.isEditorActive,
+        );
   }
 
   @override

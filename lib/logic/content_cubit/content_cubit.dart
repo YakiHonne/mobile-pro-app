@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter/foundation.dart';
+import 'package:nostr_core_enhanced/nostr/event.dart';
 import 'package:nostr_core_enhanced/utils/utils.dart';
 
 import '../../models/article_model.dart';
@@ -7,6 +9,7 @@ import '../../models/detailed_note_model.dart';
 import '../../models/dvm_pending_pages_result.dart';
 import '../../repositories/nostr_functions_repository.dart';
 import '../../utils/utils.dart';
+import '../../utils/desktop_platform.dart';
 
 part 'content_state.dart';
 
@@ -18,18 +21,55 @@ class ContentCubit extends Cubit<ContentState> {
     if (!isClosed) super.emit(state);
   }
 
-  ContentCubit() : super(const ContentState());
+  ContentCubit({this.fetchEvents, this.fetchScheduled})
+    : super(const ContentState());
+
+  @visibleForTesting
+  final Future<List<Event>> Function({
+    required String pubkey,
+    required int kind,
+    required int? until,
+  })?
+  fetchEvents;
+  @visibleForTesting
+  final Future<List<DvmPendingItem>> Function()? fetchScheduled;
+
+  Future<List<Event>> _events(String owner, int kind, int? until) =>
+      fetchEvents?.call(pubkey: owner, kind: kind, until: until) ??
+      NostrFunctionsRepository.getEventsAsync(
+        pubkeys: [owner],
+        kinds: [kind],
+        limit: _kBatchSize,
+        until: until,
+      );
 
   String? _pubkey;
   int? _notesCursor;
   int? _articlesCursor;
+  int _requestGeneration = 0;
 
-  Future<void> initialize() async {
+  bool _requestCurrent(int request, String? owner) =>
+      !isClosed &&
+      (!isDesktopPlatform ||
+          (request == _requestGeneration &&
+              owner == _pubkey &&
+              owner == currentSigner?.getPublicKey()));
+
+  @override
+  Future<void> close() {
+    _requestGeneration++;
+    return super.close();
+  }
+
+  Future<void> initialize({ContentTab initialTab = ContentTab.notes}) async {
     _pubkey = currentSigner?.getPublicKey();
-    if (_pubkey == null || _pubkey!.isEmpty) return;
+    if (_pubkey == null || _pubkey!.isEmpty) {
+      emit(ContentState(tab: initialTab));
+      return;
+    }
     _notesCursor = null;
     _articlesCursor = null;
-    emit(const ContentState(status: ContentStatus.loading));
+    emit(ContentState(status: ContentStatus.loading, tab: initialTab));
     await _fetchCurrentTab();
   }
 
@@ -55,10 +95,10 @@ class ContentCubit extends Cubit<ContentState> {
     if (filter == ContentNoteFilter.live) {
       _notesCursor = null;
       emit(state.copyWith(notes: [], status: ContentStatus.loading));
-      await _fetchNotes();
+      await _fetchCurrentTab();
     } else {
       emit(state.copyWith(notes: [], status: ContentStatus.loading));
-      await _fetchScheduledNotes();
+      await _fetchCurrentTab();
     }
   }
 
@@ -73,7 +113,7 @@ class ContentCubit extends Cubit<ContentState> {
         hasMore: true,
       ),
     );
-    await _fetchArticles(reset: true);
+    await _fetchCurrentTab(reset: true);
   }
 
   Future<void> loadMore() async {
@@ -87,69 +127,82 @@ class ContentCubit extends Cubit<ContentState> {
   }
 
   Future<void> refresh() async {
+    final previousOwner = _pubkey;
     _pubkey = currentSigner?.getPublicKey();
-    if (_pubkey == null || _pubkey!.isEmpty) return;
+    if (_pubkey == null || _pubkey!.isEmpty) {
+      if (isDesktopPlatform) {
+        _requestGeneration++;
+        emit(ContentState(tab: state.tab));
+      }
+      return;
+    }
+    final retain = isDesktopPlatform && previousOwner == _pubkey;
     _notesCursor = null;
     _articlesCursor = null;
     emit(
       state.copyWith(
         status: ContentStatus.loading,
-        notes: [],
-        scheduledNotes: [],
-        articles: [],
+        notes: retain ? state.notes : [],
+        scheduledNotes: retain ? state.scheduledNotes : [],
+        articles: retain ? state.articles : [],
         hasMore: true,
         deletedIds: {},
       ),
     );
-    await _fetchCurrentTab();
+    await _fetchCurrentTab(reset: isDesktopPlatform);
   }
 
   void markDeleted(String id) {
     emit(state.copyWith(deletedIds: {...state.deletedIds, id}));
   }
 
-  Future<void> _fetchCurrentTab() async {
-    if (state.tab == ContentTab.notes) {
-      if (state.noteFilter == ContentNoteFilter.scheduled) {
-        await _fetchScheduledNotes();
+  Future<void> _fetchCurrentTab({bool reset = false}) async {
+    final request = ++_requestGeneration;
+    final owner = _pubkey;
+    try {
+      if (state.tab == ContentTab.notes) {
+        if (state.noteFilter == ContentNoteFilter.scheduled) {
+          await _fetchScheduledNotes(request, owner);
+        } else {
+          await _fetchNotes(request, owner, reset: reset);
+        }
       } else {
-        await _fetchNotes();
+        await _fetchArticles(request, owner, reset: reset);
       }
-    } else {
-      await _fetchArticles();
+    } catch (_) {
+      if (!isDesktopPlatform) rethrow;
+      if (_requestCurrent(request, owner)) {
+        emit(state.copyWith(status: ContentStatus.error));
+      }
     }
   }
 
-  Future<void> _fetchNotes() async {
-    if (_pubkey == null) return;
-
-    final events = await NostrFunctionsRepository.getEventsAsync(
-      pubkeys: [_pubkey!],
-      kinds: [EventKind.TEXT_NOTE],
-      limit: _kBatchSize,
-      until: _notesCursor,
-    );
-
+  Future<void> _fetchNotes(
+    int request,
+    String? owner, {
+    bool reset = false,
+  }) async {
+    if (owner == null) return;
+    final events = await _events(owner, EventKind.TEXT_NOTE, _notesCursor);
+    if (!_requestCurrent(request, owner)) return;
     final sorted = [...events]
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-
-    if (sorted.isNotEmpty) {
-      _notesCursor = sorted.last.createdAt - 1;
-    }
-
+    if (sorted.isNotEmpty) _notesCursor = sorted.last.createdAt - 1;
     final mapped = sorted.map(DetailedNoteModel.fromEvent).toList();
-    final merged = [...state.notes, ...mapped];
     emit(
       state.copyWith(
         status: ContentStatus.loaded,
-        notes: merged,
+        notes: [...(reset ? <DetailedNoteModel>[] : state.notes), ...mapped],
         hasMore: sorted.length >= _kBatchSize,
       ),
     );
   }
 
-  Future<void> _fetchScheduledNotes() async {
-    final items = await NostrFunctionsRepository.getScheduledNotes();
+  Future<void> _fetchScheduledNotes(int request, String? owner) async {
+    final items =
+        await (fetchScheduled?.call() ??
+            NostrFunctionsRepository.getScheduledNotes());
+    if (!_requestCurrent(request, owner)) return;
     emit(
       state.copyWith(
         status: ContentStatus.loaded,
@@ -159,36 +212,27 @@ class ContentCubit extends Cubit<ContentState> {
     );
   }
 
-  Future<void> _fetchArticles({bool reset = false}) async {
-    if (_pubkey == null) return;
-
+  Future<void> _fetchArticles(
+    int request,
+    String? owner, {
+    bool reset = false,
+  }) async {
+    if (owner == null) return;
     final isDraft = state.articleFilter == ContentArticleFilter.drafts;
     final kind = isDraft ? EventKind.LONG_FORM_DRAFT : EventKind.LONG_FORM;
-
-    final events = await NostrFunctionsRepository.getEventsAsync(
-      pubkeys: [_pubkey!],
-      kinds: [kind],
-      limit: _kBatchSize,
-      until: _articlesCursor,
-    );
-
+    final events = await _events(owner, kind, _articlesCursor);
+    if (!_requestCurrent(request, owner)) return;
     final sorted = [...events]
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-
-    if (sorted.isNotEmpty) {
-      _articlesCursor = sorted.last.createdAt - 1;
-    }
-
+    if (sorted.isNotEmpty) _articlesCursor = sorted.last.createdAt - 1;
     final mapped = sorted
         .map((e) => Article.fromEvent(e, isDraft: isDraft))
         .toList();
     final existing = reset ? <Article>[] : state.articles;
-    final merged = [...existing, ...mapped];
-
     emit(
       state.copyWith(
         status: ContentStatus.loaded,
-        articles: merged,
+        articles: [...existing, ...mapped],
         hasMore: sorted.length >= _kBatchSize,
       ),
     );

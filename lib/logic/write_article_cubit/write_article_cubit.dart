@@ -1,9 +1,11 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter/foundation.dart';
 import 'package:nostr_core_enhanced/nostr/nostr.dart';
 import 'package:nostr_core_enhanced/utils/utils.dart';
 
 import '../../models/article_model.dart';
+import '../../utils/desktop_platform.dart';
 import '../../repositories/nostr_functions_repository.dart';
 import '../../utils/bot_toast_util.dart';
 import '../../utils/utils.dart';
@@ -11,7 +13,7 @@ import '../../utils/utils.dart';
 part 'write_article_state.dart';
 
 class WriteArticleCubit extends Cubit<WriteArticleState> {
-  WriteArticleCubit({this.article})
+  WriteArticleCubit({this.article, this.sendEvent})
     : super(
         WriteArticleState(
           title: article?.title ?? '',
@@ -25,11 +27,33 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
           imetas: const [],
         ),
       ) {
+    _draftGeneration = nostrRepository.draftGeneration;
+    _draftOwner = nostrRepository.userDrafts?.pubkey;
+    _editorSigner = currentSigner;
+    _draftRepository = nostrRepository;
     _initAutoSave();
   }
 
   final Article? article;
+  @visibleForTesting
+  final Future<bool> Function(Event event, List<String> relays)? sendEvent;
   late ArticleAutoSaveModel _autoSave;
+  late final int _draftGeneration;
+  late final String? _draftOwner;
+  late final EventSigner? _editorSigner;
+  late final Object _draftRepository;
+  bool get _canChangeDraft =>
+      !isDesktopPlatform ||
+      (identical(nostrRepository, _draftRepository) &&
+          identical(currentSigner, _editorSigner) &&
+          nostrRepository.ownsDesktopDraft(_draftGeneration, _draftOwner));
+
+  bool get canApplyEditorResult =>
+      !isClosed &&
+      (!isDesktopPlatform ||
+          (_draftOwner != null &&
+              _canChangeDraft &&
+              currentSigner?.getPublicKey() == _draftOwner));
 
   void _initAutoSave() {
     final drafts = nostrRepository.userDrafts;
@@ -62,6 +86,7 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
   }
 
   void _persistAutoSave() {
+    if (!_canChangeDraft) return;
     final isEmpty =
         _autoSave.title.trim().isEmpty && _autoSave.content.trim().isEmpty;
     nostrRepository.saveArticleDraft(
@@ -137,6 +162,7 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
   }
 
   void deleteDraft() {
+    if (!_canChangeDraft) return;
     nostrRepository.deleteArticleDraft();
     _autoSave = ArticleAutoSaveModel(
       content: '',
@@ -161,11 +187,21 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
 
   // ── Publish ──────────────────────────────────────────────────────────────
 
+  bool _canPublishFor(EventSigner signer) =>
+      !isClosed &&
+      (!isDesktopPlatform ||
+          (_canChangeDraft &&
+              _draftOwner != null &&
+              identical(signer, _editorSigner) &&
+              signer.getPublicKey() == _draftOwner &&
+              currentSigner?.getPublicKey() == _draftOwner));
+
   Future<void> publish({
     required bool isDraft,
     required EventSigner signer,
     required Function(Article?) onSuccess,
   }) async {
+    if (!_canPublishFor(signer)) return;
     if (state.title.trim().isEmpty || state.content.trim().isEmpty) {
       BotToastUtils.showError(t.article_editor_empty_error);
       return;
@@ -191,6 +227,7 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
 
     try {
       final content = state.content;
+      final sentDraft = nostrRepository.userDrafts?.articleDraft;
 
       final tags = <List<String>>[
         ['d', article?.identifier ?? randomHexString(16)],
@@ -242,22 +279,33 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
       );
 
       cancel.call();
+      if (!_canPublishFor(signer)) return;
 
       if (event == null) {
         BotToastUtils.showError(t.article_editor_error_generating);
         return;
       }
 
-      final isSuccessful = await NostrFunctionsRepository.sendEvent(
-        event: event,
-        relays: relays,
-        setProgress: true,
-      );
+      final isSuccessful =
+          await (sendEvent?.call(event, relays) ??
+              NostrFunctionsRepository.sendEvent(
+                event: event,
+                relays: relays,
+                setProgress: true,
+              ));
 
+      if (!_canPublishFor(signer)) return;
       if (isSuccessful) {
-        nostrRepository.saveArticleDraft(article: '');
+        // Keep edits made while the transport was in flight, including the
+        // editor itself, so a success callback cannot navigate them away.
+        if (isDesktopPlatform &&
+            nostrRepository.userDrafts?.articleDraft != sentDraft) {
+          return;
+        }
+        if (_canChangeDraft) nostrRepository.saveArticleDraft(article: '');
         if (!isDraft && article != null && article!.isDraft) {
           await NostrFunctionsRepository.deleteEvent(eventId: article!.id);
+          if (!_canPublishFor(signer)) return;
         }
         BotToastUtils.showSuccess(
           isDraft ? t.article_editor_draft_saved : t.article_editor_published,
@@ -268,7 +316,9 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
       }
     } catch (e) {
       cancel.call();
-      BotToastUtils.showError(t.article_editor_error_sending);
+      if (_canPublishFor(signer)) {
+        BotToastUtils.showError(t.article_editor_error_sending);
+      }
     }
   }
 }

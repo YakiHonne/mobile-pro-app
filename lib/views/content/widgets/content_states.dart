@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 
 import '../../../logic/content_cubit/content_cubit.dart';
+import '../../../utils/desktop_platform.dart';
 import '../../../utils/utils.dart';
 import '../../widgets/app_icon.dart';
 
@@ -33,6 +34,7 @@ class ContentEmptyState extends StatelessWidget {
         : context.t.content_empty_drafts;
 
     return SliverFillRemaining(
+      hasScrollBody: !isDesktopPlatform,
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -40,13 +42,17 @@ class ContentEmptyState extends StatelessWidget {
             AppIcon(
               FeatureIcons.selfArticles,
               size: 40,
-              color: theme.highlightColor,
+              color: isDesktopPlatform
+                  ? theme.primaryColorDark
+                  : theme.highlightColor,
             ),
             const SizedBox(height: kDefaultPadding / 2 + 2),
             Text(
               label,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.highlightColor,
+                color: isDesktopPlatform
+                    ? theme.primaryColorDark
+                    : theme.highlightColor,
               ),
             ),
           ],
@@ -68,7 +74,9 @@ class _ContentLoadMoreRowState extends State<ContentLoadMoreRow> {
   @override
   void initState() {
     super.initState();
-    if (widget.state.hasMore && !widget.state.isLoading) {
+    if (widget.state.hasMore &&
+        !widget.state.isLoading &&
+        widget.state.status != ContentStatus.error) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) context.read<ContentCubit>().loadMore();
       });
@@ -93,7 +101,9 @@ class _ContentLoadMoreRowState extends State<ContentLoadMoreRow> {
           child: Text(
             context.t.content_all_loaded,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.highlightColor,
+              color: isDesktopPlatform
+                  ? theme.primaryColorDark
+                  : theme.highlightColor,
             ),
           ),
         ),

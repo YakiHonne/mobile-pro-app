@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 
+import '../../../utils/desktop_platform.dart';
 import '../../../utils/utils.dart';
 import '../../widgets/glass/yaki_glass_icon_button.dart';
 import '../../widgets/glass/yaki_glass_text_button.dart';
@@ -24,6 +25,44 @@ class NoteAppBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
+    if (isDesktopPlatform) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: kDefaultPadding / 4),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: t.energy_mapper_close,
+                icon: const Icon(Icons.close),
+                onPressed: onClose,
+              ),
+              if (isPosting)
+                Padding(
+                  padding: const EdgeInsets.all(kDefaultPadding / 2),
+                  child: SpinKitCircle(color: theme.primaryColor, size: 24),
+                )
+              else ...[
+                TextButton(
+                  onPressed: onPreview,
+                  child: Text(t.note_editor_preview),
+                ),
+                TextButton(
+                  onPressed: onPublish,
+                  child: Text(
+                    scheduled != null
+                        ? t.note_editor_schedule
+                        : t.note_editor_publish,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
 
     return SizedBox(
       height: kToolbarHeight,

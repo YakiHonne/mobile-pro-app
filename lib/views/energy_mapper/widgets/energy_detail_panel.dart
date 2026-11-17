@@ -43,9 +43,11 @@ class _DetailHint extends StatelessWidget {
         children: [
           AppIcon(LucideIcons.pointer, size: 15, color: theme.highlightColor),
           const SizedBox(width: kDefaultPadding / 4),
-          Text(
-            t.energy_mapper_tap_hint,
-            style: TextStyle(fontSize: 12, color: theme.highlightColor),
+          Flexible(
+            child: Text(
+              t.energy_mapper_tap_hint,
+              style: TextStyle(fontSize: 12, color: theme.highlightColor),
+            ),
           ),
         ],
       ),
@@ -105,15 +107,16 @@ class _DetailCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: kDefaultPadding / 2),
-              Text(
-                label,
-                style: TextStyle(
-                  color: color,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: color,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
                 ),
               ),
-              const Spacer(),
               Text(
                 'S${sentence.index + 1}',
                 style: TextStyle(

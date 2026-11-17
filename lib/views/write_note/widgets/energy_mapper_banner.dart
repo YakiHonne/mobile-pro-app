@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../logic/subscription_cubit/usage_limit.dart';
+import '../../../utils/desktop_platform.dart';
 import '../../../utils/utils.dart';
 import '../../widgets/app_icon.dart';
 
@@ -43,18 +44,21 @@ class NoteEnergyMapperBanner extends StatelessWidget {
               color: blocked ? theme.highlightColor : theme.primaryColor,
             ),
             const SizedBox(width: kDefaultPadding / 2),
-            Text(
-              blocked
-                  ? t.usage_limit_reached_short
-                  : t.note_editor_energy_mapper,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: blocked ? theme.highlightColor : theme.primaryColorDark,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
+            if (isDesktopPlatform)
+              Flexible(child: _label(theme, blocked))
+            else
+              _label(theme, blocked),
           ],
         ),
       ),
     );
   }
+
+  Widget _label(ThemeData theme, bool blocked) => Text(
+    blocked ? t.usage_limit_reached_short : t.note_editor_energy_mapper,
+    style: theme.textTheme.labelLarge?.copyWith(
+      color: blocked ? theme.highlightColor : theme.primaryColorDark,
+      fontWeight: FontWeight.w500,
+    ),
+  );
 }

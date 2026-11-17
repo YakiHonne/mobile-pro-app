@@ -19,6 +19,9 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
     BaseEventModel? quotedNote, {
     required bool isMention,
     required bool isQuote,
+    this.sendEvent,
+    this.scheduleEvent,
+    this.resolveRelays,
   }) : super(
          WriteNoteState(
            medias: const [],
@@ -29,6 +32,11 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
            isQuote: isQuote,
          ),
        );
+
+  // Injectable transports keep workflow tests offline.
+  final Future<bool> Function(Event, List<String>)? sendEvent;
+  final Future<bool> Function(Event, List<String>, EventSigner)? scheduleEvent;
+  final Future<List<String>> Function(String)? resolveRelays;
 
   void addMedia(List<Map<String, String>> mediaData) {
     if (!isClosed) {
@@ -66,7 +74,11 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
     Map<String, dynamic>? replyContent,
     DateTime? scheduled,
     bool isPremium = false,
+    bool Function()? isCurrent,
+    bool resetDraft = true,
   }) async {
+    bool stillCurrent() => isCurrent?.call() ?? true;
+    if (!stillCurrent()) return;
     final ae = state.quotedContent;
 
     if (content.trim().isEmpty && !state.isQuotedContentAvailable) {
@@ -156,15 +168,19 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
 
     final cancel = BotToastUtils.showLoading();
 
-    final event = await Event.genEvent(
-      kind: EventKind.TEXT_NOTE,
-      tags: tags,
-      content: updatedContent,
-      signer: signer,
-      createdAt: scheduled?.toSecondsSinceEpoch() ?? 0,
-    );
-
-    cancel.call();
+    final Event? event;
+    try {
+      event = await Event.genEvent(
+        kind: EventKind.TEXT_NOTE,
+        tags: tags,
+        content: updatedContent,
+        signer: signer,
+        createdAt: scheduled?.toSecondsSinceEpoch() ?? 0,
+      );
+    } finally {
+      cancel();
+    }
+    if (!stillCurrent()) return;
 
     if (event == null) {
       BotToastUtils.showError(t.note_editor_error_generating);
@@ -178,6 +194,9 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
       replyContent: replyContent,
       scheduled: scheduled,
       isPremium: isPremium,
+      signer: signer,
+      isCurrent: stillCurrent,
+      resetDraft: resetDraft,
     );
   }
 
@@ -187,7 +206,11 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
     Map<String, dynamic>? replyContent,
     DateTime? scheduled,
     bool isPremium = false,
+    required EventSigner signer,
+    required bool Function() isCurrent,
+    required bool resetDraft,
   }) async {
+    if (!isCurrent()) return;
     String? pubkey;
     if (state.isQuotedContentAvailable) {
       pubkey = state.quotedContent!.pubkey;
@@ -197,7 +220,9 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
     }
 
     final List<String> relays;
-    if (isPremium) {
+    if (resolveRelays != null) {
+      relays = await resolveRelays!(pubkey ?? '');
+    } else if (isPremium) {
       final infos = relayInfoCubit.state.relayInfos;
       final userUrls = currentUserRelayList.urls.toList();
       final nip63Relays = userUrls
@@ -216,6 +241,7 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
       relays = currentUserRelayList.writes;
     }
 
+    if (!isCurrent()) return;
     if (relays.isEmpty) {
       BotToastUtils.showError(t.note_editor_no_relays);
       return;
@@ -224,16 +250,26 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
     final bool isSuccessful;
 
     if (scheduled != null) {
-      isSuccessful = await submitEventScheduled(event: event, relays: relays);
+      isSuccessful =
+          await (scheduleEvent?.call(event, relays, signer) ??
+              submitEventScheduled(
+                event: event,
+                relays: relays,
+                signer: signer,
+                isCurrent: isCurrent,
+              ));
     } else {
-      isSuccessful = await NostrFunctionsRepository.sendEvent(
-        event: event,
-        relays: relays,
-        setProgress: true,
-        destinationPubkey: pubkey,
-      );
+      isSuccessful =
+          await (sendEvent?.call(event, relays) ??
+              NostrFunctionsRepository.sendEvent(
+                event: event,
+                relays: relays,
+                setProgress: true,
+                destinationPubkey: pubkey,
+              ));
     }
 
+    if (!isCurrent()) return;
     lg.i(isSuccessful);
     if (isSuccessful) {
       BotToastUtils.showSuccess(
@@ -241,7 +277,7 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
             ? t.note_editor_schedule_success
             : t.note_editor_publish_success,
       );
-      _resetDraft(replyContent);
+      if (resetDraft) _resetDraft(replyContent);
       onSuccess?.call(event);
     } else {
       BotToastUtils.showError(t.note_editor_error_sending);
@@ -251,9 +287,13 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
   Future<bool> submitEventScheduled({
     required Event event,
     required List<String> relays,
+    required EventSigner signer,
+    required bool Function() isCurrent,
   }) async {
+    if (!isCurrent()) return false;
     final dvmMaster = await NostrFunctionsRepository.getDvmMasterResponse();
 
+    if (!isCurrent()) return false;
     if (dvmMaster == null) {
       BotToastUtils.showError(t.note_editor_error_sending);
       return false;
@@ -263,9 +303,10 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
       relays: relays,
       event: event,
       dvmPubkey: DEFAULT_SCHEDULE_DVM_PUBKEY,
-      signer: currentSigner!,
+      signer: signer,
     );
 
+    if (!isCurrent()) return false;
     if (giftWrap == null) {
       BotToastUtils.showError(t.note_editor_error_sending);
       return false;

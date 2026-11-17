@@ -15,19 +15,25 @@ import 'widgets/shimmer_box.dart';
 // Exported so callers don't need to import the helpers file directly.
 export 'widgets/energy_helpers.dart' show energyColor;
 
-Future<void> showEnergyMapper(BuildContext context, String content) {
+Future<void> showEnergyMapper(
+  BuildContext context,
+  String content, {
+  @visibleForTesting EnergyMapperCubit Function()? createCubit,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => _EnergyMapperSheet(content: content),
+    builder: (_) =>
+        _EnergyMapperSheet(content: content, createCubit: createCubit),
   );
 }
 
 class _EnergyMapperSheet extends StatefulWidget {
-  const _EnergyMapperSheet({required this.content});
+  const _EnergyMapperSheet({required this.content, this.createCubit});
   final String content;
+  final EnergyMapperCubit Function()? createCubit;
 
   @override
   State<_EnergyMapperSheet> createState() => _EnergyMapperSheetState();
@@ -43,7 +49,7 @@ class _EnergyMapperSheetState extends State<_EnergyMapperSheet> {
   @override
   void initState() {
     super.initState();
-    _cubit = EnergyMapperCubit();
+    _cubit = widget.createCubit?.call() ?? EnergyMapperCubit();
     _cubit.analyze(widget.content);
   }
 
@@ -90,7 +96,7 @@ class _EnergyMapperSheetState extends State<_EnergyMapperSheet> {
           value: _cubit,
           child: BlocBuilder<EnergyMapperCubit, EnergyMapperState>(
             builder: (context, state) {
-              return Column(
+              final content = Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   ModalBottomSheetHandle(),
@@ -99,6 +105,8 @@ class _EnergyMapperSheetState extends State<_EnergyMapperSheet> {
                   const Divider(height: 1),
                   if (state.isLoading)
                     _buildSkeleton(theme)
+                  else if (state.error != null)
+                    _buildEmpty(theme, message: t.energy_mapper_error)
                   else if (state.sentences.isEmpty)
                     _buildEmpty(theme)
                   else ...[
@@ -126,6 +134,7 @@ class _EnergyMapperSheetState extends State<_EnergyMapperSheet> {
                   SizedBox(height: MediaQuery.of(context).padding.bottom),
                 ],
               );
+              return SingleChildScrollView(child: content);
             },
           ),
         ),
@@ -178,21 +187,9 @@ class _EnergyMapperSheetState extends State<_EnergyMapperSheet> {
             theme: theme,
           ),
           const SizedBox(height: kDefaultPadding),
-          Row(
-            children: List.generate(
-              5,
-              (i) => Padding(
-                padding: EdgeInsets.only(
-                  right: i < 4 ? EnergyChipRow.chipGap : 0,
-                ),
-                child: ShimmerBox(
-                  width: EnergyChipRow.chipWidth,
-                  height: 32,
-                  radius: kDefaultPadding / 4,
-                  theme: theme,
-                ),
-              ),
-            ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: _skeletonChips(theme),
           ),
           const SizedBox(height: kDefaultPadding),
           ShimmerBox(
@@ -206,7 +203,22 @@ class _EnergyMapperSheetState extends State<_EnergyMapperSheet> {
     );
   }
 
-  Widget _buildEmpty(ThemeData theme) {
+  Widget _skeletonChips(ThemeData theme) => Row(
+    children: List.generate(
+      5,
+      (i) => Padding(
+        padding: EdgeInsets.only(right: i < 4 ? EnergyChipRow.chipGap : 0),
+        child: ShimmerBox(
+          width: EnergyChipRow.chipWidth,
+          height: 32,
+          radius: kDefaultPadding / 4,
+          theme: theme,
+        ),
+      ),
+    ),
+  );
+
+  Widget _buildEmpty(ThemeData theme, {String? message}) {
     return Padding(
       padding: const EdgeInsets.symmetric(
         vertical: kDefaultPadding * 1.5,
@@ -214,7 +226,7 @@ class _EnergyMapperSheetState extends State<_EnergyMapperSheet> {
       ),
       child: Center(
         child: Text(
-          t.energy_mapper_empty,
+          message ?? t.energy_mapper_empty,
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 14, color: theme.highlightColor),
         ),

@@ -19,11 +19,14 @@ import 'package:yaki_pro/views/widgets/response_snackbar.dart';
 
 import '../../common/media_handler/media_handler.dart';
 import '../../initializers.dart';
+import '../../desktop/remote_signer_attempt.dart';
 
 import '../../repositories/nostr_functions_repository.dart';
 import '../../routes/navigator.dart';
 import '../../utils/bot_toast_util.dart';
+import '../../utils/desktop_platform.dart';
 import '../../utils/utils.dart';
+import '../settings_cubit/identity_storage_failure.dart';
 
 part 'logify_state.dart';
 
@@ -55,6 +58,7 @@ class LogifyCubit extends Cubit<LogifyState> {
   String? remoteSignerSubscriptionId;
   bool isFetchingPubkey = false;
   bool isLoggingIn = false;
+  int _remoteAttempt = 0;
 
   final dTags = [
     'streamersFollowPackh8Kz3P2q',
@@ -73,7 +77,7 @@ class LogifyCubit extends Cubit<LogifyState> {
     'h308e7fzkjff',
   ];
 
-  Future<void> login({
+  Future<bool> login({
     required String key,
     required bool newKey,
     required Function() onSuccess,
@@ -81,6 +85,8 @@ class LogifyCubit extends Cubit<LogifyState> {
     required BuildContext context,
     ExternalKeyType externalKeyType = ExternalKeyType.Bunker,
     PomSetup? pomegranateSetup,
+    bool Function()? isCurrentAttempt,
+    RemoteEventSigner? attemptSigner,
   }) async {
     try {
       String hex = '';
@@ -93,13 +99,13 @@ class LogifyCubit extends Cubit<LogifyState> {
 
           if (hex.isEmpty) {
             BotToastUtils.showError(t.invalidPrivateKey.capitalizeFirst());
-            return;
+            return false;
           }
         } else if (key.length == 64) {
           hex = key;
         } else {
           BotToastUtils.showError(t.invalidHexKey.capitalizeFirst());
-          return;
+          return false;
         }
       } else {
         hex = key;
@@ -112,6 +118,7 @@ class LogifyCubit extends Cubit<LogifyState> {
         forceTimeout: true,
       );
 
+      if (isDesktopPlatform && isCurrentAttempt?.call() == false) return false;
       if ((metadata?.isDeleted ?? false) && gc.mounted) {
         showCupertinoAccountDeletedDialogue(
           context: context,
@@ -120,7 +127,7 @@ class LogifyCubit extends Cubit<LogifyState> {
           },
         );
 
-        return;
+        return false;
       }
 
       // fetchData/quiet keep SettingsState unemitted: the key is persisted but
@@ -130,17 +137,39 @@ class LogifyCubit extends Cubit<LogifyState> {
         hex,
         isExternalSigner,
         externalKeyType: externalKeyType,
-        remoteSigner: remoteSigner,
+        remoteSigner: attemptSigner ?? remoteSigner,
         pomegranateSetup: pomegranateSetup,
+        isCurrentAttempt: isCurrentAttempt,
       );
 
+      if (isDesktopPlatform &&
+          attemptSigner != null &&
+          !identical(currentSigner, attemptSigner)) {
+        return false;
+      }
       await initRelayManager(pubkey, newKey, quiet: true);
 
       // Returns a Future for the callers that log in to the backend here.
+      if (isDesktopPlatform &&
+          attemptSigner != null &&
+          !identical(currentSigner, attemptSigner)) {
+        return false;
+      }
       await onSuccess.call();
       await settingsCubit.saveAndUpdate();
+      return true;
     } catch (e, stack) {
       lg.i(stack);
+      if (isDesktopPlatform && isCurrentAttempt?.call() != false) {
+        BotToastUtils.showError(
+          e is IdentityStorageFailure
+              ? identityMutationGuidance(
+                  LocaleSettings.currentLocale.languageCode,
+                )
+              : t.somethingWentWrong.capitalizeFirst(),
+        );
+      }
+      return false;
     }
   }
 
@@ -229,7 +258,7 @@ class LogifyCubit extends Cubit<LogifyState> {
           return;
         }
 
-        await login(
+        final loggedIn = await login(
           key: pubkey,
           newKey: true,
           context: context,
@@ -238,7 +267,9 @@ class LogifyCubit extends Cubit<LogifyState> {
           externalKeyType: ExternalKeyType.Amber,
         );
 
-        BotToastUtils.showSuccess(t.loggedIn.capitalizeFirst());
+        if (loggedIn || !isDesktopPlatform) {
+          BotToastUtils.showSuccess(t.loggedIn.capitalizeFirst());
+        }
       } else {
         BotToastUtils.showError(t.attemptConnectAmber.capitalizeFirst());
       }
@@ -270,19 +301,44 @@ class LogifyCubit extends Cubit<LogifyState> {
     required BuildContext context,
     required Function(String) onConnectionUrlReady,
   }) async {
+    final attempt = ++_remoteAttempt;
+    final repository = nostrRepository;
+    final guard = RemoteSignerAttempt<EventSigner>(
+      currentSigner: () => currentSigner,
+      revision: () => repository.signerRevision,
+      isActive: () =>
+          !isClosed &&
+          attempt == _remoteAttempt &&
+          identical(repository, nostrRepository),
+    );
+    bool current() => !isDesktopPlatform || guard.isCurrent;
     final signer = await RemoteEventSigner.fromURI(
-      onConnectionUrlReady: onConnectionUrlReady,
-      onAuth: (url, p1) => launchRemoteSignerAuth(url: url),
+      onConnectionUrlReady: (url) {
+        if (current()) onConnectionUrlReady(url);
+      },
+      onAuth: (url, p1) {
+        if (current()) launchRemoteSignerAuth(url: url);
+      },
       nc: nc,
     );
 
     if (signer != null) {
+      if (!current()) {
+        await signer.close();
+        return;
+      }
       await signer.getPublicKeyAsync();
+      if (!current()) {
+        await signer.close();
+        return;
+      }
       await loadRemotePubkeyAndLogin(
+        isCurrentAttempt: current,
         remoteSigner: signer,
         onSuccess: onSuccess,
         context: context,
       );
+      guard.adopt(signer);
     }
   }
 
@@ -302,22 +358,45 @@ class LogifyCubit extends Cubit<LogifyState> {
 
     final keys = Keychain.generate();
 
+    final attempt = ++_remoteAttempt;
+    final repository = nostrRepository;
+    final guard = RemoteSignerAttempt<EventSigner>(
+      currentSigner: () => currentSigner,
+      revision: () => repository.signerRevision,
+      isActive: () =>
+          !isClosed &&
+          attempt == _remoteAttempt &&
+          identical(repository, nostrRepository),
+    );
+    bool current() => !isDesktopPlatform || guard.isCurrent;
     final signer = await RemoteEventSigner.fromBunker(
       keys.private,
       bunkerPointer,
-      onAuth: (url, p1) => launchRemoteSignerAuth(url: url),
+      onAuth: (url, p1) {
+        if (current()) launchRemoteSignerAuth(url: url);
+      },
       nc: nc,
     );
 
     if (signer != null) {
+      if (!current()) {
+        await signer.close();
+        return;
+      }
       await signer.getPublicKeyAsync();
+      if (!current()) {
+        await signer.close();
+        return;
+      }
       await loadRemotePubkeyAndLogin(
+        isCurrentAttempt: current,
         remoteSigner: signer,
         onSuccess: onSuccess,
         context: context,
         externalKeyType: externalKeyType,
         pomegranateSetup: pomegranateSetup,
       );
+      guard.adopt(signer);
     }
   }
 
@@ -327,9 +406,11 @@ class LogifyCubit extends Cubit<LogifyState> {
     required Function() onSuccess,
     ExternalKeyType externalKeyType = ExternalKeyType.Bunker,
     PomSetup? pomegranateSetup,
+    bool Function()? isCurrentAttempt,
   }) async {
     final pubkey = remoteSigner.publicKey;
-    remoteSigner.close();
+    await remoteSigner.close();
+    if (isDesktopPlatform && isCurrentAttempt?.call() == false) return;
 
     if (pubkey.isNotEmpty) {
       this.remoteSigner = remoteSigner;
@@ -341,7 +422,7 @@ class LogifyCubit extends Cubit<LogifyState> {
         return;
       }
 
-      await login(
+      final loggedIn = await login(
         key: pubkey,
         newKey: true,
         context: context,
@@ -349,9 +430,13 @@ class LogifyCubit extends Cubit<LogifyState> {
         isExternalSigner: true,
         externalKeyType: externalKeyType,
         pomegranateSetup: pomegranateSetup,
+        isCurrentAttempt: isCurrentAttempt,
+        attemptSigner: remoteSigner,
       );
 
-      BotToastUtils.showSuccess(t.loggedIn.capitalizeFirst());
+      if (loggedIn || !isDesktopPlatform) {
+        BotToastUtils.showSuccess(t.loggedIn.capitalizeFirst());
+      }
     }
   }
 

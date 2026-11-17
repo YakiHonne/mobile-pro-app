@@ -23,10 +23,12 @@ import '../../logic/write_article_cubit/write_article_cubit.dart';
 import '../../models/article_model.dart';
 import '../../utils/bot_toast_util.dart';
 import '../../utils/utils.dart';
+import '../../utils/desktop_platform.dart';
 import '../ask_ai/ask_ai_screen.dart';
 import '../second_reader/second_reader_screen.dart';
 import '../widgets/glass/yaki_glass_scaffold.dart';
 import '../widgets/response_snackbar.dart';
+import '../widgets/desktop_editor_viewport.dart';
 import 'article_publish_sheet.dart';
 import 'widgets/ai_toolbar_section.dart';
 import 'widgets/article_editor_header.dart';
@@ -39,9 +41,26 @@ import 'widgets/article_preview_sheet.dart';
 /// (kind 30023) — so the document is converted in on load and back out on every
 /// save. That boundary lives in common/markdown/quill_markdown_converters.dart.
 class ArticleEditorScreen extends StatefulWidget {
-  const ArticleEditorScreen({super.key, this.article});
+  const ArticleEditorScreen({
+    super.key,
+    this.article,
+    this.pickAndUploadImage,
+    this.createAskAiCubit,
+  });
 
   final Article? article;
+
+  /// Overrides the image flow in synthetic widget fixtures.
+  @visibleForTesting
+  final Future<Map<String, String>?> Function()? pickAndUploadImage;
+
+  @visibleForTesting
+  final AskAiCubit Function(
+    String Function(),
+    Future<void> Function(String),
+    bool Function(),
+  )?
+  createAskAiCubit;
 
   static Route<void> route({Article? article}) =>
       MaterialPageRoute(builder: (_) => ArticleEditorScreen(article: article));
@@ -81,15 +100,25 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
     );
     _docSub = _controller.changes.listen((_) => _onDocumentChanged());
 
-    _askAiCubit = AskAiCubit(
-      readMarkdown: () => quillDocumentToMarkdown(_controller.document),
-      // Replacing the document doesn't emit through the debounce path, so push
-      // to the cubit here or the AI's edit never reaches autosave/publish.
-      writeMarkdown: (markdown) async {
-        _setMarkdown(markdown);
-        _cubit.setContent(markdown);
-      },
-    );
+    String readMarkdown() => quillDocumentToMarkdown(_controller.document);
+    bool isEditorActive() => mounted && _cubit.canApplyEditorResult;
+    Future<void> writeMarkdown(String markdown) async {
+      if (!isEditorActive()) return;
+      _setMarkdown(markdown);
+      _cubit.setContent(markdown);
+    }
+
+    _askAiCubit =
+        widget.createAskAiCubit?.call(
+          readMarkdown,
+          writeMarkdown,
+          isEditorActive,
+        ) ??
+        AskAiCubit(
+          readMarkdown: readMarkdown,
+          writeMarkdown: writeMarkdown,
+          isEditorActive: isEditorActive,
+        );
   }
 
   @override
@@ -113,12 +142,15 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
     super.dispose();
   }
 
-  // ponytail: debounced instead of per-keystroke — serialising the whole
-  // document to markdown on every character is wasted work when the cubit only
-  // needs it for autosave and publish.
+  // Desktop captures each change before an identity transition can invalidate
+  // its draft owner. Mobile retains its existing debounced autosave path.
   void _onDocumentChanged() {
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 400), _flushToCubit);
+    if (isDesktopPlatform) {
+      _flushToCubit();
+    } else {
+      _debounce = Timer(const Duration(milliseconds: 400), _flushToCubit);
+    }
   }
 
   void _flushToCubit() {
@@ -191,11 +223,20 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
   }
 
   Future<void> _insertImage() async {
-    final file = await MediaHandler.selectMedia(MediaType.image);
-    if (file == null) return;
-    final cancel = BotToastUtils.showLoading();
-    final data = await mediaServersCubit.uploadMedia(file: file);
-    cancel.call();
+    final Map<String, String>? data;
+    if (widget.pickAndUploadImage != null) {
+      data = await widget.pickAndUploadImage!();
+    } else {
+      final file = await MediaHandler.selectMedia(MediaType.image);
+      if (file == null || !mounted || !_cubit.canApplyEditorResult) return;
+      final cancel = BotToastUtils.showLoading();
+      try {
+        data = await mediaServersCubit.uploadMedia(file: file);
+      } finally {
+        cancel();
+      }
+    }
+    if (!mounted || !_cubit.canApplyEditorResult || data == null) return;
     final url = data['url'];
     if (url == null || url.isEmpty) return;
 
@@ -220,7 +261,7 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
   /// and the reader resolves.
   Future<void> _insertMention() async {
     final user = await showUserPickerSheet(context);
-    if (user == null) return;
+    if (user == null || !mounted || !_cubit.canApplyEditorResult) return;
 
     final index = _insertIndex;
     _controller.replaceText(
@@ -233,7 +274,12 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
 
   Future<void> _insertMath() async {
     final latex = await showMathEquationSheet(context);
-    if (latex == null || latex.isEmpty) return;
+    if (latex == null ||
+        latex.isEmpty ||
+        !mounted ||
+        !_cubit.canApplyEditorResult) {
+      return;
+    }
 
     // An embed, not raw text, so the equation renders live in the editor.
     // The markdown spelling lives in latexToMarkdown() — the reader only
@@ -250,7 +296,12 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
   /// Inserts a table, defaulting to 2x2 with an empty header.
   Future<void> _insertTable() async {
     final data = await showTableSheet(context);
-    if (data == null || data.isEmpty) return;
+    if (data == null ||
+        data.isEmpty ||
+        !mounted ||
+        !_cubit.canApplyEditorResult) {
+      return;
+    }
 
     final index = _insertIndex;
     _controller.replaceText(
@@ -424,11 +475,15 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
   }
 
   void _openSecondReader() {
+    if (!_cubit.canApplyEditorResult) return;
     _flushToCubit();
     showSecondReader(
       context,
       _cubit.state.content,
+      owner: currentSigner?.getPublicKey(),
+      isEditorActive: () => mounted && _cubit.canApplyEditorResult,
       onFixWithAi: (prefill) {
+        if (!mounted || !_cubit.canApplyEditorResult) return;
         _askAiCubit.showChat();
         showAskAi(context, _askAiCubit, prefill: prefill);
       },
@@ -444,6 +499,7 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
   void _deleteDraft() {
     showCupertinoCustomDialogue(
       context: context,
+      useRootNavigator: !isDesktopPlatform,
       title: t.content_delete_draft_title,
       description: t.content_delete_draft_desc,
       buttonText: t.content_delete_draft,
@@ -453,7 +509,7 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
         // lands after the draft is deleted.
         _setMarkdown('');
         _cubit.deleteDraft();
-        Navigator.of(context).pop();
+        Navigator.of(context, rootNavigator: !isDesktopPlatform).pop();
       },
     );
   }
@@ -534,117 +590,129 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
       child: YakiGlassScaffold(
         resizeToAvoidBottomInset: true,
         body: SafeArea(
-          child: Column(
-            children: [
-              ArticleEditorHeader(
-                onClose: () => Navigator.of(context).pop(),
-                onNext: _onNext,
-                onPreview: _showPreview,
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: kDefaultPadding,
+          child: DesktopEditorViewport(
+            builder: (editorHeight) => Column(
+              children: [
+                ArticleEditorHeader(
+                  onClose: () => Navigator.of(context).pop(),
+                  onNext: _onNext,
+                  onPreview: _showPreview,
                 ),
-                child: TextField(
-                  controller: _titleController,
-                  onChanged: _cubit.setTitle,
-                  style: text.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: kDefaultPadding,
                   ),
-                  maxLines: 2,
-                  minLines: 1,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(
-                    hintText: t.article_editor_title_placeholder,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    filled: true,
-                    fillColor: theme.scaffoldBackgroundColor,
-                    contentPadding: const EdgeInsets.symmetric(
-                      vertical: kDefaultPadding / 2,
-                    ),
-                    hintStyle: TextStyle(
-                      fontSize: text.headlineSmall?.fontSize,
-                      fontWeight: FontWeight.w800,
-                      color: theme.highlightColor,
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: ColoredBox(
-                  color: theme.scaffoldBackgroundColor,
-                  child: QuillEditor.basic(
-                    controller: _controller,
-                    focusNode: _focusNode,
-                    scrollController: _scrollController,
-                    config: QuillEditorConfig(
-                      placeholder: t.article_editor_body_placeholder,
-                      embedBuilders: const [
-                        QuillImageEmbedBuilder(),
-                        QuillDividerEmbedBuilder(),
-                        QuillLatexEmbedBuilder(),
-                        QuillMentionEmbedBuilder(),
-                        QuillTableEmbedBuilder(),
-                      ],
-                      // Tapping an equation or table reopens it for editing.
-                      onTapUp: _onEditorTapUp,
-                      padding: const EdgeInsets.fromLTRB(
-                        kDefaultPadding,
-                        kDefaultPadding / 2,
-                        kDefaultPadding,
-                        kDefaultPadding * 4,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: TextField(
+                      controller: _titleController,
+                      onChanged: _cubit.setTitle,
+                      style: text.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
                       ),
-                      customStyles: DefaultStyles(
-                        paragraph: DefaultTextBlockStyle(
-                          text.bodyLarge!,
-                          HorizontalSpacing.zero,
-                          VerticalSpacing.zero,
-                          VerticalSpacing.zero,
-                          null,
+                      maxLines: 2,
+                      minLines: 1,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(
+                        hintText: t.article_editor_title_placeholder,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        filled: true,
+                        fillColor: theme.scaffoldBackgroundColor,
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: kDefaultPadding / 2,
                         ),
-                        // All six levels, on the app's own scale: Quill only
-                        // styles h1-h3 by default and leaves h4-h6 at its
-                        // built-in sizes, which don't match the theme.
-                        h1: _headerStyle(theme, text.headlineLarge),
-                        h2: _headerStyle(theme, text.headlineMedium),
-                        h3: _headerStyle(theme, text.headlineSmall),
-                        h4: _headerStyle(theme, text.titleLarge),
-                        h5: _headerStyle(theme, text.titleMedium),
-                        h6: _headerStyle(theme, text.titleSmall),
-                        placeHolder: DefaultTextBlockStyle(
-                          text.bodyLarge!.copyWith(color: theme.highlightColor),
-                          HorizontalSpacing.zero,
-                          VerticalSpacing.zero,
-                          VerticalSpacing.zero,
-                          null,
+                        hintStyle: TextStyle(
+                          fontSize: text.headlineSmall?.fontSize,
+                          fontWeight: FontWeight.w800,
+                          color: theme.highlightColor,
                         ),
-                        inlineCode: _inlineCodeStyle(theme),
-                        code: _codeBlockStyle(theme),
                       ),
-                      onLaunchUrl: (url) => openWebPage(url: url),
                     ),
                   ),
                 ),
-              ),
-              AiToolbarSection(
-                controller: _controller,
-                onSecondReader: _openSecondReader,
-                onAskAi: _openAskAi,
-                onDeleteDraft: _deleteDraft,
-                onFormatted: _flushToCubit,
-                onTagUser: _insertMention,
-                onInsertImage: _insertImage,
-                onInsertMath: _insertMath,
-                onInsertTable: _insertTable,
-                onInsertSeparator: _insertSeparator,
-                onExportPdf: _exportPdf,
-              ),
-            ],
+                _editorRegion(
+                  editorHeight,
+                  ColoredBox(
+                    color: theme.scaffoldBackgroundColor,
+                    child: QuillEditor.basic(
+                      controller: _controller,
+                      focusNode: _focusNode,
+                      scrollController: _scrollController,
+                      config: QuillEditorConfig(
+                        placeholder: t.article_editor_body_placeholder,
+                        embedBuilders: const [
+                          QuillImageEmbedBuilder(),
+                          QuillDividerEmbedBuilder(),
+                          QuillLatexEmbedBuilder(),
+                          QuillMentionEmbedBuilder(),
+                          QuillTableEmbedBuilder(),
+                        ],
+                        // Tapping an equation or table reopens it for editing.
+                        onTapUp: _onEditorTapUp,
+                        padding: const EdgeInsets.fromLTRB(
+                          kDefaultPadding,
+                          kDefaultPadding / 2,
+                          kDefaultPadding,
+                          kDefaultPadding * 4,
+                        ),
+                        customStyles: DefaultStyles(
+                          paragraph: DefaultTextBlockStyle(
+                            text.bodyLarge!,
+                            HorizontalSpacing.zero,
+                            VerticalSpacing.zero,
+                            VerticalSpacing.zero,
+                            null,
+                          ),
+                          // All six levels, on the app's own scale: Quill only
+                          // styles h1-h3 by default and leaves h4-h6 at its
+                          // built-in sizes, which don't match the theme.
+                          h1: _headerStyle(theme, text.headlineLarge),
+                          h2: _headerStyle(theme, text.headlineMedium),
+                          h3: _headerStyle(theme, text.headlineSmall),
+                          h4: _headerStyle(theme, text.titleLarge),
+                          h5: _headerStyle(theme, text.titleMedium),
+                          h6: _headerStyle(theme, text.titleSmall),
+                          placeHolder: DefaultTextBlockStyle(
+                            text.bodyLarge!.copyWith(
+                              color: theme.highlightColor,
+                            ),
+                            HorizontalSpacing.zero,
+                            VerticalSpacing.zero,
+                            VerticalSpacing.zero,
+                            null,
+                          ),
+                          inlineCode: _inlineCodeStyle(theme),
+                          code: _codeBlockStyle(theme),
+                        ),
+                        onLaunchUrl: (url) => openWebPage(url: url),
+                      ),
+                    ),
+                  ),
+                ),
+                AiToolbarSection(
+                  controller: _controller,
+                  onSecondReader: _openSecondReader,
+                  onAskAi: _openAskAi,
+                  onDeleteDraft: _deleteDraft,
+                  onFormatted: _flushToCubit,
+                  onTagUser: _insertMention,
+                  onInsertImage: _insertImage,
+                  onInsertMath: _insertMath,
+                  onInsertTable: _insertTable,
+                  onInsertSeparator: _insertSeparator,
+                  onExportPdf: _exportPdf,
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+
+  Widget _editorRegion(double? height, Widget child) => height == null
+      ? Expanded(child: child)
+      : SizedBox(height: height, child: child);
 }

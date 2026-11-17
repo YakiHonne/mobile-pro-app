@@ -41,6 +41,9 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	// Translations
 
+	/// en: 'Draft could not be saved. Keep this editor open and retry.'
+	String get desktopNoteDraftSaveFailed => 'Draft could not be saved. Keep this editor open and retry.';
+
 	/// en: 'Yaki Pro'
 	String get app_name => 'Yaki Pro';
 
@@ -2651,6 +2654,9 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// en: 'Ask me to improve your article, rewrite a section, add an introduction, adjust tone, or anything else.'
 	String get ask_ai_empty_hint => 'Ask me to improve your article, rewrite a section, add an introduction, adjust tone, or anything else.';
 
+	/// en: 'The article changed since this suggestion was requested. Ask AI again to review the latest version.'
+	String get ask_ai_stale_editor => 'The article changed since this suggestion was requested. Ask AI again to review the latest version.';
+
 	/// en: 'Failed to get AI response'
 	String get ask_ai_error => 'Failed to get AI response';
 
@@ -2902,6 +2908,63 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// en: 'This only removes it from this device. The connection string cannot be issued again, so export it first.'
 	String get deleteWalletLocalOnly => 'This only removes it from this device. The connection string cannot be issued again, so export it first.';
+
+	/// en: 'Account and settings'
+	String get desktopAccountSettings => 'Account and settings';
+
+	/// en: 'Write article'
+	String get desktopWriteArticle => 'Write article';
+
+	/// en: 'Writing guide'
+	String get desktopWritingGuide => 'Writing guide';
+
+	/// en: 'Start with a clear title, then develop one idea at a time.'
+	String get desktopGuideIntro => 'Start with a clear title, then develop one idea at a time.';
+
+	/// en: 'Account drafts belong to the selected account.'
+	String get desktopGuideDrafts => 'Account drafts belong to the selected account.';
+
+	/// en: 'Planning an article'
+	String get desktopGuidePlanning => 'Planning an article';
+
+	/// en: 'Choose a reader, a main point, and supporting details.'
+	String get desktopGuidePlanningBody => 'Choose a reader, a main point, and supporting details.';
+
+	/// en: 'Example outline'
+	String get desktopGuideExample => 'Example outline';
+
+	/// en: 'Introduction · Details · Conclusion'
+	String get desktopGuideOutline => 'Introduction · Details · Conclusion';
+
+	/// en: 'View example outline'
+	String get desktopGuideViewExample => 'View example outline';
+
+	/// en: 'Could not load content.'
+	String get desktopContentLoadError => 'Could not load content.';
+
+	/// en: 'Close workspace menu'
+	String get desktopCloseMenu => 'Close workspace menu';
+
+	/// en: 'Open workspace menu'
+	String get desktopOpenMenu => 'Open workspace menu';
+
+	/// en: 'Workspace'
+	String get desktopWorkspace => 'Workspace';
+
+	/// en: 'Close writing guide'
+	String get desktopCloseGuide => 'Close writing guide';
+
+	/// en: 'Open writing guide'
+	String get desktopOpenGuide => 'Open writing guide';
+
+	/// en: 'Resize panes'
+	String get desktopResizePanes => 'Resize panes';
+
+	/// en: '{{count}} pixels'
+	String desktopPixels({required Object count}) => '${count} pixels';
+
+	/// en: 'Refresh content'
+	String get desktopRefreshContent => 'Refresh content';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -2912,6 +2975,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 extension on Translations {
 	dynamic _flatMapFunction(String path) {
 		return switch (path) {
+			'desktopNoteDraftSaveFailed' => 'Draft could not be saved. Keep this editor open and retry.',
 			'app_name' => 'Yaki Pro',
 			'hello' => 'Hello World',
 			'somethingWentWrong' => 'Something went wrong !',
@@ -3423,9 +3487,9 @@ extension on Translations {
 			'sub_action_failed' => 'Action failed. Please try again.',
 			'sub_pending_change' => 'Pending plan change',
 			'sub_change_label' => 'Change',
-			'sub_takes_effect' => 'Takes effect on',
 			_ => null,
 		} ?? switch (path) {
+			'sub_takes_effect' => 'Takes effect on',
 			'sub_scheduled_on' => 'Scheduled on',
 			'sub_cancel_change' => 'Cancel this change',
 			'sub_cancel_change_success' => 'Pending plan change cancelled.',
@@ -3784,6 +3848,7 @@ extension on Translations {
 			'ask_ai_send' => 'Send',
 			'ask_ai_clear' => 'Clear',
 			'ask_ai_empty_hint' => 'Ask me to improve your article, rewrite a section, add an introduction, adjust tone, or anything else.',
+			'ask_ai_stale_editor' => 'The article changed since this suggestion was requested. Ask AI again to review the latest version.',
 			'ask_ai_error' => 'Failed to get AI response',
 			'ask_ai_loading' => 'Thinking…',
 			'ask_ai_premium_required' => 'Ask AI is a Premium feature',
@@ -3868,6 +3933,25 @@ extension on Translations {
 			'manage' => 'Manage',
 			'exportAllWallets' => 'Export all wallets',
 			'deleteWalletLocalOnly' => 'This only removes it from this device. The connection string cannot be issued again, so export it first.',
+			'desktopAccountSettings' => 'Account and settings',
+			'desktopWriteArticle' => 'Write article',
+			'desktopWritingGuide' => 'Writing guide',
+			'desktopGuideIntro' => 'Start with a clear title, then develop one idea at a time.',
+			'desktopGuideDrafts' => 'Account drafts belong to the selected account.',
+			'desktopGuidePlanning' => 'Planning an article',
+			'desktopGuidePlanningBody' => 'Choose a reader, a main point, and supporting details.',
+			'desktopGuideExample' => 'Example outline',
+			'desktopGuideOutline' => 'Introduction · Details · Conclusion',
+			'desktopGuideViewExample' => 'View example outline',
+			'desktopContentLoadError' => 'Could not load content.',
+			'desktopCloseMenu' => 'Close workspace menu',
+			'desktopOpenMenu' => 'Open workspace menu',
+			'desktopWorkspace' => 'Workspace',
+			'desktopCloseGuide' => 'Close writing guide',
+			'desktopOpenGuide' => 'Open writing guide',
+			'desktopResizePanes' => 'Resize panes',
+			'desktopPixels' => ({required Object count}) => '${count} pixels',
+			'desktopRefreshContent' => 'Refresh content',
 			_ => null,
 		};
 	}

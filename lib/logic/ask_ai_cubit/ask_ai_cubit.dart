@@ -7,8 +7,44 @@ import '../subscription_cubit/usage_limit.dart';
 part 'ask_ai_state.dart';
 
 class AskAiCubit extends Cubit<AskAiState> {
-  AskAiCubit({required this.readMarkdown, required this.writeMarkdown})
-    : super(const AskAiState());
+  AskAiCubit({
+    required this.readMarkdown,
+    required this.writeMarkdown,
+    bool Function()? isEditorActive,
+    @visibleForTesting
+    Future<Map<String, dynamic>?> Function(String, String)? request,
+    @visibleForTesting Future<UsageLimit?> Function()? checkLimit,
+    @visibleForTesting void Function()? refreshUsage,
+  }) : _request = request ?? _defaultRequest,
+       _checkLimit = checkLimit,
+       _isEditorActive = isEditorActive ?? _alwaysActive,
+       _refreshUsage = refreshUsage ?? refreshUsageAfterCall,
+       super(const AskAiState());
+
+  static Future<Map<String, dynamic>?> _defaultRequest(
+    String message,
+    String article,
+  ) => HttpFunctionsRepository.yakiProAskAI(message: message, article: article);
+  static bool _alwaysActive() => true;
+  final Future<Map<String, dynamic>?> Function(String, String) _request;
+  final Future<UsageLimit?> Function()? _checkLimit;
+  final bool Function() _isEditorActive;
+  final void Function() _refreshUsage;
+  int _generation = 0;
+  String? _sourceMarkdown;
+  bool _current(int generation) =>
+      !isClosed && generation == _generation && _isEditorActive();
+
+  void cancelPending() {
+    _generation++;
+    if (!isClosed && state.isLoading) emit(state.copyWith(isLoading: false));
+  }
+
+  @override
+  Future<void> close() {
+    _generation++;
+    return super.close();
+  }
 
   /// Reads the editor's current content as markdown.
   final String Function() readMarkdown;
@@ -22,9 +58,11 @@ class AskAiCubit extends Cubit<AskAiState> {
   }
 
   Future<void> send(String message) async {
-    if (message.trim().isEmpty || state.isLoading) return;
+    if (message.trim().isEmpty || state.isLoading || !_isEditorActive()) return;
 
+    final generation = ++_generation;
     final currentMarkdown = readMarkdown();
+    _sourceMarkdown = currentMarkdown;
     final userMsg = ChatMessage(role: ChatRole.user, text: message);
 
     emit(
@@ -39,16 +77,17 @@ class AskAiCubit extends Cubit<AskAiState> {
     );
 
     try {
-      final result = await HttpFunctionsRepository.yakiProAskAI(
-        message: message,
-        article: currentMarkdown,
-      );
+      final result = await _request(message, currentMarkdown);
+      if (!_current(generation)) {
+        if (!isClosed && generation == _generation) cancelPending();
+        return;
+      }
 
       final explanation = result?['explanation'] as String?;
       final aiContent = result?['content'] as String?;
 
       if (aiContent == null || aiContent.isEmpty) {
-        await _emitFailure();
+        await _emitFailure(generation);
         return;
       }
 
@@ -71,17 +110,29 @@ class AskAiCubit extends Cubit<AskAiState> {
           hunks: hunks,
         ),
       );
-      refreshUsageAfterCall();
+      _refreshUsage();
     } catch (_) {
-      await _emitFailure();
+      await _emitFailure(generation);
     }
   }
 
   /// On a quota rejection the refreshed usage raises the sheet's quota banner,
   /// so this only clears the loading state — reporting it here too would say
   /// the same thing twice.
-  Future<void> _emitFailure() async {
-    final limit = await checkUsageLimit(kUsageKeyAskAi);
+  Future<void> _emitFailure(int generation) async {
+    if (!_current(generation)) return;
+    UsageLimit? limit;
+    try {
+      limit = _checkLimit != null
+          ? await _checkLimit()
+          : await checkUsageLimit(
+              kUsageKeyAskAi,
+              isCurrent: () => _current(generation),
+            );
+    } catch (_) {
+      // A failed usage refresh is a generic request failure.
+    }
+    if (!_current(generation)) return;
     emit(
       state.copyWith(
         isLoading: false,
@@ -125,6 +176,18 @@ class AskAiCubit extends Cubit<AskAiState> {
   }
 
   Future<void> applyChanges() async {
+    if (isClosed || !_isEditorActive() || _sourceMarkdown == null) return;
+    if (readMarkdown() != _sourceMarkdown) {
+      emit(
+        state.copyWith(
+          view: AskAiView.chat,
+          error: () => 'stale_editor',
+          hunks: [],
+        ),
+      );
+      return;
+    }
+    final generation = _generation;
     final paragraphs = <String>[];
     for (final hunk in state.hunks) {
       if (!hunk.isChanged) {
@@ -152,10 +215,16 @@ class AskAiCubit extends Cubit<AskAiState> {
     }
 
     await writeMarkdown(paragraphs.join('\n\n'));
-    emit(state.copyWith(applied: true, view: AskAiView.chat));
+    if (_current(generation)) {
+      emit(state.copyWith(applied: true, view: AskAiView.chat));
+    }
   }
 
-  void clear() => emit(const AskAiState());
+  void clear() {
+    _generation++;
+    _sourceMarkdown = null;
+    emit(const AskAiState());
+  }
 
   @visibleForTesting
   List<DiffHunk> buildParagraphDiffForTest(String original, String revised) =>

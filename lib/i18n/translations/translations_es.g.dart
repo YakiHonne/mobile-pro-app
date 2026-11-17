@@ -39,6 +39,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	TranslationsEs $copyWith({TranslationMetadata<AppLocale, Translations>? meta}) => TranslationsEs(meta: meta ?? this.$meta);
 
 	// Translations
+	@override String get desktopNoteDraftSaveFailed => 'No se pudo guardar el borrador. Mantén este editor abierto y vuelve a intentarlo.';
 	@override String get app_name => 'Yaki Pro';
 	@override String get hello => 'Hola mundo';
 	@override String get somethingWentWrong => '¡Algo salió mal!';
@@ -790,6 +791,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get ask_ai_send => 'Enviar';
 	@override String get ask_ai_clear => 'Borrar';
 	@override String get ask_ai_empty_hint => 'Pídeme que mejore tu artículo, reescriba una sección, añada una introducción, ajuste el tono o cualquier otra cosa.';
+	@override String get ask_ai_stale_editor => 'El artículo cambió desde que se solicitó esta sugerencia. Vuelve a preguntar a la IA para revisar la versión actual.';
 	@override String get ask_ai_error => 'No se pudo obtener la respuesta de la IA';
 	@override String get ask_ai_loading => 'Pensando…';
 	@override String get ask_ai_premium_required => 'Ask AI es una función Premium';
@@ -993,6 +995,25 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get manage => 'Gestionar';
 	@override String get exportAllWallets => 'Exportar todos los monederos';
 	@override String get deleteWalletLocalOnly => 'Esto solo lo elimina de este dispositivo. La cadena de conexión no se puede volver a emitir, así que expórtala primero.';
+	@override String get desktopAccountSettings => 'Cuenta y ajustes';
+	@override String get desktopWriteArticle => 'Escribir artículo';
+	@override String get desktopWritingGuide => 'Guía de escritura';
+	@override String get desktopGuideIntro => 'Empieza con un título claro y desarrolla una idea a la vez.';
+	@override String get desktopGuideDrafts => 'Los borradores pertenecen a la cuenta seleccionada.';
+	@override String get desktopGuidePlanning => 'Planificar un artículo';
+	@override String get desktopGuidePlanningBody => 'Elige un lector, una idea principal y detalles de apoyo.';
+	@override String get desktopGuideExample => 'Ejemplo de esquema';
+	@override String get desktopGuideOutline => 'Introducción · Detalles · Conclusión';
+	@override String get desktopGuideViewExample => 'Ver ejemplo de esquema';
+	@override String get desktopContentLoadError => 'No se pudo cargar el contenido.';
+	@override String get desktopCloseMenu => 'Cerrar menú del espacio de trabajo';
+	@override String get desktopOpenMenu => 'Abrir menú del espacio de trabajo';
+	@override String get desktopWorkspace => 'Espacio de trabajo';
+	@override String get desktopCloseGuide => 'Cerrar guía de escritura';
+	@override String get desktopOpenGuide => 'Abrir guía de escritura';
+	@override String get desktopResizePanes => 'Cambiar tamaño de los paneles';
+	@override String desktopPixels({required Object count}) => '${count} píxeles';
+	@override String get desktopRefreshContent => 'Actualizar contenido';
 }
 
 /// The flat map containing all translations for locale <es>.
@@ -1003,6 +1024,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 extension on TranslationsEs {
 	dynamic _flatMapFunction(String path) {
 		return switch (path) {
+			'desktopNoteDraftSaveFailed' => 'No se pudo guardar el borrador. Mantén este editor abierto y vuelve a intentarlo.',
 			'app_name' => 'Yaki Pro',
 			'hello' => 'Hola mundo',
 			'somethingWentWrong' => '¡Algo salió mal!',
@@ -1514,9 +1536,9 @@ extension on TranslationsEs {
 			'analytics_col_reactions' => 'Reacciones',
 			'analytics_col_reposts' => 'Republicaciones',
 			'analytics_col_zaps' => 'Zaps',
-			'analytics_kind_note' => 'Nota',
 			_ => null,
 		} ?? switch (path) {
+			'analytics_kind_note' => 'Nota',
 			'analytics_kind_article' => 'Artículo',
 			'analytics_kind_draft' => 'Borrador',
 			'analytics_no_content_text' => '(sin contenido)',
@@ -1756,6 +1778,7 @@ extension on TranslationsEs {
 			'ask_ai_send' => 'Enviar',
 			'ask_ai_clear' => 'Borrar',
 			'ask_ai_empty_hint' => 'Pídeme que mejore tu artículo, reescriba una sección, añada una introducción, ajuste el tono o cualquier otra cosa.',
+			'ask_ai_stale_editor' => 'El artículo cambió desde que se solicitó esta sugerencia. Vuelve a preguntar a la IA para revisar la versión actual.',
 			'ask_ai_error' => 'No se pudo obtener la respuesta de la IA',
 			'ask_ai_loading' => 'Pensando…',
 			'ask_ai_premium_required' => 'Ask AI es una función Premium',
@@ -1959,6 +1982,25 @@ extension on TranslationsEs {
 			'manage' => 'Gestionar',
 			'exportAllWallets' => 'Exportar todos los monederos',
 			'deleteWalletLocalOnly' => 'Esto solo lo elimina de este dispositivo. La cadena de conexión no se puede volver a emitir, así que expórtala primero.',
+			'desktopAccountSettings' => 'Cuenta y ajustes',
+			'desktopWriteArticle' => 'Escribir artículo',
+			'desktopWritingGuide' => 'Guía de escritura',
+			'desktopGuideIntro' => 'Empieza con un título claro y desarrolla una idea a la vez.',
+			'desktopGuideDrafts' => 'Los borradores pertenecen a la cuenta seleccionada.',
+			'desktopGuidePlanning' => 'Planificar un artículo',
+			'desktopGuidePlanningBody' => 'Elige un lector, una idea principal y detalles de apoyo.',
+			'desktopGuideExample' => 'Ejemplo de esquema',
+			'desktopGuideOutline' => 'Introducción · Detalles · Conclusión',
+			'desktopGuideViewExample' => 'Ver ejemplo de esquema',
+			'desktopContentLoadError' => 'No se pudo cargar el contenido.',
+			'desktopCloseMenu' => 'Cerrar menú del espacio de trabajo',
+			'desktopOpenMenu' => 'Abrir menú del espacio de trabajo',
+			'desktopWorkspace' => 'Espacio de trabajo',
+			'desktopCloseGuide' => 'Cerrar guía de escritura',
+			'desktopOpenGuide' => 'Abrir guía de escritura',
+			'desktopResizePanes' => 'Cambiar tamaño de los paneles',
+			'desktopPixels' => ({required Object count}) => '${count} píxeles',
+			'desktopRefreshContent' => 'Actualizar contenido',
 			_ => null,
 		};
 	}

@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../logic/ask_ai_cubit/ask_ai_cubit.dart';
 import '../../../logic/subscription_cubit/usage_limit.dart';
 import '../../../utils/utils.dart';
+import '../../../utils/desktop_platform.dart';
 import '../../pricing/pricing_screen.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/custom_icon_buttons.dart';
@@ -118,96 +119,115 @@ class _AiChatSheetState extends State<AiChatSheet> {
             ),
 
             UsageGate(
-              builder: (_) {
+              builder: (gateContext) {
                 final quota = usageLimitFor(kUsageKeyAskAi);
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (quota != null) _QuotaBanner(limit: quota),
-
-                    // Input bar
-                    Container(
-                      padding: EdgeInsets.fromLTRB(
-                        kDefaultPadding / 2,
-                        kDefaultPadding / 2,
-                        kDefaultPadding / 2,
-                        bottomInset > 0
-                            ? kDefaultPadding / 2
-                            : bottomPadding + kDefaultPadding / 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: theme.scaffoldBackgroundColor,
-                        border: Border(
-                          top: BorderSide(
-                            color: theme.dividerColor,
-                            width: 0.5,
+                return ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: isDesktopPlatform
+                        ? AiSheetSpace.heightOf(gateContext) * 0.34
+                        : double.infinity,
+                  ),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (quota != null)
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxHeight: isDesktopPlatform
+                                  ? 48
+                                  : double.infinity,
+                            ),
+                            child: SingleChildScrollView(
+                              child: _QuotaBanner(limit: quota),
+                            ),
                           ),
-                        ),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        spacing: kDefaultPadding / 4,
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: widget.controller,
-                              focusNode: widget.focusNode,
-                              enabled: quota == null,
-                              maxLines: null,
-                              keyboardType: TextInputType.multiline,
-                              textInputAction: TextInputAction.newline,
-                              style: theme.textTheme.bodyMedium,
-                              decoration: InputDecoration(
-                                hintText: quota == null
-                                    ? t.ask_ai_placeholder
-                                    : t.usage_quota_exceeded,
-                                hintStyle: theme.textTheme.bodyMedium?.copyWith(
-                                  color: theme.highlightColor,
-                                ),
-                                border: InputBorder.none,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: kDefaultPadding / 2 + 2,
-                                  vertical: kDefaultPadding / 2,
-                                ),
+
+                        // Input bar
+                        Container(
+                          padding: EdgeInsets.fromLTRB(
+                            kDefaultPadding / 2,
+                            kDefaultPadding / 2,
+                            kDefaultPadding / 2,
+                            bottomInset > 0
+                                ? kDefaultPadding / 2
+                                : bottomPadding + kDefaultPadding / 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: theme.scaffoldBackgroundColor,
+                            border: Border(
+                              top: BorderSide(
+                                color: theme.dividerColor,
+                                width: 0.5,
                               ),
                             ),
                           ),
-                          CustomIconButton(
-                            onClicked: () {
-                              if (quota != null) return;
-                              final msg = widget.controller.text.trim();
-                              if (msg.isEmpty) return;
-                              cubit.send(msg);
-                              widget.controller.clear();
-                            },
-                            icon: LucideIcons.arrowUp,
-                            iconColor: Colors.white,
-                            size: 20,
-                            backgroundColor: state.isLoading || quota != null
-                                ? theme.dividerColor
-                                : theme.primaryColor,
-                            isLoading: state.isLoading,
-                            loadingColor: theme.highlightColor,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            spacing: kDefaultPadding / 4,
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: widget.controller,
+                                  focusNode: widget.focusNode,
+                                  enabled: quota == null,
+                                  maxLines: isDesktopPlatform ? 1 : null,
+                                  keyboardType: TextInputType.multiline,
+                                  textInputAction: TextInputAction.newline,
+                                  style: theme.textTheme.bodyMedium,
+                                  decoration: InputDecoration(
+                                    hintText: quota == null
+                                        ? t.ask_ai_placeholder
+                                        : t.usage_quota_exceeded,
+                                    hintStyle: theme.textTheme.bodyMedium
+                                        ?.copyWith(color: theme.highlightColor),
+                                    border: InputBorder.none,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: kDefaultPadding / 2 + 2,
+                                      vertical: kDefaultPadding / 2,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              CustomIconButton(
+                                onClicked: () {
+                                  if (quota != null || state.isLoading) return;
+                                  final msg = widget.controller.text.trim();
+                                  if (msg.isEmpty) return;
+                                  cubit.send(msg);
+                                  widget.controller.clear();
+                                },
+                                icon: LucideIcons.arrowUp,
+                                iconColor: Colors.white,
+                                size: 20,
+                                backgroundColor:
+                                    state.isLoading || quota != null
+                                    ? theme.dividerColor
+                                    : theme.primaryColor,
+                                isLoading: state.isLoading,
+                                loadingColor: theme.highlightColor,
+                              ),
+                              CustomIconButton(
+                                onClicked: state.messages.isEmpty
+                                    ? () {}
+                                    : () {
+                                        cubit.clear();
+                                        widget.controller.clear();
+                                      },
+                                icon: LucideIcons.trash2,
+                                iconColor: state.messages.isEmpty
+                                    ? theme.dividerColor
+                                    : theme.highlightColor,
+                                size: 18,
+                                backgroundColor: theme.cardColor,
+                                borderRadius: kDefaultPadding / 2,
+                              ),
+                            ],
                           ),
-                          CustomIconButton(
-                            onClicked: state.messages.isEmpty
-                                ? () {}
-                                : () {
-                                    cubit.clear();
-                                    widget.controller.clear();
-                                  },
-                            icon: LucideIcons.trash2,
-                            iconColor: state.messages.isEmpty
-                                ? theme.dividerColor
-                                : theme.highlightColor,
-                            size: 18,
-                            backgroundColor: theme.cardColor,
-                            borderRadius: kDefaultPadding / 2,
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 );
               },
             ),
@@ -316,7 +336,9 @@ class _AiChatSheetState extends State<AiChatSheet> {
           ),
         ),
         child: Text(
-          t.ask_ai_error,
+          state.error == 'stale_editor'
+              ? t.ask_ai_stale_editor
+              : t.ask_ai_error,
           style: theme.textTheme.bodySmall?.copyWith(color: Colors.red),
           textAlign: TextAlign.center,
         ),

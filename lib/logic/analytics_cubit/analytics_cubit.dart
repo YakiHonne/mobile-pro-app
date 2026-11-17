@@ -103,13 +103,34 @@ Future<bool> pollUntil({
   return true;
 }
 
+class _StaleAnalyticsRequest implements Exception {}
+
 class AnalyticsCubit extends Cubit<AnalyticsState> {
   @override
   void emit(state) {
     if (!isClosed) super.emit(state);
   }
 
-  AnalyticsCubit() : super(const AnalyticsState());
+  AnalyticsCubit({
+    String? Function()? pubkeyProvider,
+    Future<void> Function()? relayWait,
+    Future<void> Function()? beforeFetch,
+  }) : _pubkeyProvider =
+           pubkeyProvider ?? (() => currentSigner?.getPublicKey()),
+       _relayWait = relayWait,
+       _beforeFetch = beforeFetch,
+       super(const AnalyticsState());
+
+  final String? Function() _pubkeyProvider;
+  final Future<void> Function()? _relayWait;
+  final Future<void> Function()? _beforeFetch;
+
+  int _generation = 0;
+  bool _isCurrent(int generation) =>
+      !isClosed && generation == _generation && _pubkeyProvider() == _pubkey;
+  void _checkCurrent(int generation) {
+    if (!_isCurrent(generation)) throw _StaleAnalyticsRequest();
+  }
 
   String? _liveSubId;
   String? _pubkey;
@@ -130,6 +151,7 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
 
   /// Drops the previous account's stats and its live relay subscription.
   void reset() {
+    _generation++;
     _closeLive();
     _pubkey = null;
     _profile = null;
@@ -141,44 +163,63 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
   }
 
   Future<void> initialize() async {
-    final newPubkey = currentSigner?.getPublicKey();
+    final newPubkey = _pubkeyProvider();
     if (newPubkey == null || newPubkey.isEmpty) return;
-
-    if (_pubkey != newPubkey) {
-      reset();
-    }
+    if (_pubkey != newPubkey) reset();
+    final generation = ++_generation;
+    _closeLive();
     _pubkey = newPubkey;
-
-    await _loadFromPrefs();
-    _emitLoaded();
-
-    await _awaitRelays();
-
-    final cursorAuthored = prefs.getInt(_kCursorAuthoredKey);
-    final hasData = _processedIds.isNotEmpty;
-
-    if (cursorAuthored == null || !hasData) {
-      await _fullBackfill();
-    } else {
-      await _deltaSync(cursorAuthored);
+    try {
+      await _loadFromPrefs();
+      _checkCurrent(generation);
+      _emitLoaded();
+      await _awaitRelays(generation);
+      _checkCurrent(generation);
+      final cursorAuthored = prefs.getInt(_kCursorAuthoredKey);
+      if (cursorAuthored == null || _processedIds.isEmpty) {
+        await _fullBackfill(generation);
+      } else {
+        await _deltaSync(cursorAuthored, generation);
+      }
+      _checkCurrent(generation);
+      _openLiveSubscription(generation);
+    } on _StaleAnalyticsRequest {
+      return;
+    } catch (_) {
+      if (_isCurrent(generation)) {
+        emit(state.copyWith(phase: SyncPhase.error));
+      }
     }
-
-    _openLiveSubscription();
   }
 
   Future<void> refresh() async {
-    _pubkey = currentSigner?.getPublicKey();
-    if (_pubkey == null || _pubkey!.isEmpty) return;
+    final pubkey = _pubkeyProvider();
+    if (pubkey == null || pubkey.isEmpty) return;
+    if (_pubkey != pubkey) reset();
+    final generation = ++_generation;
+    _pubkey = pubkey;
     _closeLive();
-    await _clearStorage();
-    _profile = null;
-    _content.clear();
-    _processedIds.clear();
-    _followerPubkeys.clear();
-    _lastKind3CreatedAt = 0;
-    await _awaitRelays();
-    await _fullBackfill();
-    _openLiveSubscription();
+    try {
+      await _clearStorage(generation);
+      _checkCurrent(generation);
+      _profile = null;
+      _content.clear();
+      _processedIds.clear();
+      _followerPubkeys.clear();
+      _lastKind3CreatedAt = 0;
+      emit(const AnalyticsState(phase: SyncPhase.connecting));
+      await _awaitRelays(generation);
+      _checkCurrent(generation);
+      await _fullBackfill(generation);
+      _checkCurrent(generation);
+      _openLiveSubscription(generation);
+    } on _StaleAnalyticsRequest {
+      return;
+    } catch (_) {
+      if (_isCurrent(generation)) {
+        emit(state.copyWith(phase: SyncPhase.error));
+      }
+    }
   }
 
   /// Blocks until enough of the user's relays have an open socket, so a
@@ -188,7 +229,12 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
   /// ponytail: a backfill that runs with only *some* relays up still writes
   /// the cursor, so the missing relays' history is never re-fetched. The
   /// quorum shrinks that window; it can't close it without hanging forever.
-  Future<void> _awaitRelays() async {
+  Future<void> _awaitRelays(int generation) async {
+    if (_relayWait != null) {
+      await _relayWait();
+      _checkCurrent(generation);
+      return;
+    }
     final urls = currentUserRelayList.urls.toList();
     if (urls.isEmpty) return;
 
@@ -198,16 +244,20 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
     await pollUntil(
       ready: () => open() >= quorum,
       timeout: const Duration(seconds: _kRelayWaitSec),
-      onTick: () => _emitStatus(
-        phase: SyncPhase.connecting,
-        pct: 0,
-        msg: 'Connecting to relays… ${open()}/$quorum',
-      ),
+      onTick: () {
+        _checkCurrent(generation);
+        _emitStatus(
+          phase: SyncPhase.connecting,
+          pct: 0,
+          msg: 'Connecting to relays… ${open()}/$quorum',
+        );
+      },
     );
   }
 
   @override
   Future<void> close() async {
+    _generation++;
     _closeLive();
     return super.close();
   }
@@ -223,11 +273,17 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
   // Sync engine
   // ---------------------------------------------------------------------------
 
-  Future<void> _fullBackfill() =>
-      _runSteps(phase: SyncPhase.backfill, windowStart: _kNostrGenesis);
+  Future<void> _fullBackfill(int generation) => _runSteps(
+    phase: SyncPhase.backfill,
+    windowStart: _kNostrGenesis,
+    generation: generation,
+  );
 
-  Future<void> _deltaSync(int since) =>
-      _runSteps(phase: SyncPhase.delta, windowStart: since);
+  Future<void> _deltaSync(int since, int generation) => _runSteps(
+    phase: SyncPhase.delta,
+    windowStart: since,
+    generation: generation,
+  );
 
   /// Runs every step in [_kSyncSteps] one at a time, each with its own
   /// progress band and message. Nothing is fetched in parallel — completeness
@@ -235,11 +291,14 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
   Future<void> _runSteps({
     required SyncPhase phase,
     required int windowStart,
+    required int generation,
   }) async {
+    _checkCurrent(generation);
     final pubkey = _pubkey!;
     final now = Helpers.now;
 
     for (var i = 0; i < _kSyncSteps.length; i++) {
+      _checkCurrent(generation);
       final step = _kSyncSteps[i];
 
       await _slicedFetch(
@@ -252,16 +311,25 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
         phase: phase,
         pctStart: i * 100 / _kSyncSteps.length,
         pctEnd: (i + 1) * 100 / _kSyncSteps.length,
+        generation: generation,
       );
 
       // Persist after each step so a kill mid-sync doesn't lose the earlier ones
-      await _flushToPrefs();
+      _checkCurrent(generation);
+      await _flushToPrefs(generation);
+      _checkCurrent(generation);
       _emitLoaded(phase: phase, pct: (i + 1) * 100 / _kSyncSteps.length);
     }
 
-    await prefs.setInt(_kCursorAuthoredKey, now);
-    await prefs.setInt(_kLastSyncedAtKey, now);
-    await _flushToPrefs();
+    _checkCurrent(generation);
+    final cursorKey = _kCursorAuthoredKey;
+    final syncedKey = _kLastSyncedAtKey;
+    await prefs.setInt(cursorKey, now);
+    _checkCurrent(generation);
+    await prefs.setInt(syncedKey, now);
+    _checkCurrent(generation);
+    await _flushToPrefs(generation);
+    _checkCurrent(generation);
     _emitLoaded(phase: SyncPhase.live, lastSyncedAt: now);
   }
 
@@ -284,6 +352,7 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
     required SyncPhase phase,
     required double pctStart,
     required double pctEnd,
+    required int generation,
   }) async {
     final windowSpan = windowEnd - windowStart;
     int sliceSpan = _kMinSliceSeconds;
@@ -306,12 +375,17 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
       int pages = 0;
 
       while (true) {
+        _checkCurrent(generation);
         _emitStatus(
           phase: phase,
           pct: bandPct(bandStart, bandEnd, pages),
           msg: 'Loading $stepLabel',
         );
 
+        if (_beforeFetch != null) {
+          await _beforeFetch();
+          _checkCurrent(generation);
+        }
         final batch = await _fetchPage(
           kinds: kinds,
           authors: authors,
@@ -320,6 +394,8 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
           until: until,
           limit: _kBatchSize,
         );
+
+        _checkCurrent(generation);
 
         // lg.i('$stepLabel slice $year (${sliceSpan ~/ 86400}d): ${batch.length}');
 
@@ -387,7 +463,8 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
     emit(state.copyWith(phase: phase, syncPercent: pct, syncMessage: msg));
   }
 
-  void _openLiveSubscription() {
+  void _openLiveSubscription(int generation) {
+    _checkCurrent(generation);
     _closeLive();
     final pubkey = _pubkey!;
     final now = Helpers.now;
@@ -418,9 +495,19 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
       ],
       currentUserRelayList.urls.toList(),
       eventCallBack: (event, _) async {
-        _processEvent(event);
-        await _flushToPrefs();
-        _emitLoaded(phase: SyncPhase.live);
+        try {
+          _checkCurrent(generation);
+          _processEvent(event);
+          await _flushToPrefs(generation);
+          _checkCurrent(generation);
+          _emitLoaded(phase: SyncPhase.live);
+        } on _StaleAnalyticsRequest {
+          return;
+        } catch (_) {
+          if (_isCurrent(generation)) {
+            emit(state.copyWith(phase: SyncPhase.error));
+          }
+        }
       },
     );
   }
@@ -683,29 +770,40 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
     }
   }
 
-  Future<void> _flushToPrefs() async {
-    if (_profile != null) {
-      await prefs.setString(_kProfileStatsKey, _profile!.toJsonString());
-    }
-    await prefs.setString(
-      _kContentStatsKey,
-      jsonEncode(_content.values.map((c) => c.toJson()).toList()),
-    );
+  Future<void> _flushToPrefs(int generation) async {
+    _checkCurrent(generation);
+    final profileKey = _kProfileStatsKey;
+    final contentKey = _kContentStatsKey;
+    final processedKey = _kProcessedEventsKey;
+    final profile = _profile?.toJsonString();
+    final content = jsonEncode(_content.values.map((c) => c.toJson()).toList());
     final ids = _processedIds.toList();
-    final toStore = ids.length > 5000 ? ids.sublist(ids.length - 5000) : ids;
-    await prefs.setString(_kProcessedEventsKey, jsonEncode(toStore));
+    final storedIds = jsonEncode(
+      ids.length > 5000 ? ids.sublist(ids.length - 5000) : ids,
+    );
+    if (profile != null) {
+      await prefs.setString(profileKey, profile);
+      _checkCurrent(generation);
+    }
+    await prefs.setString(contentKey, content);
+    _checkCurrent(generation);
+    await prefs.setString(processedKey, storedIds);
+    _checkCurrent(generation);
   }
 
-  Future<void> _clearStorage() async {
-    for (final key in [
+  Future<void> _clearStorage(int generation) async {
+    final keys = [
       _kProfileStatsKey,
       _kContentStatsKey,
       _kProcessedEventsKey,
       _kCursorAuthoredKey,
       _kLastSyncedAtKey,
-    ]) {
+    ];
+    for (final key in keys) {
+      _checkCurrent(generation);
       await prefs.remove(key);
     }
+    _checkCurrent(generation);
   }
 
   void _emitLoaded({

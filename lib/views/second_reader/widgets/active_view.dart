@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../logic/second_reader_cubit/second_reader_cubit.dart';
 import '../../../logic/subscription_cubit/usage_limit.dart';
 import '../../../utils/utils.dart';
+import '../../../utils/desktop_platform.dart';
 import '../../widgets/common_thumbnail.dart';
 import '../../widgets/usage_gate.dart';
 import 'sheet_header.dart';
@@ -32,28 +33,32 @@ class SecondReaderActiveView extends StatelessWidget {
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SecondReaderSheetHeader(
-              title: t.second_reader_title,
-              trailing: state.reactions.isNotEmpty
-                  ? TextButton(
-                      onPressed: cubit.clearReactions,
-                      style: TextButton.styleFrom(
-                        backgroundColor: Colors.red.withValues(alpha: 0.07),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: kDefaultPadding / 2,
-                        ),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      child: const Text(
-                        'Clear',
-                        style: TextStyle(
-                          color: Colors.red,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                        ),
-                      ),
-                    )
-                  : null,
+            Flexible(
+              child: SingleChildScrollView(
+                child: SecondReaderSheetHeader(
+                  title: t.second_reader_title,
+                  trailing: state.reactions.isNotEmpty
+                      ? TextButton(
+                          onPressed: cubit.clearReactions,
+                          style: TextButton.styleFrom(
+                            backgroundColor: Colors.red.withValues(alpha: 0.07),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: kDefaultPadding / 2,
+                            ),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          child: Text(
+                            t.second_reader_clear,
+                            style: const TextStyle(
+                              color: Colors.red,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                            ),
+                          ),
+                        )
+                      : null,
+                ),
+              ),
             ),
             Divider(height: 1, thickness: 0.5, color: theme.dividerColor),
             Flexible(
@@ -144,77 +149,82 @@ class SecondReaderActiveView extends StatelessWidget {
                     ),
             ),
             // Persona footer
-            Container(
-              padding: EdgeInsets.fromLTRB(
-                kDefaultPadding,
-                kDefaultPadding,
-                kDefaultPadding / 2,
-                MediaQuery.of(context).padding.bottom,
-              ),
-              decoration: BoxDecoration(
-                color: theme.cardColor,
-                border: Border(
-                  top: BorderSide(color: theme.dividerColor, width: 0.5),
-                ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CommonThumbnail(
-                    image: persona.imageUrl,
-                    width: 58,
-                    isRound: true,
-                    radius: 29,
+            Flexible(
+              flex: isDesktopPlatform ? 1 : 0,
+              child: SingleChildScrollView(
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(
+                    kDefaultPadding,
+                    kDefaultPadding,
+                    kDefaultPadding / 2,
+                    MediaQuery.of(context).padding.bottom,
                   ),
-                  const SizedBox(width: kDefaultPadding / 2 + 2),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          persona.name,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                  decoration: BoxDecoration(
+                    color: theme.cardColor,
+                    border: Border(
+                      top: BorderSide(color: theme.dividerColor, width: 0.5),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CommonThumbnail(
+                        image: persona.imageUrl,
+                        width: 58,
+                        isRound: true,
+                        radius: 29,
+                      ),
+                      const SizedBox(width: kDefaultPadding / 2 + 2),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              persona.name,
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: kDefaultPadding / 4 - 4),
+                            Text(
+                              persona.role,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.primaryColor,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: kDefaultPadding / 4 - 2),
+                            Text(
+                              persona.description,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.highlightColor,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: kDefaultPadding / 4 - 4),
-                        Text(
-                          persona.role,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.primaryColor,
-                            fontWeight: FontWeight.w600,
+                      ),
+                      TextButton(
+                        onPressed: cubit.switchToPicker,
+                        style: TextButton.styleFrom(
+                          backgroundColor: theme.scaffoldBackgroundColor,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: kDefaultPadding / 2,
                           ),
+                          visualDensity: VisualDensity.compact,
                         ),
-                        const SizedBox(height: kDefaultPadding / 4 - 2),
-                        Text(
-                          persona.description,
-                          style: theme.textTheme.bodySmall?.copyWith(
+                        child: Text(
+                          t.second_reader_switch,
+                          style: TextStyle(
                             color: theme.highlightColor,
-                            height: 1.4,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: cubit.switchToPicker,
-                    style: TextButton.styleFrom(
-                      backgroundColor: theme.scaffoldBackgroundColor,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: kDefaultPadding / 2,
                       ),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    child: Text(
-                      t.second_reader_switch,
-                      style: TextStyle(
-                        color: theme.highlightColor,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                      ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ],
@@ -349,7 +359,9 @@ class ReactionCard extends StatelessWidget {
                           ),
                         )
                       else
-                        Row(
+                        Wrap(
+                          spacing: kDefaultPadding / 2,
+                          runSpacing: kDefaultPadding / 4,
                           children: [
                             // "Fix with AI" spends the Ask AI quota, so it
                             // gates on that key rather than second-reader's.
@@ -366,7 +378,6 @@ class ReactionCard extends StatelessWidget {
                                       onTap: onFix,
                                     ),
                             ),
-                            const SizedBox(width: kDefaultPadding / 2),
                             CardActionButton(
                               label: t.second_reader_ignore,
                               color: theme.highlightColor,
@@ -400,7 +411,7 @@ class CardActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(

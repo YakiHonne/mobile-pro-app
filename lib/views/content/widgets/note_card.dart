@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../logic/content_cubit/content_cubit.dart';
 import '../../../models/detailed_note_model.dart';
 import '../../../utils/bot_toast_util.dart';
+import '../../../utils/desktop_platform.dart';
 import '../../../utils/utils.dart';
 import '../../widgets/app_icon.dart';
 import 'content_helpers.dart';
@@ -33,23 +34,32 @@ class NoteCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                formatContentDate(note.createdAt),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.highlightColor,
-                  fontSize: 11,
+          Builder(
+            builder: (context) {
+              final children = <Widget>[
+                Text(
+                  formatContentDate(note.createdAt),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: isDesktopPlatform
+                        ? theme.primaryColorDark
+                        : theme.highlightColor,
+                    fontSize: 11,
+                  ),
                 ),
-              ),
-              if (note.isPaid) ...[
-                const SizedBox(width: kDefaultPadding / 4),
-                ContentBadge(label: context.t.content_premium, primary: true),
-              ],
-              const Spacer(),
-              _NoteMenu(note: note),
-            ],
+                if (note.isPaid) ...[
+                  const SizedBox(width: kDefaultPadding / 4),
+                  ContentBadge(label: context.t.content_premium, primary: true),
+                ],
+                if (!isDesktopPlatform) const Spacer(),
+                _NoteMenu(note: note),
+              ];
+              return isDesktopPlatform
+                  ? Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: children,
+                    )
+                  : Row(children: children);
+            },
           ),
           const SizedBox(height: kDefaultPadding / 4),
           Padding(
@@ -142,7 +152,9 @@ class _NoteMenu extends StatelessWidget {
           child: AppIcon(
             FeatureIcons.more,
             size: 16,
-            color: Theme.of(context).highlightColor,
+            color: isDesktopPlatform
+                ? Theme.of(context).primaryColorDark
+                : Theme.of(context).highlightColor,
           ),
         ),
       ),

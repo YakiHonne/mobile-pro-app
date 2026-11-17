@@ -549,7 +549,7 @@ packages:
   file_picker:
     dependency: "direct overridden"
     description:
-      path: "../file_picker"
+      path: "vendor/file_picker"
       relative: true
     source: path
     version: "10.2.0"
@@ -879,7 +879,7 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: main
+      ref: "3cb6c044a55f02b1087bc0ad3f51cd9e3e7ecb16"
       resolved-ref: "3cb6c044a55f02b1087bc0ad3f51cd9e3e7ecb16"
       url: "https://github.com/YakiHonne/flutter_math.git"
     source: git
@@ -1018,7 +1018,7 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: master
+      ref: "1073f3357c8945c775fb703cfb878b9b6198cb61"
       resolved-ref: "1073f3357c8945c775fb703cfb878b9b6198cb61"
       url: "https://github.com/YakiHonne/giphy_client.git"
     source: git
@@ -1491,7 +1491,7 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: main
+      ref: bf81f32d79b578bbda24849439c8c9b6830518ca
       resolved-ref: bf81f32d79b578bbda24849439c8c9b6830518ca
       url: "https://github.com/YakiHonne/nostr_core_enhanced.git"
     source: git

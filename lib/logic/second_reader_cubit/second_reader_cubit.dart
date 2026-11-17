@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../repositories/http_functions_repository.dart';
@@ -11,16 +13,68 @@ import '../subscription_cubit/usage_limit.dart';
 part 'second_reader_state.dart';
 
 const _kLastPersonaKey = 'sr_last_persona_id';
-const _kReactionsPrefix = 'sr_reactions_';
+const _kReactionsPrefix = 'sr_reactions_v2_';
 
 class SecondReaderCubit extends Cubit<SecondReaderState> {
-  SecondReaderCubit()
-    : super(
-        SecondReaderState(lastUsedPersonaId: prefs.getString(_kLastPersonaKey)),
-      );
+  SecondReaderCubit({
+    this.owner,
+    bool Function()? isEditorActive,
+    @visibleForTesting
+    Future<Map<String, dynamic>?> Function(String, String)? request,
+    @visibleForTesting UsageLimit? Function()? cachedLimit,
+    @visibleForTesting Future<UsageLimit?> Function()? checkLimit,
+    @visibleForTesting void Function()? refreshUsage,
+    @visibleForTesting void Function(UsageLimit)? showLimit,
+  }) : _isEditorActive = isEditorActive ?? _alwaysActive,
+       _request = request ?? _defaultRequest,
+       _cachedLimit = cachedLimit ?? _defaultCachedLimit,
+       _checkLimit = checkLimit,
+       _refreshUsage = refreshUsage ?? refreshUsageAfterCall,
+       _showLimit = showLimit ?? _defaultShowLimit,
+       super(
+         SecondReaderState(
+           lastUsedPersonaId: prefs.getString(_kLastPersonaKey),
+         ),
+       );
+
+  final String? owner;
+  final bool Function() _isEditorActive;
+  final Future<Map<String, dynamic>?> Function(String, String) _request;
+  final UsageLimit? Function() _cachedLimit;
+  final Future<UsageLimit?> Function()? _checkLimit;
+  final void Function() _refreshUsage;
+  final void Function(UsageLimit) _showLimit;
+  static bool _alwaysActive() => true;
+  static Future<Map<String, dynamic>?> _defaultRequest(
+    String article,
+    String persona,
+  ) => HttpFunctionsRepository.secondReaderAnalyze(
+    article: article,
+    personaId: persona,
+  );
+  static UsageLimit? _defaultCachedLimit() =>
+      usageLimitFor(kUsageKeySecondReader);
+  static void _defaultShowLimit(UsageLimit limit) =>
+      BotToastUtils.showError(limit.message);
+  String? _articleHash;
+
+  String _hash(String value) => sha256.convert(utf8.encode(value)).toString();
+  String? _key(String personaId) => owner == null || _articleHash == null
+      ? null
+      : '$_kReactionsPrefix${_hash(jsonEncode([owner, _articleHash, personaId]))}';
 
   // In-memory cache: personaId → reactions. Mirrors prefs for fast access.
   final Map<String, List<PersonaReaction>> _cache = {};
+  int _generation = 0;
+
+  @override
+  Future<void> close() {
+    _generation++;
+    return super.close();
+  }
+
+  bool _current(int generation) =>
+      !isClosed && generation == _generation && _isEditorActive();
 
   @override
   void emit(SecondReaderState state) {
@@ -31,6 +85,13 @@ class SecondReaderCubit extends Cubit<SecondReaderState> {
     SecondReaderPersona persona,
     String article,
   ) async {
+    if (state.isAnalyzing || !_isEditorActive()) return;
+    final generation = ++_generation;
+    final articleHash = _hash(article);
+    if (_articleHash != articleHash) {
+      _cache.clear();
+      _articleHash = articleHash;
+    }
     // Check in-memory cache first.
     final cached = _cache[persona.id];
     if (cached != null && cached.isNotEmpty) {
@@ -76,9 +137,9 @@ class SecondReaderCubit extends Cubit<SecondReaderState> {
 
     // Cached personas above stay readable when out of quota; only a fresh
     // analysis spends one.
-    final quota = usageLimitFor(kUsageKeySecondReader);
+    final quota = _cachedLimit();
     if (quota != null) {
-      BotToastUtils.showError(quota.message);
+      _showLimit(quota);
       return;
     }
 
@@ -93,12 +154,11 @@ class SecondReaderCubit extends Cubit<SecondReaderState> {
     );
 
     try {
-      final result = await HttpFunctionsRepository.secondReaderAnalyze(
-        article: article,
-        personaId: persona.id,
-      );
+      final result = await _request(article, persona.id);
+      if (!_current(generation)) return;
+      if (result == null) throw StateError('Empty response');
 
-      final rawList = result?['reactions'];
+      final rawList = result['reactions'];
       final reactions = (rawList is List)
           ? rawList
                 .whereType<Map<String, dynamic>>()
@@ -117,32 +177,46 @@ class SecondReaderCubit extends Cubit<SecondReaderState> {
           isAnalyzing: false,
         ),
       );
-      refreshUsageAfterCall();
+      _refreshUsage();
     } on DioException catch (e) {
-      await _emitFailure(e.message ?? 'error');
+      await _emitFailure(e.message ?? 'error', generation);
     } catch (_) {
-      await _emitFailure('error');
+      await _emitFailure('error', generation);
     }
   }
 
   /// The toast replaces the inline error when the failure was a quota
   /// rejection, so the two don't report the same thing twice.
-  Future<void> _emitFailure(String error) async {
-    final limit = await checkUsageLimit(kUsageKeySecondReader);
+  Future<void> _emitFailure(String error, int generation) async {
+    if (!_current(generation)) return;
+    UsageLimit? limit;
+    try {
+      limit = _checkLimit != null
+          ? await _checkLimit()
+          : await checkUsageLimit(
+              kUsageKeySecondReader,
+              isCurrent: () => _current(generation),
+            );
+    } catch (_) {
+      // A failed usage refresh remains a generic analysis failure.
+    }
+    if (!_current(generation)) return;
     emit(
       state.copyWith(
         isAnalyzing: false,
         error: () => limit == null ? error : null,
       ),
     );
-    if (limit != null) BotToastUtils.showError(limit.message);
+    if (limit != null) _showLimit(limit);
   }
 
   void switchToPicker() {
+    if (!_isEditorActive()) return;
     emit(state.copyWith(view: SecondReaderView.picker));
   }
 
   void ignore(PersonaReaction reaction) {
+    if (!_isEditorActive()) return;
     final updated = state.reactions
         .map(
           (r) => r == reaction ? r.copyWith(status: ReactionStatus.ignored) : r,
@@ -155,6 +229,7 @@ class SecondReaderCubit extends Cubit<SecondReaderState> {
   }
 
   void markFixed(PersonaReaction reaction) {
+    if (!_isEditorActive()) return;
     final updated = state.reactions
         .map(
           (r) => r == reaction ? r.copyWith(status: ReactionStatus.fixed) : r,
@@ -167,10 +242,12 @@ class SecondReaderCubit extends Cubit<SecondReaderState> {
   }
 
   void clearReactions() {
+    if (!_isEditorActive()) return;
     final id = state.activePersona?.id;
     if (id != null) {
       _cache.remove(id);
-      prefs.remove('$_kReactionsPrefix$id');
+      final key = _key(id);
+      if (key != null) prefs.remove(key);
     }
     emit(state.copyWith(reactions: [], error: () => null));
   }
@@ -182,12 +259,15 @@ class SecondReaderCubit extends Cubit<SecondReaderState> {
   // ── Prefs helpers ─────────────────────────────────────────────────────────
 
   void _persist(String personaId, List<PersonaReaction> reactions) {
+    final key = _key(personaId);
+    if (key == null) return;
     final json = jsonEncode(reactions.map((r) => r.toJson()).toList());
-    prefs.setString('$_kReactionsPrefix$personaId', json);
+    prefs.setString(key, json);
   }
 
   List<PersonaReaction> _loadCached(String personaId) {
-    final raw = prefs.getString('$_kReactionsPrefix$personaId');
+    final key = _key(personaId);
+    final raw = key == null ? null : prefs.getString(key);
     if (raw == null) return [];
     try {
       final list = jsonDecode(raw) as List;

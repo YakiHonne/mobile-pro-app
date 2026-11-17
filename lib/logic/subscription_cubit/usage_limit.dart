@@ -50,9 +50,12 @@ void refreshUsageAfterCall() => unawaited(subscriptionCubit.refreshUsage());
 /// the plan's quota rather than a generic error. Classifies only a confirmed
 /// fresh fetch — a failed refresh would leave a stale snapshot that could
 /// report an already-reset quota as spent.
-Future<UsageLimit?> checkUsageLimit(String key) async {
+Future<UsageLimit?> checkUsageLimit(
+  String key, {
+  bool Function()? isCurrent,
+}) async {
   final data = await HttpFunctionsRepository.yakiProGetUsage();
-  if (data == null) return null;
+  if (data == null || (isCurrent != null && !isCurrent())) return null;
   subscriptionCubit.setUsageData(data);
   return classifyUsage(data.items.where((i) => i.key == key).firstOrNull);
 }

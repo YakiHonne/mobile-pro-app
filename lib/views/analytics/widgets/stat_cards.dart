@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../models/analytics_model.dart';
+import '../../../utils/desktop_platform.dart';
 import '../../../utils/utils.dart';
 import '../../widgets/animated_flip_counter.dart';
 
@@ -12,6 +13,72 @@ class AnalyticsStatCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = stats;
+    final cards = [
+      _StatCard(
+        label: context.t.analytics_stat_followers,
+        value: s?.followersCount ?? 0,
+        icon: LucideIcons.users,
+      ),
+      _StatCard(
+        label: context.t.analytics_stat_following,
+        value: s?.followingCount ?? 0,
+        icon: LucideIcons.userPlus,
+      ),
+      _StatCard(
+        label: context.t.analytics_stat_notes,
+        value: s?.notesCount ?? 0,
+        icon: LucideIcons.notebookPen,
+      ),
+      _StatCard(
+        label: context.t.analytics_stat_articles,
+        value: s?.articlesCount ?? 0,
+        icon: LucideIcons.fileText,
+      ),
+      _StatCard(
+        label: context.t.analytics_stat_reactions,
+        value: s?.reactionsReceived ?? 0,
+        icon: LucideIcons.heart,
+      ),
+      _StatCard(
+        label: context.t.analytics_stat_reposts,
+        value: s?.repostsReceived ?? 0,
+        icon: LucideIcons.refreshCcw,
+      ),
+      _StatCard(
+        label: context.t.analytics_stat_zaps,
+        value: s?.zapsReceivedCount ?? 0,
+        icon: LucideIcons.zap,
+      ),
+      _StatCard(
+        label: context.t.analytics_stat_sats_earned,
+        value: s?.zapsReceivedSats ?? 0,
+        icon: LucideIcons.bitcoin,
+      ),
+    ];
+    if (isDesktopPlatform || MediaQuery.textScalerOf(context).scale(1) > 1.2) {
+      return SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: kDefaultPadding),
+        sliver: SliverToBoxAdapter(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              const gap = kDefaultPadding / 4;
+              final columns = ((constraints.maxWidth + gap) / 180)
+                  .floor()
+                  .clamp(1, 4);
+              final width =
+                  (constraints.maxWidth - gap * (columns - 1)) / columns;
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final card in cards) SizedBox(width: width, child: card),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+    }
     return SliverPadding(
       padding: const EdgeInsets.symmetric(horizontal: kDefaultPadding),
       sliver: SliverGrid(
@@ -23,48 +90,7 @@ class AnalyticsStatCards extends StatelessWidget {
           crossAxisSpacing: kDefaultPadding / 4,
           childAspectRatio: 2.8,
         ),
-        delegate: SliverChildListDelegate([
-          _StatCard(
-            label: context.t.analytics_stat_followers,
-            value: s?.followersCount ?? 0,
-            icon: LucideIcons.users,
-          ),
-          _StatCard(
-            label: context.t.analytics_stat_following,
-            value: s?.followingCount ?? 0,
-            icon: LucideIcons.userPlus,
-          ),
-          _StatCard(
-            label: context.t.analytics_stat_notes,
-            value: s?.notesCount ?? 0,
-            icon: LucideIcons.notebookPen,
-          ),
-          _StatCard(
-            label: context.t.analytics_stat_articles,
-            value: s?.articlesCount ?? 0,
-            icon: LucideIcons.fileText,
-          ),
-          _StatCard(
-            label: context.t.analytics_stat_reactions,
-            value: s?.reactionsReceived ?? 0,
-            icon: LucideIcons.heart,
-          ),
-          _StatCard(
-            label: context.t.analytics_stat_reposts,
-            value: s?.repostsReceived ?? 0,
-            icon: LucideIcons.refreshCcw,
-          ),
-          _StatCard(
-            label: context.t.analytics_stat_zaps,
-            value: s?.zapsReceivedCount ?? 0,
-            icon: LucideIcons.zap,
-          ),
-          _StatCard(
-            label: context.t.analytics_stat_sats_earned,
-            value: s?.zapsReceivedSats ?? 0,
-            icon: LucideIcons.bitcoin,
-          ),
-        ]),
+        delegate: SliverChildListDelegate(cards),
       ),
     );
   }

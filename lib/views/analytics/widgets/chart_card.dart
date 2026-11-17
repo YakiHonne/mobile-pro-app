@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../models/analytics_model.dart';
+import '../../../utils/desktop_platform.dart';
 import '../../../utils/utils.dart';
 import '../../second_reader/widgets/upsell_sheet.dart';
 import '../../widgets/app_icon.dart';
@@ -162,11 +163,24 @@ class AnalyticsChartBody extends StatefulWidget {
 class _AnalyticsChartBodyState extends State<AnalyticsChartBody> {
   late int _days;
   int? _touchedIndex;
+  bool _restoredPeriod = false;
 
   @override
   void initState() {
     super.initState();
     _days = widget.defaultDays;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_restoredPeriod && isDesktopPlatform && widget.key is PageStorageKey) {
+      final saved = PageStorage.maybeOf(context)?.readState(context);
+      if (saved is int && _kPeriods.any((period) => period.days == saved)) {
+        _days = saved;
+      }
+    }
+    _restoredPeriod = true;
   }
 
   @override
@@ -202,6 +216,9 @@ class _AnalyticsChartBodyState extends State<AnalyticsChartBody> {
               onChanged: (d) => setState(() {
                 _days = d;
                 _touchedIndex = null;
+                if (isDesktopPlatform && widget.key is PageStorageKey) {
+                  PageStorage.maybeOf(context)?.writeState(context, d);
+                }
               }),
               onLocked: () => _showHistoryUpsell(context),
             ),
@@ -335,8 +352,9 @@ class _PeriodPicker extends StatelessWidget {
       children: _kPeriods.map((p) {
         final active = days == p.days;
         final locked = !hasFullAccess && !_kBasicAllowedDays.contains(p.days);
-        return GestureDetector(
+        return InkWell(
           onTap: locked ? onLocked : () => onChanged(p.days),
+          borderRadius: BorderRadius.circular(kDefaultPadding / 4),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
             padding: const EdgeInsets.symmetric(

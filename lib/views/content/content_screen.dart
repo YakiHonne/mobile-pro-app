@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../logic/content_cubit/content_cubit.dart';
 import '../../utils/utils.dart';
+import '../../utils/desktop_platform.dart';
 import '../main/home_screen.dart';
 import 'widgets/article_card.dart';
 import 'widgets/content_states.dart';
@@ -11,14 +12,24 @@ import 'widgets/note_card.dart';
 import 'widgets/scheduled_note_card.dart';
 
 class ContentScreen extends StatelessWidget {
-  const ContentScreen({super.key, this.scrollController});
+  const ContentScreen({
+    super.key,
+    this.scrollController,
+    this.initialArticles = false,
+    this.createCubit,
+  });
 
   final ScrollController? scrollController;
+  final bool initialArticles;
+  final ContentCubit Function()? createCubit;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ContentCubit()..initialize(),
+      create: (_) => (createCubit?.call() ?? ContentCubit())
+        ..initialize(
+          initialTab: initialArticles ? ContentTab.articles : ContentTab.notes,
+        ),
       child: _ContentView(scrollController: scrollController),
     );
   }
@@ -42,16 +53,42 @@ class _ContentView extends StatelessWidget {
               SliverToBoxAdapter(
                 child: SizedBox(height: insets?.topInset ?? 0),
               ),
-              ContentFilterRow(state: state),
-              if (state.isLoading &&
-                  (state.tab == ContentTab.notes
-                      ? state.notes.isEmpty
-                      : state.articles.isEmpty))
-                const ContentLoadingSliver()
-              else if (_isEmpty(state))
-                ContentEmptyState(state: state)
-              else
-                _ContentList(state: state),
+              if (isDesktopPlatform && state.status == ContentStatus.idle)
+                SliverFillRemaining(
+                  child: Center(
+                    child: Text(context.t.login_chooseSignInMethod),
+                  ),
+                )
+              else ...[
+                ContentFilterRow(state: state),
+                if (isDesktopPlatform && state.status == ContentStatus.error)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(context.t.desktopContentLoadError),
+                          ),
+                          TextButton(
+                            onPressed: () =>
+                                context.read<ContentCubit>().refresh(),
+                            child: Text(context.t.sub_retry),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                if (state.isLoading &&
+                    (state.tab == ContentTab.notes
+                        ? state.notes.isEmpty
+                        : state.articles.isEmpty))
+                  const ContentLoadingSliver()
+                else if (_isEmpty(state) && state.status != ContentStatus.error)
+                  ContentEmptyState(state: state)
+                else if (!_isEmpty(state))
+                  _ContentList(state: state),
+              ],
               SliverToBoxAdapter(
                 child: SizedBox(height: insets?.bottomInset ?? 100),
               ),

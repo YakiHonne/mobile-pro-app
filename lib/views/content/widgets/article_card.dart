@@ -7,6 +7,8 @@ import 'package:yaki_pro/routes/navigator.dart';
 import '../../../logic/content_cubit/content_cubit.dart';
 import '../../../models/article_model.dart';
 import '../../../utils/bot_toast_util.dart';
+import '../../../utils/desktop_platform.dart';
+import '../../write_article/article_editor_screen.dart';
 import '../../../utils/utils.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/common_thumbnail.dart';
@@ -21,115 +23,189 @@ class ArticleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return GestureDetector(
-      onTap: () => YNavigator.pushPage(
-        context,
-        (context) => ArticleView(article: article),
+    void openArticle() {
+      if (isDesktopPlatform && article.isDraft) {
+        Navigator.of(context).push(ArticleEditorScreen.route(article: article));
+      } else {
+        YNavigator.pushPage(
+          context,
+          (context) => ArticleView(article: article),
+        );
+      }
+    }
+
+    final card = Container(
+      height: isDesktopPlatform ? null : 110,
+      constraints: isDesktopPlatform
+          ? const BoxConstraints(minHeight: 110)
+          : null,
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(kDefaultPadding / 2 + 2),
+        border: Border.all(color: theme.dividerColor),
       ),
-      child: Container(
-        height: 110,
-        decoration: BoxDecoration(
-          color: theme.cardColor,
-          borderRadius: BorderRadius.circular(kDefaultPadding / 2 + 2),
-          border: Border.all(color: theme.dividerColor),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            CommonThumbnail(
-              image: article.image,
-              width: 80,
-              height: 100,
-              fit: BoxFit.cover,
-              isLeftRound: true,
-              radius: kDefaultPadding / 2 + 2,
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  kDefaultPadding / 2,
-                  kDefaultPadding / 2,
-                  kDefaultPadding / 4,
-                  kDefaultPadding / 2,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            article.title.isEmpty
-                                ? context.t.no_title
-                                : article.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              height: 1.3,
+      clipBehavior: Clip.antiAlias,
+      child: Builder(
+        builder: (context) {
+          final contents = Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              CommonThumbnail(
+                image: article.image,
+                width: 80,
+                height: 100,
+                fit: BoxFit.cover,
+                isLeftRound: true,
+                radius: kDefaultPadding / 2 + 2,
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    kDefaultPadding / 2,
+                    kDefaultPadding / 2,
+                    kDefaultPadding / 4,
+                    kDefaultPadding / 2,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              article.title.isEmpty
+                                  ? context.t.no_title
+                                  : article.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                height: 1.3,
+                              ),
                             ),
                           ),
+                          _ArticleMenu(article: article),
+                        ],
+                      ),
+                      if (article.summary.isNotEmpty) ...[
+                        const SizedBox(height: kDefaultPadding / 4),
+                        Text(
+                          article.summary,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: isDesktopPlatform
+                                ? theme.primaryColorDark
+                                : theme.highlightColor,
+                            height: 1.4,
+                          ),
                         ),
-                        _ArticleMenu(article: article),
                       ],
-                    ),
-                    if (article.summary.isNotEmpty) ...[
                       const SizedBox(height: kDefaultPadding / 4),
-                      Text(
-                        article.summary,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.highlightColor,
-                          height: 1.4,
-                        ),
+                      Builder(
+                        builder: (context) {
+                          final metadata = <Widget>[
+                            Text(
+                              formatContentDate(article.createdAt),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: isDesktopPlatform
+                                    ? theme.primaryColorDark
+                                    : theme.highlightColor,
+                                fontSize: 11,
+                              ),
+                            ),
+                            if (article.isDraft) ...[
+                              const SizedBox(width: kDefaultPadding / 4),
+                              ContentBadge(
+                                label: context.t.content_filter_drafts,
+                                primary: false,
+                              ),
+                            ] else ...[
+                              if (article.isPremium) ...[
+                                const SizedBox(width: kDefaultPadding / 4),
+                                ContentBadge(
+                                  label: context.t.content_premium,
+                                  primary: true,
+                                ),
+                              ],
+                              if (article.isSensitive) ...[
+                                const SizedBox(width: kDefaultPadding / 4),
+                                ContentBadge(
+                                  label: context.t.publish_modal_sensitive,
+                                  primary: false,
+                                ),
+                              ],
+                            ],
+                          ];
+                          return isDesktopPlatform
+                              ? Wrap(
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: metadata,
+                                )
+                              : Row(children: metadata);
+                        },
                       ),
                     ],
-                    const SizedBox(height: kDefaultPadding / 4),
-                    Row(
-                      children: [
-                        Text(
-                          formatContentDate(article.createdAt),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.highlightColor,
-                            fontSize: 11,
-                          ),
-                        ),
-                        if (article.isDraft) ...[
-                          const SizedBox(width: kDefaultPadding / 4),
-                          ContentBadge(
-                            label: context.t.content_filter_drafts,
-                            primary: false,
-                          ),
-                        ] else ...[
-                          if (article.isPremium) ...[
-                            const SizedBox(width: kDefaultPadding / 4),
-                            ContentBadge(
-                              label: context.t.content_premium,
-                              primary: true,
-                            ),
-                          ],
-                          if (article.isSensitive) ...[
-                            const SizedBox(width: kDefaultPadding / 4),
-                            ContentBadge(
-                              label: context.t.publish_modal_sensitive,
-                              primary: false,
-                            ),
-                          ],
-                        ],
-                      ],
+                  ),
+                ),
+              ),
+            ],
+          );
+          return isDesktopPlatform
+              ? IntrinsicHeight(child: contents)
+              : contents;
+        },
+      ),
+    );
+    return isDesktopPlatform
+        ? _DesktopArticleAction(onTap: openArticle, child: card)
+        : GestureDetector(onTap: openArticle, child: card);
+  }
+}
+
+class _DesktopArticleAction extends StatefulWidget {
+  const _DesktopArticleAction({required this.onTap, required this.child});
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  State<_DesktopArticleAction> createState() => _DesktopArticleActionState();
+}
+
+class _DesktopArticleActionState extends State<_DesktopArticleAction> {
+  bool focused = false;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      onTap: widget.onTap,
+      onFocusChange: (value) => setState(() => focused = value),
+      borderRadius: BorderRadius.circular(kDefaultPadding / 2 + 2),
+      child: Stack(
+        children: [
+          widget.child,
+          if (focused)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(
+                      kDefaultPadding / 2 + 2,
                     ),
-                  ],
+                    border: Border.all(
+                      color: Theme.of(context).primaryColorDark,
+                      width: 3,
+                    ),
+                  ),
                 ),
               ),
             ),
-          ],
-        ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _ArticleMenu extends StatelessWidget {
@@ -210,20 +286,40 @@ class _ArticleMenu extends StatelessWidget {
           iconWidget: AppIcon(FeatureIcons.trash, size: 18, color: kRed),
         ),
       ],
-      buttonBuilder: (context, showMenu) => GestureDetector(
-        onTap: showMenu,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: kDefaultPadding / 2 - 2,
-            vertical: kDefaultPadding / 4,
-          ),
-          child: AppIcon(
-            FeatureIcons.more,
-            size: 16,
-            color: Theme.of(context).highlightColor,
-          ),
-        ),
-      ),
+      buttonBuilder: (context, showMenu) => isDesktopPlatform
+          ? Semantics(
+              container: true,
+              button: true,
+              label: context.t.more,
+              onTap: showMenu,
+              child: ExcludeSemantics(
+                child: IconButton(
+                  tooltip: context.t.more,
+                  onPressed: showMenu,
+                  icon: AppIcon(
+                    FeatureIcons.more,
+                    size: 16,
+                    color: Theme.of(context).primaryColorDark,
+                  ),
+                ),
+              ),
+            )
+          : GestureDetector(
+              onTap: showMenu,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: kDefaultPadding / 2 - 2,
+                  vertical: kDefaultPadding / 4,
+                ),
+                child: AppIcon(
+                  FeatureIcons.more,
+                  size: 16,
+                  color: isDesktopPlatform
+                      ? Theme.of(context).primaryColorDark
+                      : Theme.of(context).highlightColor,
+                ),
+              ),
+            ),
     );
   }
 }

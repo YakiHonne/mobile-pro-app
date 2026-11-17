@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:nostr_core_enhanced/core/nostr_core_repository.dart';
 import 'package:nostr_core_enhanced/models/models.dart';
 import 'package:nostr_core_enhanced/models/user_drafts.dart';
@@ -10,6 +11,7 @@ import 'package:nostr_core_enhanced/nostr/event_signer/remote_event_signer.dart'
 import 'package:nostr_core_enhanced/nostr/nostr.dart';
 import 'package:nostr_core_enhanced/utils/utils.dart';
 
+import '../desktop/account_draft_coordinator.dart';
 import '../common/functions/diverse_functions.dart';
 import '../common/notifications/notification_helper.dart';
 import '../models/media_manager_data.dart';
@@ -17,9 +19,14 @@ import '../models/smart_widgets_components.dart';
 import '../models/video_model.dart';
 import '../routes/navigator.dart';
 import '../utils/utils.dart';
+import '../utils/desktop_platform.dart';
 import '../views/widgets/response_snackbar.dart';
 
 class NostrDataRepository {
+  NostrDataRepository({AccountDraftCoordinator? desktopDraftCoordinator})
+    : _desktopDraftCoordinator = desktopDraftCoordinator;
+
+  final AccountDraftCoordinator? _desktopDraftCoordinator;
   // Data collections
   Map<String, VideoModel> videos = {};
   Map<String, String> nip04Dms = {};
@@ -27,6 +34,7 @@ class NostrDataRepository {
   Map<String, MediaManagerItem> mediaManagerItems = {};
   Map<String, UrlType> registeredUrlType = {};
   Map<String, RemoteEventSigner> remoteSigners = {};
+  Future<void> _remoteSignerMutationTail = Future.value();
   Map<String, dynamic> previewCache = {};
   Map<String, dynamic> videoThumbnails = {};
 
@@ -48,6 +56,26 @@ class NostrDataRepository {
   Metadata currentMetadata = Metadata.empty();
   UserDrafts? userDrafts;
   Timer? draftTimer;
+  late final AccountDraftCoordinator _desktopDrafts =
+      _desktopDraftCoordinator ??
+      AccountDraftCoordinator(
+        load: (pubkey) => nc.db.loadUserDrafts(pubkey),
+        save: (drafts) => nc.db.saveUserDrafts(drafts),
+      );
+  int get draftGeneration => _desktopDrafts.generation;
+  bool ownsDesktopDraft(int generation, String? pubkey) =>
+      _desktopDrafts.owns(generation, pubkey) &&
+      currentSigner?.getPublicKey() == pubkey;
+
+  ValueListenable<int> get desktopDraftFailures =>
+      _desktopDrafts.failureRevision;
+  bool desktopDraftSaveFailed(String? owner) => _desktopDrafts.failedFor(owner);
+  Future<void> retryDesktopDraftSave(int generation, String? owner) async {
+    if (!ownsDesktopDraft(generation, owner) || userDrafts?.pubkey != owner) {
+      throw StateError('Draft account is unavailable');
+    }
+    await _desktopDrafts.retry(userDrafts!);
+  }
 
   // Wallet and pricing configuration
   String yakihonneWallet = 'yakihonne_funds@getalby.com';
@@ -98,7 +126,23 @@ class NostrDataRepository {
   // CURRENT SIGNER AND METADATA
   // =============================================================================
 
+  EventSigner? _announcedSigner;
+  int _signerRevision = 0;
+  int get signerRevision => _signerRevision;
+  bool ownsRemoteSignerCallback(RemoteEventSigner signer) =>
+      !isDesktopPlatform || identical(currentSigner, signer);
+
   void setCurrentSignerState(EventSigner? signer) {
+    final previous = _announcedSigner;
+    if (!identical(previous, signer)) {
+      _signerRevision++;
+      _announcedSigner = signer;
+      if (isDesktopPlatform && previous is RemoteEventSigner) {
+        // close() releases the signer subscription; outstanding requests in
+        // the dependency time out independently and must be fenced by callers.
+        unawaited(previous.close().catchError((Object _) {}));
+      }
+    }
     currentSignerController.add(signer);
   }
 
@@ -136,7 +180,7 @@ class NostrDataRepository {
       }
     }
 
-    currentSignerController.add(currentSigner);
+    setCurrentSignerState(currentSigner);
   }
 
   Future<void> loadRemoteSigners() async {
@@ -144,34 +188,48 @@ class NostrDataRepository {
     if (signers != null) {
       final decoded = List<String>.from(jsonDecode(signers));
 
-      final signersObjects = decoded
-          .map(
-            (e) => RemoteEventSigner.fromJson(
-              jsonString: e,
-              nc: nc,
-              onAuth: (url, isAuthOpen) {
-                launchRemoteSignerAuth(
-                  url: url,
-                  onDismissed: () {
-                    isAuthOpen = false;
-                  },
-                );
+      final signersObjects = decoded.map((e) {
+        late final RemoteEventSigner signer;
+        signer = RemoteEventSigner.fromJson(
+          jsonString: e,
+          nc: nc,
+          onAuth: (url, isAuthOpen) {
+            if (!ownsRemoteSignerCallback(signer)) {
+              return;
+            }
+            launchRemoteSignerAuth(
+              url: url,
+              onDismissed: () {
+                isAuthOpen = false;
               },
-            ),
-          )
-          .toList();
+            );
+          },
+        );
+        return signer;
+      }).toList();
 
       remoteSigners = {for (final s in signersObjects) s.publicKey: s};
     }
   }
 
-  Future<void> addRemoteSigner(RemoteEventSigner signer) async {
-    remoteSigners[signer.publicKey] = signer;
-    final signers = remoteSigners.values.toList();
-
-    localDatabaseRepository.setRemoteSigners(
-      jsonEncode(signers.map((e) => e.toJson()).toList()),
+  Future<void> addRemoteSigner(RemoteEventSigner signer) {
+    if (!isDesktopPlatform) return _persistRemoteSigner(signer);
+    final mutation = _remoteSignerMutationTail.then((_) async {
+      await _persistRemoteSigner(signer);
+    });
+    _remoteSignerMutationTail = mutation.then<void>(
+      (_) {},
+      onError: (Object error, StackTrace stackTrace) {},
     );
+    return mutation;
+  }
+
+  Future<void> _persistRemoteSigner(RemoteEventSigner signer) async {
+    final updatedSigners = {...remoteSigners, signer.publicKey: signer};
+    await localDatabaseRepository.setRemoteSigners(
+      jsonEncode(updatedSigners.values.map((e) => e.toJson()).toList()),
+    );
+    remoteSigners = updatedSigners;
   }
 
   CommonFeedTypes getCommonFeedType(String type) {
@@ -226,6 +284,18 @@ class NostrDataRepository {
   // =============================================================================
 
   Future<void> setCurrentUserDraft() async {
+    if (isDesktopPlatform) {
+      final pubkey = canSign() ? currentSigner!.getPublicKey() : null;
+      if (pubkey == _desktopDrafts.account && pubkey != null) return;
+      userDrafts = null;
+      final result = await _desktopDrafts.select(pubkey);
+      if (result != null &&
+          _desktopDrafts.account == pubkey &&
+          currentSigner?.getPublicKey() == pubkey) {
+        userDrafts = result;
+      }
+      return;
+    }
     if (canSign()) {
       final pubkey = currentSigner!.getPublicKey();
       final ud = await nc.db.loadUserDrafts(pubkey);
@@ -249,6 +319,14 @@ class NostrDataRepository {
   }
 
   void saveUserDraft() {
+    if (isDesktopPlatform) {
+      final draft = userDrafts;
+      if (draft == null || currentSigner?.getPublicKey() != draft.pubkey) {
+        throw StateError('Draft account is unavailable');
+      }
+      _desktopDrafts.schedule(draft);
+      return;
+    }
     if (draftTimer != null) {
       draftTimer!.cancel();
     }

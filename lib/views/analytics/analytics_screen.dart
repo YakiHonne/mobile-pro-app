@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../logic/analytics_cubit/analytics_cubit.dart';
 import '../../logic/yakipro_auth_cubit/yakipro_auth_cubit.dart';
 import '../../models/analytics_model.dart';
+import '../../utils/desktop_platform.dart';
 import '../../utils/utils.dart';
 import '../main/home_screen.dart';
 import '../main/widgets/trial_banner.dart';
@@ -41,6 +42,7 @@ class AnalyticsScreen extends StatelessWidget {
             // single-column on phones, 2x2 on tablets.
             final charts = <AnalyticsChartBody>[
               AnalyticsChartBody(
+                key: const PageStorageKey('analytics-sats'),
                 title: context.t.analytics_chart_sats,
                 seriesBuilder: (days, s) =>
                     filterAndAggregate(s?.dailyZapsSats ?? [], days),
@@ -67,6 +69,7 @@ class AnalyticsScreen extends StatelessWidget {
                         .toList(),
               ),
               AnalyticsChartBody(
+                key: const PageStorageKey('analytics-engagement'),
                 title: context.t.analytics_chart_engagement,
                 seriesBuilder: (days, s) =>
                     filterAndAggregate(s?.dailyReactions ?? [], days),
@@ -92,6 +95,7 @@ class AnalyticsScreen extends StatelessWidget {
                         .toList(),
               ),
               AnalyticsChartBody(
+                key: const PageStorageKey('analytics-followers'),
                 title: context.t.analytics_chart_followers,
                 seriesBuilder: (days, s) =>
                     filterAndAggregate(s?.dailyFollowers ?? [], days),
@@ -103,6 +107,7 @@ class AnalyticsScreen extends StatelessWidget {
                 followerRecords: state.stats?.followerRecords ?? const [],
               ),
               AnalyticsChartBody(
+                key: const PageStorageKey('analytics-publishing'),
                 title: context.t.analytics_chart_publishing,
                 seriesBuilder: (days, s) =>
                     filterAndAggregate(s?.dailyNotes ?? [], days),
@@ -152,7 +157,25 @@ class AnalyticsScreen extends StatelessWidget {
                   ),
                   if (state.isSyncing)
                     AnalyticsSyncBanner(state: state)
-                  else if (state.hasData)
+                  else if (state.phase == SyncPhase.error)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.all(kDefaultPadding),
+                        child: Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: kDefaultPadding,
+                          children: [
+                            Text(context.t.errorUpdatingData),
+                            TextButton(
+                              onPressed: () =>
+                                  context.read<AnalyticsCubit>().initialize(),
+                              child: Text(context.t.sub_retry),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else if (state.hasData || state.phase == SyncPhase.live)
                     AnalyticsRefreshRow(state: state),
                   const SliverToBoxAdapter(
                     child: SizedBox(height: kDefaultPadding),
@@ -161,7 +184,7 @@ class AnalyticsScreen extends StatelessWidget {
                   const SliverToBoxAdapter(
                     child: SizedBox(height: kDefaultPadding),
                   ),
-                  if (context.isTablet)
+                  if (!isDesktopPlatform && context.isTablet)
                     SliverPadding(
                       padding: const EdgeInsetsGeometry.symmetric(
                         horizontal: kDefaultPadding / 2,
@@ -188,6 +211,17 @@ class AnalyticsScreen extends StatelessWidget {
                         ),
                       ),
                     )
+                  else if (isDesktopPlatform)
+                    SliverToBoxAdapter(
+                      child: Column(
+                        children: [
+                          for (final chart in charts) ...[
+                            chart,
+                            const SizedBox(height: kDefaultPadding),
+                          ],
+                        ],
+                      ),
+                    )
                   else ...[
                     for (final chart in charts) ...[
                       SliverToBoxAdapter(child: chart),
@@ -201,7 +235,10 @@ class AnalyticsScreen extends StatelessWidget {
                       const SliverToBoxAdapter(
                         child: SizedBox(height: kDefaultPadding),
                       ),
-                    AnalyticsTopContent(items: state.topContent),
+                    AnalyticsTopContent(
+                      key: const PageStorageKey('analytics-top-content'),
+                      items: state.topContent,
+                    ),
                   ],
                   SliverToBoxAdapter(
                     child: SizedBox(height: insets?.bottomInset ?? 100),

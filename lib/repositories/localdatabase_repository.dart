@@ -10,19 +10,128 @@ import '../logic/theme_cubit/theme_cubit.dart';
 import '../models/media_manager_data.dart';
 import '../models/wallet_model.dart';
 import '../utils/utils.dart';
+import '../utils/desktop_platform.dart';
+import '../desktop/identity_snapshot_store.dart';
 
 late SharedPreferences prefs;
+
+class IdentityTransitionIncomplete implements Exception {
+  const IdentityTransitionIncomplete();
+}
 
 // ==================================================
 // LOCAL DATABASE REPOSITORY
 // ==================================================
 
 class LocalDatabaseRepository {
-  LocalDatabaseRepository() {
-    _initializeSecureStorage();
+  LocalDatabaseRepository({FlutterSecureStorage? storage}) {
+    if (storage == null) {
+      _initializeSecureStorage();
+    } else {
+      secureStorage = storage;
+    }
   }
 
   late FlutterSecureStorage secureStorage;
+  bool _secureStorageUncertain = false;
+  Future<void> _secureMutationTail = Future.value();
+  Map<String, String?>? _identityBaseline;
+  String? _identityMarkerBaseline;
+  IdentitySnapshotStore? _desktopSnapshotStore;
+  IdentitySnapshot? _desktopSnapshot;
+  bool get usesDesktopSnapshot => _desktopSnapshotStore != null;
+
+  /// Enables snapshot storage only for a genuinely empty current-format store
+  /// or an existing snapshot. Existing identities are never migrated here.
+  Future<void> prepareDesktopSnapshot({
+    void Function(IdentitySnapshot)? validate,
+  }) async {
+    final oldValues = await _readIdentityValues();
+    final marker = await _getSecureData<String>(_identityTransition);
+    final snapshotBytes = await _getSecureData<String>(
+      IdentitySnapshotStore.primaryKey,
+    );
+    final previousBytes = await _getSecureData<String>(
+      IdentitySnapshotStore.previousKey,
+    );
+    final transactionBytes = await _getSecureData<String>(
+      IdentitySnapshotStore.transactionKey,
+    );
+    final hasOldState =
+        marker != null || oldValues.values.any((v) => v != null);
+    if (hasOldState) {
+      if (snapshotBytes != null ||
+          previousBytes != null ||
+          transactionBytes != null) {
+        throw const IdentityTransitionIncomplete();
+      }
+      return;
+    }
+    await _verifyNoOldIdentityState();
+    final store = IdentitySnapshotStore(
+      read: (key) => _getSecureData<String>(key),
+      write: (key, value) => secureStorage.write(key: key, value: value),
+      validate: validate,
+    );
+    _desktopSnapshotStore = store;
+    if (snapshotBytes == null && previousBytes != null) {
+      throw const IdentityTransitionIncomplete();
+    }
+    _desktopSnapshot = await store.load();
+  }
+
+  Future<IdentitySnapshotRecovery?> inspectSnapshotRecovery() async {
+    final store = _desktopSnapshotStore;
+    if (store == null) return null;
+    await _verifyNoOldIdentityState();
+    return store.inspectPrevious();
+  }
+
+  Future<void> restoreSnapshotPrevious(IdentitySnapshotRecovery recovery) =>
+      _queueSecureMutation(() async {
+        final store = _desktopSnapshotStore;
+        if (store == null) throw StateError('Identity recovery unavailable');
+        await _verifyNoOldIdentityState();
+        await store.restorePrevious(recovery);
+      });
+
+  Future<void> _verifyNoOldIdentityState() async {
+    final oldValues = await _readIdentityValues();
+    if (oldValues.values.any((value) => value != null) ||
+        await _getSecureData<String>(_identityTransition) != null) {
+      throw const IdentityTransitionIncomplete();
+    }
+    for (final key in [
+      _keysMap,
+      _isPrivateMap,
+      _isExternalSignerMap,
+      _externalKeysType,
+    ]) {
+      final value = await _getSecureData<String>(key);
+      if (value != null) {
+        final decoded = jsonDecode(value);
+        if (decoded is! Map || decoded.isNotEmpty) {
+          throw const IdentityTransitionIncomplete();
+        }
+      }
+    }
+  }
+
+  Future<void> verifyPersistedIdentity() => _queueSecureMutation(() async {
+    final store = _desktopSnapshotStore;
+    if (store != null) {
+      await _verifyNoOldIdentityState();
+      await store.verifyCurrent();
+    } else {
+      final baseline = _identityBaseline;
+      if (baseline == null ||
+          await _getSecureData<String>(_identityTransition) !=
+              _identityMarkerBaseline ||
+          !_sameIdentityValues(await _readIdentityValues(), baseline)) {
+        throw const IdentityTransitionIncomplete();
+      }
+    }
+  });
 
   // ==================================================
   // STORAGE KEYS - Organized by Category
@@ -37,6 +146,7 @@ class LocalDatabaseRepository {
   static const String _isExternal = 'nostr_key_is_external';
   static const String _externalType = 'nostr_key_external_type';
   static const String _pomegranateSetup = 'pomegranate_setup';
+  static const String _identityTransition = 'identity_transition_v1';
   static const String _remoteSigners = 'remote_signers_map';
   static const String _appWallets = 'global_app_wallets';
   static const String _yakiWalletNwc = 'yaki_wallet_nwc';
@@ -121,18 +231,241 @@ class LocalDatabaseRepository {
   Future<T?> _getSecureData<T>(String key) async {
     try {
       return await secureStorage.read(key: key) as T?;
-    } catch (e) {
-      lg.i('Error reading secure data for key $key: $e');
-      return null;
+    } catch (_) {
+      _secureStorageUncertain = true;
+      rethrow;
     }
   }
 
   Future<void> _setSecureData(String key, String value) async {
-    try {
+    await _mutateSecureData(key, value);
+  }
+
+  Future<void> _mutateSecureData(String key, String? value) {
+    return _queueSecureMutation(() async {
+      await _writeAndVerify(key, value);
+    });
+  }
+
+  Future<void> _writeAndVerify(String key, String? value) async {
+    if (value == null) {
+      await secureStorage.delete(key: key);
+    } else {
       await secureStorage.write(key: key, value: value);
-    } catch (e) {
-      lg.i('Error writing secure data for key $key: $e');
     }
+    if (await secureStorage.read(key: key) != value) {
+      throw StateError('Secure storage verification failed');
+    }
+  }
+
+  Future<void> persistIdentity({
+    required String? key,
+    required bool isExternal,
+    required String? externalType,
+    required String? pomegranateSetup,
+    String? remoteSignerData,
+  }) {
+    final snapshotStore = _desktopSnapshotStore;
+    if (snapshotStore != null) {
+      return _queueSecureMutation(() async {
+        await _verifyNoOldIdentityState();
+        final candidate = IdentitySnapshot(
+          key: key,
+          isExternal: isExternal,
+          externalType: externalType,
+          pomegranateSetup: pomegranateSetup,
+          remoteSigners: remoteSignerData ?? _desktopSnapshot?.remoteSigners,
+        );
+        await snapshotStore.save(candidate);
+        _desktopSnapshot = candidate;
+      });
+    }
+    final values = <String, String?>{
+      _nostrKey: key,
+      _isExternal: isExternal.toString(),
+      _externalType: externalType,
+      _pomegranateSetup: pomegranateSetup,
+    };
+    return _queueSecureMutation(() async {
+      if (_identityBaseline == null) {
+        await verifyIdentityTransition();
+      } else {
+        final marker = await _getSecureData<String>(_identityTransition);
+        final current = await _readIdentityValues();
+        if (marker != _identityMarkerBaseline ||
+            !_sameIdentityValues(current, _identityBaseline!)) {
+          throw const IdentityTransitionIncomplete();
+        }
+      }
+      final previous = Map<String, String?>.of(_identityBaseline!);
+      values[_remoteSigners] = remoteSignerData ?? previous[_remoteSigners];
+      await _writeAndVerify(
+        _identityTransition,
+        jsonEncode({
+          'version': 2,
+          'state': 'pending',
+          'values': values,
+          'previous': previous,
+        }),
+      );
+      for (final entry in values.entries) {
+        await _writeAndVerify(entry.key, entry.value);
+      }
+      for (final entry in values.entries) {
+        if (await secureStorage.read(key: entry.key) != entry.value) {
+          throw StateError('Secure storage verification failed');
+        }
+      }
+      final committed = jsonEncode({
+        'version': 2,
+        'state': 'committed',
+        'values': values,
+      });
+      await _writeAndVerify(_identityTransition, committed);
+      if (!_sameIdentityValues(await _readIdentityValues(), values) ||
+          await _getSecureData<String>(_identityTransition) != committed) {
+        throw const IdentityTransitionIncomplete();
+      }
+      _identityMarkerBaseline = committed;
+      _identityBaseline = Map.of(values);
+    });
+  }
+
+  Future<Map<String, String?>> _readIdentityValues() async {
+    final values = <String, String?>{};
+    for (final key in [
+      _nostrKey,
+      _isExternal,
+      _externalType,
+      _pomegranateSetup,
+      _remoteSigners,
+    ]) {
+      values[key] = await _getSecureData<String>(key);
+    }
+    return values;
+  }
+
+  bool _sameIdentityValues(Map<String, String?> a, Map<String, String?> b) =>
+      a.length == b.length &&
+      a.entries.every((entry) => b[entry.key] == entry.value);
+
+  Map<String, String?> _decodeIdentityValues(dynamic value) {
+    if (value is! Map) throw const IdentityTransitionIncomplete();
+    final result = <String, String?>{};
+    for (final key in [
+      _nostrKey,
+      _isExternal,
+      _externalType,
+      _pomegranateSetup,
+      _remoteSigners,
+    ]) {
+      if (!value.containsKey(key) ||
+          (value[key] != null && value[key] is! String)) {
+        throw const IdentityTransitionIncomplete();
+      }
+      result[key] = value[key] as String?;
+    }
+    return result;
+  }
+
+  Future<void> recoverPendingIdentityTransition() =>
+      _queueSecureMutation(() async {
+        final encoded = await _getSecureData<String>(_identityTransition);
+        if (encoded == null) return;
+        final dynamic marker;
+        try {
+          marker = jsonDecode(encoded);
+        } catch (_) {
+          throw const IdentityTransitionIncomplete();
+        }
+        if (marker is! Map || marker['version'] != 2) {
+          throw const IdentityTransitionIncomplete();
+        }
+        if (marker['state'] == 'committed') return;
+        if (marker['state'] != 'pending') {
+          throw const IdentityTransitionIncomplete();
+        }
+        final previous = _decodeIdentityValues(marker['previous']);
+        final candidate = _decodeIdentityValues(marker['values']);
+        final actual = await _readIdentityValues();
+        if (!_sameIdentityValues(actual, previous) &&
+            !_sameIdentityValues(actual, candidate)) {
+          throw const IdentityTransitionIncomplete();
+        }
+        if (await _getSecureData<String>(_identityTransition) != encoded ||
+            !_sameIdentityValues(await _readIdentityValues(), actual)) {
+          throw const IdentityTransitionIncomplete();
+        }
+        final committed = jsonEncode({
+          'version': 2,
+          'state': 'committed',
+          'values': actual,
+        });
+        await _writeAndVerify(_identityTransition, committed);
+        _identityMarkerBaseline = committed;
+        _identityBaseline = actual;
+      });
+
+  Future<void> verifyIdentityTransition() async {
+    final encoded = await _getSecureData<String>(_identityTransition);
+    final actual = await _readIdentityValues();
+    if (encoded == null) {
+      _identityMarkerBaseline = null;
+      _identityBaseline = actual;
+      return;
+    }
+    final dynamic decoded;
+    try {
+      decoded = jsonDecode(encoded);
+    } catch (_) {
+      throw const IdentityTransitionIncomplete();
+    }
+    if (decoded is! Map ||
+        decoded['version'] != 2 ||
+        decoded['state'] != 'committed' ||
+        decoded['values'] is! Map) {
+      throw const IdentityTransitionIncomplete();
+    }
+    final values = decoded['values'] as Map;
+    for (final key in [
+      _nostrKey,
+      _isExternal,
+      _externalType,
+      _pomegranateSetup,
+      _remoteSigners,
+    ]) {
+      if (!values.containsKey(key) ||
+          (values[key] != null && values[key] is! String) ||
+          actual[key] != values[key]) {
+        throw const IdentityTransitionIncomplete();
+      }
+    }
+    _identityMarkerBaseline = encoded;
+    _identityBaseline = actual;
+  }
+
+  Future<void> _queueSecureMutation(Future<void> Function() operation) {
+    final mutation = _secureMutationTail.then((_) async {
+      if (_secureStorageUncertain) {
+        throw StateError('Secure storage requires recovery before changes');
+      }
+      try {
+        await operation();
+        if (isDesktopPlatform && _secureStorageUncertain) {
+          throw StateError('Secure storage requires recovery before changes');
+        }
+      } catch (_) {
+        // A backend may have applied a mutation before reporting failure.
+        _secureStorageUncertain = true;
+        rethrow;
+      }
+    });
+    // Keep the queue usable so later callers receive the explicit latch error.
+    _secureMutationTail = mutation.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace stackTrace) {},
+    );
+    return mutation;
   }
 
   T? _getPrefsData<T>(String key, {T? defaultValue}) {
@@ -218,54 +551,86 @@ class LocalDatabaseRepository {
   }
 
   Future<String?> getNostrKey() async {
+    if (_desktopSnapshotStore != null) return _desktopSnapshot?.key;
     return _getSecureData<String>(_nostrKey);
   }
 
   Future<void> setNostrKey(String key) async {
+    if (usesDesktopSnapshot) throw StateError('Use identity transition');
     await _setSecureData(_nostrKey, key);
   }
 
   Future<void> deleteNostrKey() async {
-    await secureStorage.delete(key: _nostrKey);
+    if (usesDesktopSnapshot) throw StateError('Use identity transition');
+    await _mutateSecureData(_nostrKey, null);
   }
 
   Future<String?> getNostrKeyIsExternal() async {
+    if (_desktopSnapshotStore != null) {
+      return _desktopSnapshot?.isExternal.toString();
+    }
     return _getSecureData<String>(_isExternal);
   }
 
   Future<void> setNostrKeyIsExternal(bool isExternal) async {
+    if (usesDesktopSnapshot) throw StateError('Use identity transition');
     await _setSecureData(_isExternal, isExternal.toString());
   }
 
   Future<String?> getNostrKeyExternalType() async {
+    if (_desktopSnapshotStore != null) return _desktopSnapshot?.externalType;
     return _getSecureData<String>(_externalType);
   }
 
   Future<void> setNostrKeyExternalType(String type) async {
+    if (usesDesktopSnapshot) throw StateError('Use identity transition');
     await _setSecureData(_externalType, type);
   }
 
   Future<void> deleteNostrKeyExternalType() async {
-    await secureStorage.delete(key: _externalType);
+    if (usesDesktopSnapshot) throw StateError('Use identity transition');
+    await _mutateSecureData(_externalType, null);
   }
 
   Future<String?> getPomegranateSetup() async {
+    if (_desktopSnapshotStore != null) {
+      return _desktopSnapshot?.pomegranateSetup;
+    }
     return _getSecureData<String>(_pomegranateSetup);
   }
 
   Future<void> setPomegranateSetup(String setup) async {
+    if (usesDesktopSnapshot) throw StateError('Use identity transition');
     await _setSecureData(_pomegranateSetup, setup);
   }
 
   Future<void> deletePomegranateSetup() async {
-    await secureStorage.delete(key: _pomegranateSetup);
+    if (usesDesktopSnapshot) throw StateError('Use identity transition');
+    await _mutateSecureData(_pomegranateSetup, null);
   }
 
   Future<String?> getRemoteSigners() async {
+    if (_desktopSnapshotStore != null) return _desktopSnapshot?.remoteSigners;
     return _getSecureData<String>(_remoteSigners);
   }
 
   Future<void> setRemoteSigners(String keysExternalMap) async {
+    if (usesDesktopSnapshot) {
+      await _queueSecureMutation(() async {
+        await _verifyNoOldIdentityState();
+        final current = _desktopSnapshot;
+        final candidate = IdentitySnapshot(
+          key: current?.key,
+          isExternal: current?.isExternal ?? false,
+          externalType: current?.externalType,
+          pomegranateSetup: current?.pomegranateSetup,
+          remoteSigners: keysExternalMap,
+        );
+        await _desktopSnapshotStore!.save(candidate);
+        _desktopSnapshot = candidate;
+      });
+      return;
+    }
     await _setSecureData(_remoteSigners, keysExternalMap);
   }
 
@@ -331,7 +696,7 @@ class LocalDatabaseRepository {
     );
 
     if (await getYakiWalletNwc() == wallet.connectionString) {
-      await secureStorage.delete(key: _yakiWalletNwc);
+      await _mutateSecureData(_yakiWalletNwc, null);
     }
   }
 
@@ -936,11 +1301,23 @@ class LocalDatabaseRepository {
 
   /// Clear all data (for testing or reset purposes)
   Future<void> clearAllData() async {
-    try {
-      await prefs.clear();
+    if (!isDesktopPlatform) {
+      try {
+        await prefs.clear();
+        await secureStorage.deleteAll();
+      } catch (e) {
+        lg.i('Error clearing all data: $e');
+      }
+      return;
+    }
+    await _queueSecureMutation(() async {
       await secureStorage.deleteAll();
-    } catch (e) {
-      lg.i('Error clearing all data: $e');
+      if ((await secureStorage.readAll()).isNotEmpty) {
+        throw StateError('Secure storage verification failed');
+      }
+    });
+    if (!await prefs.clear()) {
+      throw StateError('Preferences could not be cleared');
     }
   }
 

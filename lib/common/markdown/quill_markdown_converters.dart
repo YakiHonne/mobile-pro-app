@@ -7,6 +7,7 @@ import 'package:markdown_quill/markdown_quill.dart';
 import 'package:nostr_core_enhanced/nostr/nips/nip_019.dart';
 
 import '../../utils/utils.dart';
+import '../../utils/desktop_platform.dart';
 import '../../views/widgets/common_thumbnail.dart';
 import '../../views/widgets/content_renderer/content_renderer.dart';
 import '../../views/widgets/data_providers.dart';
@@ -405,16 +406,27 @@ class QuillImageEmbedBuilder extends EmbedBuilder {
   Widget build(BuildContext context, EmbedContext embedContext) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: kDefaultPadding / 2),
-      child: CommonThumbnail(
-        image: embedContext.node.value.data.toString(),
-        width: double.infinity,
-        height: 25.h,
-        fit: BoxFit.cover,
-        isRound: true,
-        radius: kDefaultPadding / 2,
-      ),
+      child: isDesktopPlatform
+          ? LayoutBuilder(
+              builder: (context, constraints) => _thumbnail(
+                embedContext,
+                constraints.hasBoundedWidth
+                    ? (constraints.maxWidth * 9 / 16).clamp(1.0, 240.0)
+                    : 240,
+              ),
+            )
+          : _thumbnail(embedContext, 25.h),
     );
   }
+
+  Widget _thumbnail(EmbedContext context, double height) => CommonThumbnail(
+    image: context.node.value.data.toString(),
+    width: double.infinity,
+    height: height,
+    fit: BoxFit.cover,
+    isRound: true,
+    radius: kDefaultPadding / 2,
+  );
 }
 
 /// Renders a markdown table inside the editor.
@@ -483,7 +495,9 @@ class QuillTableEmbedBuilder extends EmbedBuilder {
                       ),
                       child: Text(
                         cell,
-                        style: r == 0 ? headerStyle : theme.textTheme.bodyMedium,
+                        style: r == 0
+                            ? headerStyle
+                            : theme.textTheme.bodyMedium,
                       ),
                     ),
                 ],
@@ -558,13 +572,7 @@ String buildTableMarkdown(List<List<String>> rows) {
   final columnCount = rows.first.length;
 
   String line(List<String> cells) =>
-      '| ${[
-        for (var c = 0; c < columnCount; c++)
-          (c < cells.length ? cells[c] : '')
-              .replaceAll('|', r'\|')
-              .replaceAll(RegExp(r'\s*\n\s*'), ' ')
-              .trim(),
-      ].join(' | ')} |';
+      '| ${[for (var c = 0; c < columnCount; c++) (c < cells.length ? cells[c] : '').replaceAll('|', r'\|').replaceAll(RegExp(r'\s*\n\s*'), ' ').trim()].join(' | ')} |';
 
   return [
     line(rows.first),

@@ -11,6 +11,7 @@ import 'package:nostr_core_enhanced/models/models.dart';
 import 'package:nostr_core_enhanced/nostr/nostr.dart';
 import 'package:nostr_core_enhanced/nostr_core.dart';
 import 'package:nostr_core_enhanced/utils/utils.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yaki_pro/logic/contact_list_cubit/contact_list_cubit.dart';
@@ -19,6 +20,7 @@ import 'package:yaki_pro/logic/video_controller_manager_cubit/video_controller_m
 
 import 'common/notifications/local_notification_manager.dart';
 import 'common/tracker/umami_tracker.dart';
+import 'desktop/desktop_profile_lease.dart';
 import 'logic/analytics_cubit/analytics_cubit.dart';
 import 'logic/bot_utils_loading_progress_cubit/bot_utils_loading_progress_cubit.dart';
 import 'logic/media_servers_cubit/media_servers_cubit.dart';
@@ -27,6 +29,8 @@ import 'logic/relay_info_cubit/relay_info_cubit.dart';
 import 'logic/relays_progress_cubit/relays_progress_cubit.dart';
 import 'logic/routing_cubit/routing_cubit.dart';
 import 'logic/settings_cubit/settings_cubit.dart';
+import 'logic/settings_cubit/external_signer_selection.dart';
+import 'logic/settings_cubit/identity_storage_failure.dart';
 import 'logic/single_event_cubit/single_event_cubit.dart';
 import 'logic/theme_cubit/theme_cubit.dart';
 import 'logic/subscription_cubit/subscription_cubit.dart';
@@ -35,15 +39,31 @@ import 'repositories/connectivity_repository.dart';
 import 'repositories/localdatabase_repository.dart';
 import 'repositories/nostr_data_repository.dart';
 import 'utils/utils.dart';
+import 'utils/desktop_platform.dart';
 
 class AppInitializer {
   AppInitializer._();
+
+  static DesktopProfileLease? _profileLease;
 
   static Future<void> initApp() async {
     SentryWidgetsFlutterBinding.ensureInitialized();
 
     // Initialize core dependencies
     await _initializeCoreDependencies();
+
+    if (isDesktopPlatform) {
+      try {
+        if (_profileLease != null) throw StateError('Profile already open');
+        final directory = await getApplicationSupportDirectory();
+        await directory.create(recursive: true);
+        _profileLease = await DesktopProfileLease.acquire(directory);
+      } catch (_) {
+        throw const IdentityStorageFailure(
+          IdentityStorageFailureReason.profileInUse,
+        );
+      }
+    }
 
     // Initialize Firebase and database
     _initializeLocalDatabase();
@@ -156,7 +176,19 @@ class AppInitializer {
   /// Initialize settings cubit first (other cubits depend on it)
   static Future<void> _initializeSettings() async {
     settingsCubit = SettingsCubit();
-    await settingsCubit.init();
+    if (!isDesktopPlatform) {
+      await settingsCubit.init();
+      return;
+    }
+    try {
+      await settingsCubit.init();
+    } on IdentityStorageFailure {
+      rethrow;
+    } catch (_) {
+      throw const IdentityStorageFailure(
+        IdentityStorageFailureReason.unavailable,
+      );
+    }
   }
 
   /// Initialize repositories
@@ -166,7 +198,17 @@ class AppInitializer {
 
     nostrRepository = NostrDataRepository();
 
-    await nostrRepository.loadRemoteSigners();
+    if (!isDesktopPlatform) {
+      await nostrRepository.loadRemoteSigners();
+      return;
+    }
+    try {
+      await nostrRepository.loadRemoteSigners();
+    } catch (_) {
+      throw const IdentityStorageFailure(
+        IdentityStorageFailureReason.unavailable,
+      );
+    }
   }
 
   /// Initialize all cubits
@@ -210,20 +252,49 @@ class AppInitializer {
         final isExternal = settingsCubit.isExternalSignerKey;
         final publicKey = !isExternal ? Keychain.getPublicKey(key!) : key!;
 
-        if (isExternal && isExternalSignerInstalled) {
+        if (isExternal && isDesktopPlatform) {
+          final selection = selectExternalSigner(
+            isAmber: settingsCubit.isExternalSignerAmber,
+            amberAvailable: isExternalSignerInstalled,
+            remoteAvailable: nostrRepository.remoteSigners[publicKey] != null,
+          );
+          currentSigner = switch (selection) {
+            ExternalSignerSelection.amber => AmberEventSigner(publicKey),
+            ExternalSignerSelection.remote =>
+              nostrRepository.remoteSigners[publicKey],
+            ExternalSignerSelection.unavailable => null,
+          };
+        } else if (isExternal && isExternalSignerInstalled) {
           currentSigner = AmberEventSigner(publicKey);
         } else if (isExternal &&
             nostrRepository.remoteSigners[publicKey] != null) {
           currentSigner = nostrRepository.remoteSigners[publicKey];
-        } else if (!settingsCubit.isExternalSignerKey) {
+        } else if (!isExternal) {
           currentSigner = Bip340EventSigner(
             !isExternal ? key : null,
             publicKey,
           );
         }
 
+        if (isDesktopPlatform && currentSigner == null) {
+          throw const IdentityStorageFailure(
+            IdentityStorageFailureReason.signerUnavailable,
+          );
+        }
+        if (isDesktopPlatform) {
+          await localDatabaseRepository.verifyPersistedIdentity();
+        }
         nc.setSigner(currentSigner);
+      } on IdentityStorageFailure {
+        rethrow;
       } catch (e) {
+        if (isDesktopPlatform) {
+          currentSigner = null;
+          nc.setSigner(null);
+          throw const IdentityStorageFailure(
+            IdentityStorageFailureReason.signerUnavailable,
+          );
+        }
         if (kDebugMode) {
           print('Signer setup failed: $e');
         }
@@ -253,7 +324,11 @@ class AppInitializer {
           refreshedTimestamp: Helpers.now,
         );
 
-    nostrRepository.setCurrentUserDraft();
+    if (isDesktopPlatform) {
+      await nostrRepository.setCurrentUserDraft();
+    } else {
+      nostrRepository.setCurrentUserDraft();
+    }
 
     // Connect to relays
 

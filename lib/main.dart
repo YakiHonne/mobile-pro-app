@@ -18,15 +18,44 @@ import 'globals.dart';
 import 'initializers.dart';
 import 'logic/logify_cubit/logify_cubit.dart';
 import 'logic/settings_cubit/settings_cubit.dart';
+import 'logic/settings_cubit/identity_storage_failure.dart';
 import 'logic/theme_cubit/theme_cubit.dart';
 import 'logic/yakipro_auth_cubit/yakipro_auth_cubit.dart';
 import 'routes/navigator.dart';
 import 'views/login/login_screen.dart';
 import 'views/main/home_screen.dart';
 import 'views/pricing/pricing_screen.dart';
+import 'views/startup/identity_storage_failure_screen.dart';
 
 void main() async {
-  await AppInitializer.initApp();
+  try {
+    await AppInitializer.initApp();
+  } on IdentityStorageFailure catch (failure) {
+    Future<void> Function()? restorePrevious;
+    var resumePending = false;
+    if (failure.reason == IdentityStorageFailureReason.unavailable ||
+        failure.reason == IdentityStorageFailureReason.interruptedUpdate) {
+      try {
+        final recovery = await localDatabaseRepository
+            .inspectSnapshotRecovery();
+        if (recovery != null) {
+          resumePending = recovery.fromPending;
+          restorePrevious = () =>
+              localDatabaseRepository.restoreSnapshotPrevious(recovery);
+        }
+      } catch (_) {
+        // Recovery stays unavailable if inspection cannot be trusted.
+      }
+    }
+    runApp(
+      IdentityStorageFailureApp(
+        reason: failure.reason,
+        restorePrevious: restorePrevious,
+        resumePending: resumePending,
+      ),
+    );
+    return;
+  }
   final savedLanguage = await localDatabaseRepository.getLanguage();
   if (savedLanguage != null) {
     LocaleSettings.setLocaleRaw(savedLanguage);

@@ -24,8 +24,9 @@ class AnalyticsRefreshRow extends StatelessWidget {
         ),
         child: Align(
           alignment: Alignment.centerRight,
-          child: GestureDetector(
+          child: InkWell(
             onTap: () => context.read<AnalyticsCubit>().refresh(),
+            borderRadius: BorderRadius.circular(kDefaultPadding),
             child: Container(
               padding: const EdgeInsets.symmetric(
                 horizontal: kDefaultPadding / 2,

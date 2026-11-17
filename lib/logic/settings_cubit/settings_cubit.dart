@@ -14,9 +14,12 @@ import 'package:yaki_pro/models/settings_data.dart';
 import '../../initializers.dart';
 import '../../models/app_client_model.dart';
 import '../../repositories/http_functions_repository.dart';
+import '../../repositories/localdatabase_repository.dart';
 import '../../repositories/nostr_functions_repository.dart';
 import '../../utils/bot_toast_util.dart';
+import '../../utils/desktop_platform.dart';
 import '../../utils/utils.dart';
+import 'identity_storage_failure.dart';
 
 part 'settings_state.dart';
 
@@ -26,8 +29,9 @@ class SettingsCubit extends Cubit<SettingsState> {
     if (!isClosed) super.emit(state);
   }
 
-  SettingsCubit()
-    : super(
+  SettingsCubit({bool? blockLegacyMigration})
+    : _blockLegacyMigration = blockLegacyMigration ?? isDesktopPlatform,
+      super(
         const SettingsState(
           key: null,
           isExternalKey: false,
@@ -36,6 +40,26 @@ class SettingsCubit extends Cubit<SettingsState> {
           appClients: {},
         ),
       );
+
+  final bool _blockLegacyMigration;
+  bool _identityRestartRequired = false;
+  Future<void> _identityTransitionTail = Future.value();
+
+  Future<void> _queueIdentityTransition(Future<void> Function() action) {
+    final transition = _identityTransitionTail.then((_) {
+      if (_identityRestartRequired) {
+        throw const IdentityStorageFailure(
+          IdentityStorageFailureReason.interruptedUpdate,
+        );
+      }
+      return action();
+    });
+    _identityTransitionTail = transition.then<void>(
+      (_) {},
+      onError: (Object error, StackTrace stackTrace) {},
+    );
+    return transition;
+  }
 
   SettingData? _settingData;
 
@@ -101,6 +125,38 @@ class SettingsCubit extends Cubit<SettingsState> {
   }
 
   Future<void> init() async {
+    if (_blockLegacyMigration) {
+      try {
+        await _checkDesktopLegacyRecords();
+        await localDatabaseRepository.prepareDesktopSnapshot(
+          validate: (snapshot) {
+            _validateDesktopIdentity([
+              snapshot.key,
+              snapshot.isExternal.toString(),
+              snapshot.externalType,
+              snapshot.pomegranateSetup,
+            ]);
+            final remote = snapshot.remoteSigners;
+            if (remote != null) {
+              final decoded = jsonDecode(remote);
+              if (decoded is! List || decoded.any((item) => item is! String)) {
+                throw const IdentityStorageFailure(
+                  IdentityStorageFailureReason.unavailable,
+                );
+              }
+            }
+          },
+        );
+        if (!localDatabaseRepository.usesDesktopSnapshot) {
+          await localDatabaseRepository.recoverPendingIdentityTransition();
+          await localDatabaseRepository.verifyIdentityTransition();
+        }
+      } on IdentityTransitionIncomplete {
+        throw const IdentityStorageFailure(
+          IdentityStorageFailureReason.interruptedUpdate,
+        );
+      }
+    }
     final settingStr = localDatabaseRepository.getSettings();
 
     if (StringUtil.isNotBlank(settingStr)) {
@@ -114,6 +170,10 @@ class SettingsCubit extends Cubit<SettingsState> {
           localDatabaseRepository.getNostrKeyExternalType(),
           localDatabaseRepository.getPomegranateSetup(),
         ]);
+
+        if (_blockLegacyMigration) {
+          _validateDesktopIdentity(data);
+        }
 
         _key = data[0];
         _isExternalSigner = data[1] == 'true';
@@ -152,7 +212,101 @@ class SettingsCubit extends Cubit<SettingsState> {
       }
     }
 
+    if (_blockLegacyMigration) {
+      final identityRecords = await Future.wait([
+        localDatabaseRepository.getNostrKey(),
+        localDatabaseRepository.getNostrKeyIsExternal(),
+        localDatabaseRepository.getNostrKeyExternalType(),
+        localDatabaseRepository.getPomegranateSetup(),
+        localDatabaseRepository.getKeysMap(),
+        localDatabaseRepository.getKeysExternalStatus(),
+        localDatabaseRepository.getExternalKeysType(),
+      ]);
+      if (identityRecords.any((record) => record != null)) {
+        throw const IdentityStorageFailure(
+          IdentityStorageFailureReason.unavailable,
+        );
+      }
+    }
     _settingData = SettingData();
+  }
+
+  Future<void> _checkDesktopLegacyRecords() async {
+    final records = await Future.wait([
+      localDatabaseRepository.getKeysMap(),
+      localDatabaseRepository.getKeysExternalStatus(),
+      localDatabaseRepository.getExternalKeysType(),
+    ]);
+    for (final record in records.whereType<String>()) {
+      final decoded = jsonDecode(record);
+      if (decoded is! Map) {
+        throw const IdentityStorageFailure(
+          IdentityStorageFailureReason.unavailable,
+        );
+      }
+      if (decoded.isNotEmpty) {
+        throw const IdentityStorageFailure(
+          IdentityStorageFailureReason.legacyMigrationBlocked,
+        );
+      }
+    }
+  }
+
+  void _validateDesktopIdentity(List<String?> data) {
+    final key = data[0];
+    final external = data[1];
+    final type = data[2];
+    final setup = data[3];
+    if (key == null) {
+      if ((external != null && external != 'false') ||
+          type != null ||
+          setup != null) {
+        throw const IdentityStorageFailure(
+          IdentityStorageFailureReason.unavailable,
+        );
+      }
+      return;
+    }
+    if (!RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(key) ||
+        (external != 'true' && external != 'false')) {
+      throw const IdentityStorageFailure(
+        IdentityStorageFailureReason.unavailable,
+      );
+    }
+    if (external == 'true') {
+      if (!ExternalKeyType.values.any((value) => value.name == type)) {
+        throw const IdentityStorageFailure(
+          IdentityStorageFailureReason.unavailable,
+        );
+      }
+      if (type != ExternalKeyType.Google.name && setup != null) {
+        throw const IdentityStorageFailure(
+          IdentityStorageFailureReason.unavailable,
+        );
+      }
+    } else {
+      if (type != null || setup != null) {
+        throw const IdentityStorageFailure(
+          IdentityStorageFailureReason.unavailable,
+        );
+      }
+      try {
+        getPublicKey(key);
+      } catch (_) {
+        throw const IdentityStorageFailure(
+          IdentityStorageFailureReason.unavailable,
+        );
+      }
+    }
+    if (setup != null) {
+      try {
+        PomSetup.fromJson(jsonDecode(setup) as Map<String, dynamic>);
+      } catch (_) {
+        throw const IdentityStorageFailure(
+          IdentityStorageFailureReason.unavailable,
+        );
+      }
+    }
   }
 
   // Migrate users who had data in the old map-based key storage.
@@ -163,6 +317,12 @@ class SettingsCubit extends Cubit<SettingsState> {
 
       final keyMap = jsonDecode(keyMapJson) as Map<String, dynamic>?;
       if (keyMap == null || keyMap.isEmpty) return;
+
+      if (_blockLegacyMigration) {
+        throw const IdentityStorageFailure(
+          IdentityStorageFailureReason.legacyMigrationBlocked,
+        );
+      }
 
       final isExternalJson = await localDatabaseRepository
           .getKeysExternalStatus();
@@ -193,8 +353,10 @@ class SettingsCubit extends Cubit<SettingsState> {
       await _persistKey();
 
       log('Migrated key from legacy key map storage');
-    } catch (e) {
-      log('Key map migration failed: $e');
+    } catch (_) {
+      // An inaccessible or partially written store is not an empty account.
+      // Abort initialization instead of continuing with uncertain identity.
+      rethrow;
     }
   }
 
@@ -229,6 +391,63 @@ class SettingsCubit extends Cubit<SettingsState> {
   }
 
   Future<void> onLogoutTap({
+    bool routerBack = true,
+    required Function() onPop,
+  }) => _blockLegacyMigration
+      ? _queueIdentityTransition(() async {
+          final c = BotToastUtils.showLoading();
+          currentSigner = null;
+          nc.setSigner(currentSigner);
+          nostrRepository.setCurrentSignerState(null);
+          await nostrRepository.setCurrentUserDraft();
+          try {
+            await localDatabaseRepository.persistIdentity(
+              key: null,
+              isExternal: false,
+              externalType: null,
+              pomegranateSetup: null,
+            );
+          } catch (_) {
+            _identityRestartRequired = true;
+            _key = null;
+            await saveAndUpdate();
+            c.call();
+            BotToastUtils.showError(
+              identityMutationGuidance(
+                LocaleSettings.currentLocale.languageCode,
+              ),
+            );
+            throw const IdentityStorageFailure(
+              IdentityStorageFailureReason.interruptedUpdate,
+            );
+          }
+          _key = null;
+          _isExternalSigner = false;
+          _externalKeyType = null;
+          _pomegranateSetup = null;
+          BotToastUtils.showSuccess(t.loggingOut.capitalizeFirst());
+
+          saveAndUpdate();
+
+          // ponytail: best-effort network cleanup, must not block the logout
+          // itself if a relay/dio call fails or times out
+          try {
+            await nostrRepository.clearData();
+            await HttpFunctionsRepository.yakiProResetDio();
+            await _resetUserData();
+          } catch (e) {
+            lg.i(e);
+          }
+
+          c.call();
+
+          if (routerBack) {
+            onPop.call();
+          }
+        })
+      : _mobileLogoutTap(routerBack: routerBack, onPop: onPop);
+
+  Future<void> _mobileLogoutTap({
     bool routerBack = true,
     required Function() onPop,
   }) async {
@@ -303,7 +522,56 @@ class SettingsCubit extends Cubit<SettingsState> {
     c.call();
   }
 
-  Future<void> onAllLogout() async {
+  Future<void> onAllLogout() => _blockLegacyMigration
+      ? _queueIdentityTransition(() async {
+          BotToastUtils.showWarning(t.disconnecting.capitalizeFirst());
+          final c = BotToastUtils.showLoading();
+
+          currentSigner = null;
+          nc.setSigner(null);
+          nostrRepository.setCurrentSignerState(null);
+          await nostrRepository.setCurrentUserDraft();
+          try {
+            await localDatabaseRepository.persistIdentity(
+              key: null,
+              isExternal: false,
+              externalType: null,
+              pomegranateSetup: null,
+            );
+          } catch (_) {
+            _identityRestartRequired = true;
+            _key = null;
+            await saveAndUpdate();
+            c.call();
+            BotToastUtils.showError(
+              identityMutationGuidance(
+                LocaleSettings.currentLocale.languageCode,
+              ),
+            );
+            throw const IdentityStorageFailure(
+              IdentityStorageFailureReason.interruptedUpdate,
+            );
+          }
+          _key = null;
+          _isExternalSigner = false;
+          _externalKeyType = null;
+          _pomegranateSetup = null;
+
+          await nostrRepository.clearData();
+          await HttpFunctionsRepository.yakiProResetDio();
+          await _resetUserData();
+
+          currentSigner = null;
+          nc.setSigner(currentSigner);
+          nostrRepository.setCurrentSignerState(null);
+          nostrRepository.setCurrentUserDraft();
+
+          c.call();
+          saveAndUpdate();
+        })
+      : _mobileAllLogout();
+
+  Future<void> _mobileAllLogout() async {
     BotToastUtils.showWarning(t.disconnecting.capitalizeFirst());
     final c = BotToastUtils.showLoading();
 
@@ -356,6 +624,116 @@ class SettingsCubit extends Cubit<SettingsState> {
     ExternalKeyType externalKeyType = ExternalKeyType.Bunker,
     RemoteEventSigner? remoteSigner,
     PomSetup? pomegranateSetup,
+    bool Function()? isCurrentAttempt,
+  }) => _blockLegacyMigration
+      ? _queueIdentityTransition(() async {
+          if (isCurrentAttempt?.call() == false) {
+            throw StateError('Signer attempt is no longer current');
+          }
+          final candidateSetup = externalKeyType == ExternalKeyType.Google
+              ? pomegranateSetup
+              : null;
+          final publicKey = isExternalSigner ? key : getPublicKey(key);
+          final candidateSigner = isExternalSigner
+              ? (externalKeyType == ExternalKeyType.Bunker ||
+                        externalKeyType == ExternalKeyType.Google)
+                    ? remoteSigner
+                    : AmberEventSigner(publicKey)
+              : Bip340EventSigner(key, publicKey);
+          if (candidateSigner == null ||
+              candidateSigner.getPublicKey() != publicKey) {
+            throw StateError('Signer identity is unavailable or mismatched');
+          }
+          currentSigner = null;
+          nc.setSigner(null);
+          nostrRepository.setCurrentSignerState(null);
+          await nostrRepository.setCurrentUserDraft();
+          await nostrRepository.clearData();
+          await HttpFunctionsRepository.yakiProResetDio();
+          await _resetUserData();
+          final previousRemoteSigners = nostrRepository.remoteSigners;
+          final candidateRemoteSigners = candidateSigner is RemoteEventSigner
+              ? {...nostrRepository.remoteSigners, publicKey: candidateSigner}
+              : null;
+          try {
+            await localDatabaseRepository.persistIdentity(
+              key: key,
+              isExternal: isExternalSigner,
+              externalType: isExternalSigner ? externalKeyType.name : null,
+              pomegranateSetup: candidateSetup == null
+                  ? null
+                  : jsonEncode(candidateSetup.toJson()),
+              remoteSignerData: candidateRemoteSigners == null
+                  ? null
+                  : jsonEncode(
+                      candidateRemoteSigners.values
+                          .map((e) => e.toJson())
+                          .toList(),
+                    ),
+            );
+            await localDatabaseRepository.verifyPersistedIdentity();
+          } catch (_) {
+            _identityRestartRequired = true;
+            _key = null;
+            await saveAndUpdate();
+            throw const IdentityStorageFailure(
+              IdentityStorageFailureReason.interruptedUpdate,
+            );
+          }
+
+          try {
+            _key = key;
+            _isExternalSigner = isExternalSigner;
+            _externalKeyType = isExternalSigner ? externalKeyType : null;
+            _pomegranateSetup = candidateSetup;
+            if (candidateRemoteSigners != null) {
+              nostrRepository.remoteSigners = candidateRemoteSigners;
+            }
+            currentSigner = candidateSigner;
+            nc.setSigner(currentSigner);
+            await nostrRepository.setCurrentUserDraft();
+            nostrRepository.setCurrentSignerState(currentSigner);
+            await saveAndUpdate(updateUI: fetchData);
+            if (currentSigner != null) {
+              await mediaServersCubit.loadMediaManager();
+            }
+          } catch (_) {
+            _identityRestartRequired = true;
+            _key = null;
+            _isExternalSigner = false;
+            _externalKeyType = null;
+            _pomegranateSetup = null;
+            currentSigner = null;
+            nostrRepository.remoteSigners = previousRemoteSigners;
+            try {
+              nc.setSigner(null);
+            } finally {
+              nostrRepository.setCurrentSignerState(null);
+            }
+            await saveAndUpdate();
+            throw const IdentityStorageFailure(
+              IdentityStorageFailureReason.interruptedUpdate,
+            );
+          }
+
+          if (fetchData) {}
+        })
+      : _mobileAddAndChangeKey(
+          key,
+          isExternalSigner,
+          fetchData: fetchData,
+          externalKeyType: externalKeyType,
+          remoteSigner: remoteSigner,
+          pomegranateSetup: pomegranateSetup,
+        );
+
+  Future<void> _mobileAddAndChangeKey(
+    String key,
+    bool isExternalSigner, {
+    bool fetchData = false,
+    ExternalKeyType externalKeyType = ExternalKeyType.Bunker,
+    RemoteEventSigner? remoteSigner,
+    PomSetup? pomegranateSetup,
   }) async {
     // Switching accounts must tear down the previous one as thoroughly as a
     // logout does: relays, caches, drafts and the backend session.
@@ -370,7 +748,7 @@ class SettingsCubit extends Cubit<SettingsState> {
         ? pomegranateSetup
         : null;
 
-    await _persistKey();
+    await _mobilePersistKey();
 
     saveAndUpdate(updateUI: fetchData);
 
@@ -384,7 +762,9 @@ class SettingsCubit extends Cubit<SettingsState> {
         : Bip340EventSigner(key, publicKey);
 
     if (currentSigner is RemoteEventSigner) {
-      nostrRepository.addRemoteSigner(currentSigner! as RemoteEventSigner);
+      await nostrRepository.addRemoteSigner(
+        currentSigner! as RemoteEventSigner,
+      );
     }
 
     nc.setSigner(currentSigner);
@@ -397,7 +777,7 @@ class SettingsCubit extends Cubit<SettingsState> {
     if (fetchData) {}
   }
 
-  Future<void> _persistKey() async {
+  Future<void> _mobilePersistKey() async {
     if (_key != null) {
       await localDatabaseRepository.setNostrKey(_key!);
     }
@@ -416,6 +796,20 @@ class SettingsCubit extends Cubit<SettingsState> {
     } else {
       await localDatabaseRepository.deletePomegranateSetup();
     }
+  }
+
+  Future<void> _persistKey() async {
+    if (!_blockLegacyMigration) {
+      return _mobilePersistKey();
+    }
+    await localDatabaseRepository.persistIdentity(
+      key: _key,
+      isExternal: _isExternalSigner,
+      externalType: _isExternalSigner ? _externalKeyType?.name : null,
+      pomegranateSetup: _pomegranateSetup == null
+          ? null
+          : jsonEncode(_pomegranateSetup!.toJson()),
+    );
   }
 
   set settingData(SettingData o) {

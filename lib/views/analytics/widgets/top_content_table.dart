@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../models/analytics_model.dart';
+import '../../../utils/desktop_platform.dart';
 import '../../../utils/utils.dart';
 import '../../widgets/app_icon.dart';
 
@@ -18,6 +19,20 @@ class AnalyticsTopContent extends StatefulWidget {
 class _AnalyticsTopContentState extends State<AnalyticsTopContent> {
   AnalyticsSortKey _sort = AnalyticsSortKey.reactions;
   bool _asc = false;
+  bool _restoredSort = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_restoredSort && isDesktopPlatform && widget.key is PageStorageKey) {
+      final saved = PageStorage.maybeOf(context)?.readState(context);
+      if (saved is (AnalyticsSortKey, bool)) {
+        _sort = saved.$1;
+        _asc = saved.$2;
+      }
+    }
+    _restoredSort = true;
+  }
 
   void _toggleSort(AnalyticsSortKey key) {
     setState(() {
@@ -26,6 +41,9 @@ class _AnalyticsTopContentState extends State<AnalyticsTopContent> {
       } else {
         _sort = key;
         _asc = false;
+      }
+      if (isDesktopPlatform && widget.key is PageStorageKey) {
+        PageStorage.maybeOf(context)?.writeState(context, (_sort, _asc));
       }
     });
   }
@@ -119,10 +137,14 @@ class _AnalyticsTopContentState extends State<AnalyticsTopContent> {
     ThemeData theme,
     List<ContentStat> rows,
   ) {
+    final rowHeight = isDesktopPlatform
+        ? 44.0 *
+              (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 2.0)
+        : 44.0;
     return DataTable(
       headingRowHeight: 36,
       dataRowMinHeight: 44,
-      dataRowMaxHeight: 44,
+      dataRowMaxHeight: rowHeight,
       columnSpacing: 16,
       dividerThickness: 0.5,
       headingRowColor: WidgetStateProperty.all(Colors.transparent),

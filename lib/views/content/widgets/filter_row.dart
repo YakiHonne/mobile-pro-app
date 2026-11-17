@@ -4,6 +4,7 @@ import 'package:pull_down_button/pull_down_button.dart';
 
 import '../../../logic/content_cubit/content_cubit.dart';
 import '../../../utils/utils.dart';
+import '../../../utils/desktop_platform.dart';
 import '../../widgets/app_icon.dart';
 
 class ContentFilterRow extends StatelessWidget {
@@ -23,38 +24,69 @@ class ContentFilterRow extends StatelessWidget {
           kDefaultPadding,
           kDefaultPadding / 2,
         ),
-        child: Row(
-          children: [
-            _TabChip(
-              label: context.t.content_tab_notes,
-              selected: state.tab == ContentTab.notes,
-              onTap: () => cubit.switchTab(ContentTab.notes),
-            ),
-            const SizedBox(width: kDefaultPadding / 2 - 2),
-            _TabChip(
-              label: context.t.content_tab_articles,
-              selected: state.tab == ContentTab.articles,
-              onTap: () => cubit.switchTab(ContentTab.articles),
-            ),
-            const Spacer(),
-            if (state.tab == ContentTab.notes)
-              _NoteFilterChip(state: state)
-            else
-              _ArticleFilterChip(state: state),
-            const SizedBox(width: kDefaultPadding / 2 - 2),
-            GestureDetector(
-              onTap: () => cubit.refresh(),
-              child: AppIcon(
-                FeatureIcons.refresh,
-                size: 18,
-                color: theme.highlightColor,
-              ),
-            ),
-          ],
-        ),
+        child: isDesktopPlatform
+            ? Wrap(
+                spacing: kDefaultPadding / 2 - 2,
+                runSpacing: kDefaultPadding / 2,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: _controls(context, cubit, theme, desktop: true),
+              )
+            : Row(children: _controls(context, cubit, theme)),
       ),
     );
   }
+
+  List<Widget> _controls(
+    BuildContext context,
+    ContentCubit cubit,
+    ThemeData theme, {
+    bool desktop = false,
+  }) => [
+    _TabChip(
+      label: context.t.content_tab_notes,
+      selected: state.tab == ContentTab.notes,
+      onTap: () => cubit.switchTab(ContentTab.notes),
+    ),
+    if (!desktop) const SizedBox(width: kDefaultPadding / 2 - 2),
+    _TabChip(
+      label: context.t.content_tab_articles,
+      selected: state.tab == ContentTab.articles,
+      onTap: () => cubit.switchTab(ContentTab.articles),
+    ),
+    if (!desktop) const Spacer(),
+    if (state.tab == ContentTab.notes)
+      _NoteFilterChip(state: state)
+    else
+      _ArticleFilterChip(state: state),
+    if (!desktop) const SizedBox(width: kDefaultPadding / 2 - 2),
+    if (desktop)
+      Semantics(
+        container: true,
+        button: true,
+        label: context.t.desktopRefreshContent,
+        onTap: () => cubit.refresh(),
+        child: ExcludeSemantics(
+          child: IconButton(
+            tooltip: context.t.desktopRefreshContent,
+            onPressed: () => cubit.refresh(),
+            icon: AppIcon(
+              FeatureIcons.refresh,
+              size: 18,
+              color: theme.primaryColorDark,
+            ),
+          ),
+        ),
+      )
+    else
+      GestureDetector(
+        onTap: () => cubit.refresh(),
+        child: AppIcon(
+          FeatureIcons.refresh,
+          size: 18,
+          color: theme.highlightColor,
+        ),
+      ),
+  ];
 }
 
 class _TabChip extends StatelessWidget {
@@ -70,6 +102,46 @@ class _TabChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    if (isDesktopPlatform) {
+      final foreground = selected
+          ? (theme.primaryColor.computeLuminance() > 0.179
+                ? Colors.black
+                : Colors.white)
+          : theme.primaryColorDark;
+      return Semantics(
+        selected: selected,
+        child: TextButton(
+          onPressed: onTap,
+          style:
+              TextButton.styleFrom(
+                foregroundColor: foreground,
+                backgroundColor: selected
+                    ? theme.primaryColor
+                    : theme.scaffoldBackgroundColor,
+                side: BorderSide(color: theme.primaryColorDark),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+              ).copyWith(
+                backgroundBuilder: (context, states, child) => DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? theme.primaryColor
+                        : theme.scaffoldBackgroundColor,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: theme.primaryColorDark,
+                      width: states.contains(WidgetState.focused) ? 3 : 1,
+                    ),
+                  ),
+                  child: child,
+                ),
+              ),
+          child: Text(label),
+        ),
+      );
+    }
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -175,6 +247,35 @@ class _FilterButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    if (isDesktopPlatform) {
+      return OutlinedButton(
+        onPressed: onTap,
+        style:
+            OutlinedButton.styleFrom(
+              foregroundColor: theme.primaryColorDark,
+              side: BorderSide(color: theme.primaryColorDark),
+            ).copyWith(
+              side: WidgetStateProperty.resolveWith(
+                (states) => BorderSide(
+                  color: theme.primaryColorDark,
+                  width: states.contains(WidgetState.focused) ? 3 : 1,
+                ),
+              ),
+            ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(child: Text(label, softWrap: true)),
+            const SizedBox(width: kDefaultPadding / 4),
+            AppIcon(
+              FeatureIcons.arrowDown,
+              size: 10,
+              color: theme.primaryColorDark,
+            ),
+          ],
+        ),
+      );
+    }
     return GestureDetector(
       onTap: onTap,
       child: Container(

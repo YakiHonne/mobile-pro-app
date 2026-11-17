@@ -39,6 +39,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	TranslationsJa $copyWith({TranslationMetadata<AppLocale, Translations>? meta}) => TranslationsJa(meta: meta ?? this.$meta);
 
 	// Translations
+	@override String get desktopNoteDraftSaveFailed => '下書きを保存できませんでした。このエディターを開いたまま再試行してください。';
 	@override String get app_name => 'Yaki Pro';
 	@override String get hello => 'こんにちは世界';
 	@override String get somethingWentWrong => '問題が発生しました。';
@@ -790,6 +791,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get ask_ai_send => '送信';
 	@override String get ask_ai_clear => 'クリア';
 	@override String get ask_ai_empty_hint => '記事の改善、セクションの書き直し、導入の追加、トーンの調整など、なんでも依頼してください。';
+	@override String get ask_ai_stale_editor => '提案をリクエストしてから記事が変更されました。最新の内容を確認するには、もう一度 AI に質問してください。';
 	@override String get ask_ai_error => 'AI の応答を取得できませんでした';
 	@override String get ask_ai_loading => '考えています…';
 	@override String get ask_ai_premium_required => 'Ask AI は Premium 限定の機能です';
@@ -993,6 +995,25 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get manage => '管理';
 	@override String get exportAllWallets => 'すべてのウォレットをエクスポート';
 	@override String get deleteWalletLocalOnly => '削除されるのはこのデバイスからのみです。接続文字列は再発行できないため、先にエクスポートしてください。';
+	@override String get desktopAccountSettings => 'アカウントと設定';
+	@override String get desktopWriteArticle => '記事を書く';
+	@override String get desktopWritingGuide => '執筆ガイド';
+	@override String get desktopGuideIntro => '明確なタイトルから始め、一度に一つの考えを展開しましょう。';
+	@override String get desktopGuideDrafts => '下書きは選択中のアカウントに属します。';
+	@override String get desktopGuidePlanning => '記事を計画する';
+	@override String get desktopGuidePlanningBody => '読者、主題、補足する詳細を選びましょう。';
+	@override String get desktopGuideExample => '構成例';
+	@override String get desktopGuideOutline => '導入 · 詳細 · 結論';
+	@override String get desktopGuideViewExample => '構成例を見る';
+	@override String get desktopContentLoadError => 'コンテンツを読み込めませんでした。';
+	@override String get desktopCloseMenu => 'ワークスペースメニューを閉じる';
+	@override String get desktopOpenMenu => 'ワークスペースメニューを開く';
+	@override String get desktopWorkspace => 'ワークスペース';
+	@override String get desktopCloseGuide => '執筆ガイドを閉じる';
+	@override String get desktopOpenGuide => '執筆ガイドを開く';
+	@override String get desktopResizePanes => 'ペインのサイズを変更';
+	@override String desktopPixels({required Object count}) => '${count} ピクセル';
+	@override String get desktopRefreshContent => 'コンテンツを更新';
 }
 
 /// The flat map containing all translations for locale <ja>.
@@ -1003,6 +1024,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 extension on TranslationsJa {
 	dynamic _flatMapFunction(String path) {
 		return switch (path) {
+			'desktopNoteDraftSaveFailed' => '下書きを保存できませんでした。このエディターを開いたまま再試行してください。',
 			'app_name' => 'Yaki Pro',
 			'hello' => 'こんにちは世界',
 			'somethingWentWrong' => '問題が発生しました。',
@@ -1514,9 +1536,9 @@ extension on TranslationsJa {
 			'analytics_col_reactions' => 'リアクション',
 			'analytics_col_reposts' => 'リポスト',
 			'analytics_col_zaps' => 'Zaps',
-			'analytics_kind_note' => 'ノート',
 			_ => null,
 		} ?? switch (path) {
+			'analytics_kind_note' => 'ノート',
 			'analytics_kind_article' => '記事',
 			'analytics_kind_draft' => '下書き',
 			'analytics_no_content_text' => '（本文なし）',
@@ -1756,6 +1778,7 @@ extension on TranslationsJa {
 			'ask_ai_send' => '送信',
 			'ask_ai_clear' => 'クリア',
 			'ask_ai_empty_hint' => '記事の改善、セクションの書き直し、導入の追加、トーンの調整など、なんでも依頼してください。',
+			'ask_ai_stale_editor' => '提案をリクエストしてから記事が変更されました。最新の内容を確認するには、もう一度 AI に質問してください。',
 			'ask_ai_error' => 'AI の応答を取得できませんでした',
 			'ask_ai_loading' => '考えています…',
 			'ask_ai_premium_required' => 'Ask AI は Premium 限定の機能です',
@@ -1959,6 +1982,25 @@ extension on TranslationsJa {
 			'manage' => '管理',
 			'exportAllWallets' => 'すべてのウォレットをエクスポート',
 			'deleteWalletLocalOnly' => '削除されるのはこのデバイスからのみです。接続文字列は再発行できないため、先にエクスポートしてください。',
+			'desktopAccountSettings' => 'アカウントと設定',
+			'desktopWriteArticle' => '記事を書く',
+			'desktopWritingGuide' => '執筆ガイド',
+			'desktopGuideIntro' => '明確なタイトルから始め、一度に一つの考えを展開しましょう。',
+			'desktopGuideDrafts' => '下書きは選択中のアカウントに属します。',
+			'desktopGuidePlanning' => '記事を計画する',
+			'desktopGuidePlanningBody' => '読者、主題、補足する詳細を選びましょう。',
+			'desktopGuideExample' => '構成例',
+			'desktopGuideOutline' => '導入 · 詳細 · 結論',
+			'desktopGuideViewExample' => '構成例を見る',
+			'desktopContentLoadError' => 'コンテンツを読み込めませんでした。',
+			'desktopCloseMenu' => 'ワークスペースメニューを閉じる',
+			'desktopOpenMenu' => 'ワークスペースメニューを開く',
+			'desktopWorkspace' => 'ワークスペース',
+			'desktopCloseGuide' => '執筆ガイドを閉じる',
+			'desktopOpenGuide' => '執筆ガイドを開く',
+			'desktopResizePanes' => 'ペインのサイズを変更',
+			'desktopPixels' => ({required Object count}) => '${count} ピクセル',
+			'desktopRefreshContent' => 'コンテンツを更新',
 			_ => null,
 		};
 	}

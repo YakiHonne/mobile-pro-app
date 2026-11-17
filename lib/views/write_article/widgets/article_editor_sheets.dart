@@ -5,6 +5,7 @@ import 'package:nostr_core_enhanced/models/models.dart';
 
 import '../../../common/markdown/quill_markdown_converters.dart';
 import '../../../utils/utils.dart';
+import '../../../utils/desktop_platform.dart';
 import '../../write_note/widgets/mention_suggestion_list.dart';
 
 /// Prompts for a LaTeX equation, live-previewing it as the user types.
@@ -57,79 +58,82 @@ class _MathEquationSheetState extends State<_MathEquationSheet> {
     final theme = Theme.of(context);
     final isEditing = widget.initial != null;
 
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            kDefaultPadding,
+            kDefaultPadding,
+            kDefaultPadding,
+            kDefaultPadding / 2,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  t.article_editor_math,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(LucideIcons.x, size: 18),
+                visualDensity: VisualDensity.compact,
+              ),
+            ],
+          ),
+        ),
+        Divider(height: 1, thickness: 0.5, color: theme.dividerColor),
+        Padding(
+          padding: const EdgeInsets.all(kDefaultPadding),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: _controller,
+                autofocus: true,
+                maxLines: 3,
+                minLines: 1,
+                style: theme.textTheme.bodyMedium,
+                decoration: InputDecoration(
+                  hintText: r'E = mc^2',
+                  filled: true,
+                  fillColor: theme.cardColor,
+                ),
+                // Live preview needs a rebuild per keystroke.
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (_) => _submit(),
+              ),
+              const SizedBox(height: kDefaultPadding),
+              _preview(theme),
+              const SizedBox(height: kDefaultPadding),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton(
+                  onPressed: _controller.text.trim().isEmpty ? null : _submit,
+                  child: Text(
+                    isEditing
+                        ? t.article_editor_math_save
+                        : t.article_editor_math_add,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              kDefaultPadding,
-              kDefaultPadding,
-              kDefaultPadding,
-              kDefaultPadding / 2,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    t.article_editor_math,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(LucideIcons.x, size: 18),
-                  visualDensity: VisualDensity.compact,
-                ),
-              ],
-            ),
-          ),
-          Divider(height: 1, thickness: 0.5, color: theme.dividerColor),
-          Padding(
-            padding: const EdgeInsets.all(kDefaultPadding),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextField(
-                  controller: _controller,
-                  autofocus: true,
-                  maxLines: 3,
-                  minLines: 1,
-                  style: theme.textTheme.bodyMedium,
-                  decoration: InputDecoration(
-                    hintText: r'E = mc^2',
-                    filled: true,
-                    fillColor: theme.cardColor,
-                  ),
-                  // Live preview needs a rebuild per keystroke.
-                  onChanged: (_) => setState(() {}),
-                  onSubmitted: (_) => _submit(),
-                ),
-                const SizedBox(height: kDefaultPadding),
-                _preview(theme),
-                const SizedBox(height: kDefaultPadding),
-                SizedBox(
-                  width: double.infinity,
-                  child: TextButton(
-                    onPressed: _controller.text.trim().isEmpty ? null : _submit,
-                    child: Text(
-                      isEditing
-                          ? t.article_editor_math_save
-                          : t.article_editor_math_add,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      child: isDesktopPlatform
+          ? SingleChildScrollView(child: content)
+          : content,
     );
   }
 
@@ -283,137 +287,165 @@ class _TableSheetState extends State<_TableSheet> {
         // making the grid scroll. Leave room for the keyboard, which the
         // viewInsets padding above has already shifted the sheet by.
         constraints: BoxConstraints(
-          maxHeight:
-              MediaQuery.of(context).size.height * 0.8 -
-              MediaQuery.of(context).viewInsets.bottom,
+          maxHeight: isDesktopPlatform
+              ? (MediaQuery.of(context).size.height * 0.8 -
+                        MediaQuery.of(context).viewInsets.bottom)
+                    .clamp(0.0, double.infinity)
+              : MediaQuery.of(context).size.height * 0.8 -
+                    MediaQuery.of(context).viewInsets.bottom,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                kDefaultPadding,
-                kDefaultPadding,
-                kDefaultPadding,
-                kDefaultPadding / 2,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      t.article_editor_table,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+        child: _desktopScrollable(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  kDefaultPadding,
+                  kDefaultPadding,
+                  kDefaultPadding,
+                  kDefaultPadding / 2,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        t.article_editor_table,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(LucideIcons.x, size: 18),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ],
-              ),
-            ),
-            Divider(height: 1, thickness: 0.5, color: theme.dividerColor),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                kDefaultPadding,
-                kDefaultPadding,
-                kDefaultPadding,
-                kDefaultPadding / 2,
-              ),
-              child: _sizeControls(theme),
-            ),
-            // Only the grid scrolls. The steppers above and the buttons below
-            // stay put, so adding rows can't push the Save button off-screen.
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(kDefaultPadding),
-                child: SingleChildScrollView(
-                  // The grid can outgrow the sheet in either direction.
-                  scrollDirection: Axis.horizontal,
-                  child: Column(
-                    children: [
-                      for (var r = 0; r < _rows.length; r++)
-                        Padding(
-                          padding: const EdgeInsets.only(
-                            bottom: kDefaultPadding / 2,
-                          ),
-                          child: Row(
-                            children: [
-                              for (var c = 0; c < _rows[r].length; c++)
-                                Padding(
-                                  padding: const EdgeInsets.only(
-                                    right: kDefaultPadding / 2,
-                                  ),
-                                  child: SizedBox(
-                                    width: 30.w,
-                                    child: TextField(
-                                      controller: _rows[r][c],
-                                      style: theme.textTheme.bodyMedium
-                                          ?.copyWith(
-                                            fontWeight: r == 0
-                                                ? FontWeight.w600
-                                                : FontWeight.w400,
-                                          ),
-                                      decoration: InputDecoration(
-                                        isDense: true,
-                                        filled: true,
-                                        fillColor: theme.cardColor,
-                                        hintText: r == 0
-                                            ? t.article_editor_table_header
-                                            : null,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(LucideIcons.x, size: 18),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                kDefaultPadding,
-                0,
-                kDefaultPadding,
-                kDefaultPadding,
+              Divider(height: 1, thickness: 0.5, color: theme.dividerColor),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  kDefaultPadding,
+                  kDefaultPadding,
+                  kDefaultPadding,
+                  kDefaultPadding / 2,
+                ),
+                child: _sizeControls(theme),
               ),
-              child: Row(
-                children: [
-                  // Only when editing: the row steppers stop at one row, so
-                  // removing the table is the one thing they can't do. An empty
-                  // result is the caller's cue to delete it.
-                  if (isEditing) ...[
-                    OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(''),
-                      child: Text(t.article_editor_table_delete),
-                    ),
-                    const SizedBox(width: kDefaultPadding / 2),
-                  ],
-                  Expanded(
-                    child: TextButton(
-                      onPressed: _submit,
-                      child: Text(
-                        isEditing
-                            ? t.article_editor_table_save
-                            : t.article_editor_table_add,
+              if (isDesktopPlatform)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 240),
+                  child: _tableGrid(theme),
+                )
+              else
+                Flexible(child: _tableGrid(theme)),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  kDefaultPadding,
+                  0,
+                  kDefaultPadding,
+                  kDefaultPadding,
+                ),
+                child: isDesktopPlatform
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (isEditing)
+                            OutlinedButton(
+                              onPressed: () => Navigator.of(context).pop(''),
+                              child: Text(t.article_editor_table_delete),
+                            ),
+                          TextButton(
+                            onPressed: _submit,
+                            child: Text(
+                              isEditing
+                                  ? t.article_editor_table_save
+                                  : t.article_editor_table_add,
+                            ),
+                          ),
+                        ],
+                      )
+                    : Row(
+                        children: [
+                          // Only when editing: the row steppers stop at one row, so
+                          // removing the table is the one thing they can't do. An empty
+                          // result is the caller's cue to delete it.
+                          if (isEditing) ...[
+                            OutlinedButton(
+                              onPressed: () => Navigator.of(context).pop(''),
+                              child: Text(t.article_editor_table_delete),
+                            ),
+                            const SizedBox(width: kDefaultPadding / 2),
+                          ],
+                          Expanded(
+                            child: TextButton(
+                              onPressed: _submit,
+                              child: Text(
+                                isEditing
+                                    ? t.article_editor_table_save
+                                    : t.article_editor_table_add,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ),
-                ],
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
+
+  Widget _tableGrid(ThemeData theme) => SingleChildScrollView(
+    padding: const EdgeInsets.all(kDefaultPadding),
+    child: SingleChildScrollView(
+      // The grid can outgrow the sheet in either direction.
+      scrollDirection: Axis.horizontal,
+      child: Column(
+        children: [
+          for (var r = 0; r < _rows.length; r++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: kDefaultPadding / 2),
+              child: Row(
+                children: [
+                  for (var c = 0; c < _rows[r].length; c++)
+                    Padding(
+                      padding: const EdgeInsets.only(
+                        right: kDefaultPadding / 2,
+                      ),
+                      child: SizedBox(
+                        width: isDesktopPlatform ? 160 : 30.w,
+                        child: TextField(
+                          controller: _rows[r][c],
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: r == 0
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                          ),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            filled: true,
+                            fillColor: theme.cardColor,
+                            hintText: r == 0
+                                ? t.article_editor_table_header
+                                : null,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _desktopScrollable(Widget child) =>
+      isDesktopPlatform ? SingleChildScrollView(child: child) : child;
 
   /// Row and column steppers. The first row is the header and the grid must
   /// stay rectangular, so both counts stop at 1 rather than 0.
@@ -423,52 +455,58 @@ class _TableSheetState extends State<_TableSheet> {
       int count,
       VoidCallback? remove,
       VoidCallback add,
-    ) => Expanded(
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
+    ) => Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        if (isDesktopPlatform)
+          Flexible(child: Text(label, style: theme.textTheme.bodySmall))
+        else
           Text(label, style: theme.textTheme.bodySmall),
-          Row(
-            children: [
-              IconButton(
-                onPressed: remove,
-                icon: const Icon(LucideIcons.minus, size: 14),
-                visualDensity: VisualDensity.compact,
+        Row(
+          children: [
+            IconButton(
+              onPressed: remove,
+              icon: const Icon(LucideIcons.minus, size: 14),
+              visualDensity: VisualDensity.compact,
+            ),
+            SizedBox(
+              width: 28,
+              child: Text(
+                '$count',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium,
               ),
-              SizedBox(
-                width: 28,
-                child: Text(
-                  '$count',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ),
-              IconButton(
-                onPressed: add,
-                icon: const Icon(LucideIcons.plus, size: 14),
-                visualDensity: VisualDensity.compact,
-              ),
-            ],
-          ),
-        ],
-      ),
+            ),
+            IconButton(
+              onPressed: add,
+              icon: const Icon(LucideIcons.plus, size: 14),
+              visualDensity: VisualDensity.compact,
+            ),
+          ],
+        ),
+      ],
     );
 
+    final rows = stepper(
+      t.article_editor_table_rows,
+      _rows.length,
+      _rows.length > 1 ? _removeRow : null,
+      _addRow,
+    );
+    final columns = stepper(
+      t.article_editor_table_columns,
+      _columnCount,
+      _columnCount > 1 ? _removeColumn : null,
+      _addColumn,
+    );
+    if (isDesktopPlatform) {
+      return Column(children: [rows, columns]);
+    }
     return Row(
       children: [
-        stepper(
-          t.article_editor_table_rows,
-          _rows.length,
-          _rows.length > 1 ? _removeRow : null,
-          _addRow,
-        ),
+        Expanded(child: rows),
         const SizedBox(width: kDefaultPadding),
-        stepper(
-          t.article_editor_table_columns,
-          _columnCount,
-          _columnCount > 1 ? _removeColumn : null,
-          _addColumn,
-        ),
+        Expanded(child: columns),
       ],
     );
   }
@@ -520,35 +558,38 @@ class _UserPickerSheetState extends State<_UserPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(kDefaultPadding),
+          child: TextField(
+            controller: _searchController,
+            autofocus: true,
+            onChanged: _search,
+            decoration: InputDecoration(
+              hintText: t.article_editor_tag_user_search,
+              prefixIcon: const Icon(LucideIcons.search, size: 18),
+              filled: true,
+              fillColor: Theme.of(context).cardColor,
+            ),
+          ),
+        ),
+        if (_suggestions.isNotEmpty)
+          MentionSuggestionList(
+            suggestions: _suggestions,
+            onSelect: (metadata) => Navigator.of(context).pop(metadata),
+          ),
+        const SizedBox(height: kDefaultPadding),
+      ],
+    );
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(kDefaultPadding),
-            child: TextField(
-              controller: _searchController,
-              autofocus: true,
-              onChanged: _search,
-              decoration: InputDecoration(
-                hintText: t.article_editor_tag_user_search,
-                prefixIcon: const Icon(LucideIcons.search, size: 18),
-                filled: true,
-                fillColor: Theme.of(context).cardColor,
-              ),
-            ),
-          ),
-          if (_suggestions.isNotEmpty)
-            MentionSuggestionList(
-              suggestions: _suggestions,
-              onSelect: (metadata) => Navigator.of(context).pop(metadata),
-            ),
-          const SizedBox(height: kDefaultPadding),
-        ],
-      ),
+      child: isDesktopPlatform
+          ? SingleChildScrollView(child: content)
+          : content,
     );
   }
 }

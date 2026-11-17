@@ -19,7 +19,7 @@ Future<void> showAskAi(
       value: cubit,
       child: _AskAiBody(prefill: prefill),
     ),
-  );
+  ).whenComplete(cubit.cancelPending);
 }
 
 class _AskAiBody extends StatefulWidget {
@@ -40,6 +40,7 @@ class _AskAiBodyState extends State<_AskAiBody> {
     _controller = TextEditingController(text: widget.prefill ?? '');
     if (widget.prefill != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
         _focusNode.requestFocus();
         _controller.selection = TextSelection.collapsed(
           offset: _controller.text.length,

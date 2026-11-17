@@ -6,6 +6,7 @@ import 'package:yaki_pro/views/widgets/custom_icon_buttons.dart';
 import 'package:yaki_pro/views/widgets/dotted_container.dart';
 
 import '../../../../utils/bot_toast_util.dart';
+import '../../utils/desktop_platform.dart';
 import '../../../../utils/utils.dart';
 
 // ponytail: plain Text in a GestureDetector, not TextButton — the theme's
@@ -18,6 +19,30 @@ Widget _dialogAction({
   required VoidCallback onTap,
   Color? textColor,
 }) {
+  if (isDesktopPlatform) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final foreground = textColor == null
+        ? (dark ? Colors.white : Colors.black)
+        : (dark ? const Color(0xffffb4ab) : const Color(0xffa01818));
+    return TextButton(
+      onPressed: onTap,
+      style:
+          TextButton.styleFrom(
+            foregroundColor: foreground,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          ).copyWith(
+            backgroundBuilder: (context, states, child) => DecoratedBox(
+              decoration: BoxDecoration(
+                border: states.contains(WidgetState.focused)
+                    ? Border.all(color: foreground, width: 2)
+                    : null,
+              ),
+              child: child,
+            ),
+          ),
+      child: Text(label, textAlign: TextAlign.center),
+    );
+  }
   return GestureDetector(
     behavior: HitTestBehavior.opaque,
     onTap: onTap,
@@ -79,7 +104,7 @@ void showCupertinoDeletionDialogue({
         title: Text(
           title,
           textAlign: TextAlign.center,
-          maxLines: setMaxLine != null ? 3 : null,
+          maxLines: setMaxLine != null ? 3 : (isDesktopPlatform ? 100 : null),
           overflow: TextOverflow.ellipsis,
         ),
         content: Column(
@@ -109,7 +134,7 @@ void showCupertinoDeletionDialogue({
           _dialogAction(
             context: alertContext,
             label: context.t.cancel.capitalizeFirst(),
-            onTap: () => Navigator.pop(context),
+            onTap: () => Navigator.pop(alertContext),
           ),
         ],
       );
@@ -154,15 +179,19 @@ Future<void> showCupertinoCustomDialogue({
   required Function() onClicked,
   bool? setTitleMaxLine,
   bool? setDescriptionMaxLine,
+  bool useRootNavigator = true,
 }) async {
   return showCupertinoDialog(
     context: context,
+    useRootNavigator: useRootNavigator,
     builder: (alertContext) {
       return CupertinoAlertDialog(
         title: Text(
           title,
           textAlign: TextAlign.center,
-          maxLines: setTitleMaxLine != null ? 3 : null,
+          maxLines: setTitleMaxLine != null
+              ? 3
+              : (isDesktopPlatform ? 100 : null),
           overflow: TextOverflow.ellipsis,
         ),
         content: Text(
@@ -182,8 +211,8 @@ Future<void> showCupertinoCustomDialogue({
             context: alertContext,
             label: context.t.cancel.capitalizeFirst(),
             onTap: () {
-              if (context.mounted) {
-                Navigator.pop(context);
+              if (alertContext.mounted) {
+                Navigator.pop(alertContext);
               }
             },
           ),

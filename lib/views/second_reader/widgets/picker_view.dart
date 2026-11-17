@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../logic/second_reader_cubit/second_reader_cubit.dart';
 import '../../../utils/utils.dart';
+import '../../../utils/desktop_platform.dart';
 import '../../widgets/app_icon.dart';
 import 'sheet_header.dart';
 
@@ -30,62 +31,79 @@ class SecondReaderPickerView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SecondReaderSheetHeader(title: t.second_reader_title),
+            Flexible(
+              child: SingleChildScrollView(
+                child: SecondReaderSheetHeader(title: t.second_reader_title),
+              ),
+            ),
             Divider(height: 1, thickness: 0.5, color: theme.dividerColor),
             if (state.error != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  kDefaultPadding,
-                  kDefaultPadding / 2,
-                  kDefaultPadding,
-                  0,
-                ),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: kDefaultPadding / 2,
-                    vertical: kDefaultPadding / 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.red.withValues(alpha: 0.07),
-                    borderRadius: BorderRadius.circular(kDefaultPadding / 2),
-                    border: Border.all(
-                      color: Colors.red.withValues(alpha: 0.25),
-                      width: 0.5,
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      kDefaultPadding,
+                      kDefaultPadding / 2,
+                      kDefaultPadding,
+                      0,
                     ),
-                  ),
-                  child: Text(
-                    state.error == 'min_words'
-                        ? t.second_reader_min_words
-                        : t.second_reader_error,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: Colors.red,
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: kDefaultPadding / 2,
+                        vertical: kDefaultPadding / 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withValues(alpha: 0.07),
+                        borderRadius: BorderRadius.circular(
+                          kDefaultPadding / 2,
+                        ),
+                        border: Border.all(
+                          color: Colors.red.withValues(alpha: 0.25),
+                          width: 0.5,
+                        ),
+                      ),
+                      child: Text(
+                        state.error == 'min_words'
+                            ? t.second_reader_min_words
+                            : t.second_reader_error,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: Colors.red,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
                     ),
-                    textAlign: TextAlign.center,
                   ),
                 ),
               ),
             Flexible(
               child: state.isAnalyzing
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(kDefaultPadding * 2),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SpinKitCircle(color: theme.primaryColor, size: 32),
-                            const SizedBox(height: kDefaultPadding),
-                            Text(
-                              t.second_reader_loading,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.highlightColor,
+                  ? SingleChildScrollView(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(kDefaultPadding * 2),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SpinKitCircle(
+                                color: theme.primaryColor,
+                                size: 32,
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: kDefaultPadding),
+                              Text(
+                                t.second_reader_loading,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.highlightColor,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     )
-                  : context.isTablet
+                  : context.isTablet &&
+                        !isDesktopPlatform &&
+                        MediaQuery.textScalerOf(context).scale(1) <= 1.2
                   ? GridView.builder(
                       controller: scrollController,
                       padding: const EdgeInsets.fromLTRB(
@@ -155,7 +173,7 @@ class PersonaCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(kDefaultPadding * 0.75),
@@ -202,7 +220,9 @@ class PersonaCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: kDefaultPadding / 2,
+                    runSpacing: kDefaultPadding / 4,
                     children: [
                       Text(
                         persona.name,
@@ -211,7 +231,6 @@ class PersonaCard extends StatelessWidget {
                           color: theme.primaryColorDark,
                         ),
                       ),
-                      const SizedBox(width: kDefaultPadding / 2),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: kDefaultPadding / 2,
@@ -230,29 +249,27 @@ class PersonaCard extends StatelessWidget {
                         ),
                       ),
                       if (isLastUsed)
-                        Flexible(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: kDefaultPadding / 2,
-                              vertical: kDefaultPadding / 4 - 3,
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: kDefaultPadding / 2,
+                            vertical: kDefaultPadding / 4 - 3,
+                          ),
+                          margin: const EdgeInsets.only(
+                            left: kDefaultPadding / 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: theme.primaryColor.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(
+                              kDefaultPadding,
                             ),
-                            margin: const EdgeInsets.only(
-                              left: kDefaultPadding / 4,
+                          ),
+                          child: Text(
+                            t.second_reader_last_used,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.primaryColor,
+                              fontWeight: FontWeight.w600,
                             ),
-                            decoration: BoxDecoration(
-                              color: theme.primaryColor.withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(
-                                kDefaultPadding,
-                              ),
-                            ),
-                            child: Text(
-                              t.second_reader_last_used,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.primaryColor,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                     ],

@@ -33,7 +33,11 @@ class _ArticlePublishSheetState extends State<ArticlePublishSheet> {
     }
     setState(() => _checkingPremium = true);
     try {
-      if (await canMarkPremium(context)) cubit.togglePremium();
+      if (await canMarkPremium(context) &&
+          mounted &&
+          cubit.canApplyEditorResult) {
+        cubit.togglePremium();
+      }
     } finally {
       if (mounted) setState(() => _checkingPremium = false);
     }
@@ -58,17 +62,24 @@ class _ArticlePublishSheetState extends State<ArticlePublishSheet> {
 
   Future<void> _pickCover() async {
     final file = await MediaHandler.selectMedia(MediaType.image);
-    if (file == null) return;
+    if (file == null || !mounted) return;
+    final cubit = context.read<WriteArticleCubit>();
     final cancel = BotToastUtils.showLoading();
-    final data = await mediaServersCubit.uploadMedia(file: file);
-    cancel.call();
+    late final Map<String, String> data;
+    try {
+      data = await mediaServersCubit.uploadMedia(file: file);
+    } finally {
+      cancel();
+    }
+    if (!mounted || !cubit.canApplyEditorResult) return;
     if (data['url'] != null) {
-      context.read<WriteArticleCubit>().setImage(data['url']!);
-      context.read<WriteArticleCubit>().addImeta(data);
+      cubit.setImage(data['url']!);
+      cubit.addImeta(data);
     }
   }
 
   Future<void> _publish(bool isDraft) async {
+    if (_publishing) return;
     final signer = currentSigner;
     if (signer == null) return;
     setState(() => _publishing = true);
@@ -77,6 +88,7 @@ class _ArticlePublishSheetState extends State<ArticlePublishSheet> {
       isDraft: isDraft,
       signer: signer,
       onSuccess: (_) {
+        if (!mounted) return;
         Navigator.of(context).pop();
         widget.onPublished();
       },

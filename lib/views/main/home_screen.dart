@@ -1,9 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:nostr_core_enhanced/nostr/nostr.dart' show EventSigner;
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
+import '../../desktop/workspace/desktop_account_scope.dart';
+import '../../desktop/workspace/desktop_content_workspace.dart';
 import '../../logic/media_servers_cubit/media_servers_cubit.dart';
+import '../../utils/desktop_platform.dart';
 import '../../routes/navigator.dart';
 import '../../utils/utils.dart';
 import '../analytics/analytics_screen.dart';
@@ -66,8 +72,11 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _index = 0;
+  final _desktopSelected = ValueNotifier<int>(1);
   final _headerKey = GlobalKey();
   final _drawerOpen = ValueNotifier<bool>(false);
+  StreamSubscription<EventSigner?>? _signerSubscription;
+  EventSigner? _desktopSigner;
 
   // Height of the glass app bar (toolbar only — safe area is applied inside
   // GlassAppBar), kept in sync for the top edge fade in GlassScaffold.
@@ -95,6 +104,17 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _navScroll.value = _tabControllers[0];
+    if (isDesktopPlatform) {
+      _desktopSigner = currentSigner;
+      _signerSubscription = nostrRepository.currentSignerStream.listen((
+        signer,
+      ) {
+        if (!identical(_desktopSigner, signer)) {
+          _desktopSigner = signer;
+          _drawerOpen.value = false;
+        }
+      });
+    }
     HomeScreen.requestedTab.addListener(_onRequestedTab);
   }
 
@@ -103,6 +123,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (requested == null) return;
     HomeScreen.requestedTab.value = null;
     setState(() => _index = requested);
+    _desktopSelected.value = requested;
     _navScroll.value = requested == _kCombinedTabIndex
         ? _combinedActive
         : _tabControllers[requested];
@@ -119,8 +140,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _signerSubscription?.cancel();
     HomeScreen.requestedTab.removeListener(_onRequestedTab);
     _navScroll.dispose();
+    _desktopSelected.dispose();
     for (final controller in _tabControllers) {
       controller.dispose();
     }
@@ -167,6 +190,46 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (isDesktopPlatform) {
+      return ValueListenableBuilder<bool>(
+        valueListenable: _drawerOpen,
+        builder: (context, open, _) => Stack(
+          children: [
+            DesktopAccountScope(
+              signers: nostrRepository.currentSignerStream,
+              initialSigner: currentSigner,
+              builder: (context) => DesktopContentWorkspace(
+                selected: _desktopSelected,
+                onAccount: () => _drawerOpen.value = true,
+                screens: [
+                  AnalyticsScreen(scrollController: _tabControllers[0]),
+                  ContentScreen(
+                    scrollController: _tabControllers[1],
+                    initialArticles: true,
+                  ),
+                  MediaScreen(scrollController: _tabControllers[2]),
+                  PlansSubscribersScreen(
+                    onActiveControllerChanged: _onCombinedControllerChanged,
+                  ),
+                ],
+              ),
+            ),
+            if (open) ...[
+              Positioned.fill(
+                child: GestureDetector(
+                  onTap: () => _drawerOpen.value = false,
+                  child: const ColoredBox(color: Colors.black54),
+                ),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: YakiDrawer(open: _drawerOpen),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) => _measureHeader());
 
     final bottomPad = MediaQuery.of(context).padding.bottom;

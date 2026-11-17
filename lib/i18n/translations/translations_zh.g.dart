@@ -39,6 +39,7 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	TranslationsZh $copyWith({TranslationMetadata<AppLocale, Translations>? meta}) => TranslationsZh(meta: meta ?? this.$meta);
 
 	// Translations
+	@override String get desktopNoteDraftSaveFailed => '无法保存草稿。请保持编辑器打开并重试。';
 	@override String get app_name => 'Yaki Pro';
 	@override String get hello => '你好，世界';
 	@override String get somethingWentWrong => '出错了！';
@@ -790,6 +791,7 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get ask_ai_send => '发送';
 	@override String get ask_ai_clear => '清除';
 	@override String get ask_ai_empty_hint => '你可以让我优化文章、改写某个段落、添加引言、调整语气，或者其他任何需求。';
+	@override String get ask_ai_stale_editor => '文章在请求此建议后发生了变化。请再次询问 AI 以检查最新版本。';
 	@override String get ask_ai_error => '获取 AI 回复失败';
 	@override String get ask_ai_loading => '思考中…';
 	@override String get ask_ai_premium_required => 'Ask AI 是 Premium 专属功能';
@@ -993,6 +995,25 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get manage => '管理';
 	@override String get exportAllWallets => '导出所有钱包';
 	@override String get deleteWalletLocalOnly => '这只会从本设备移除。连接字符串无法重新签发，请先导出。';
+	@override String get desktopAccountSettings => '账户和设置';
+	@override String get desktopWriteArticle => '撰写文章';
+	@override String get desktopWritingGuide => '写作指南';
+	@override String get desktopGuideIntro => '先拟定清晰的标题，然后逐一展开观点。';
+	@override String get desktopGuideDrafts => '草稿属于当前选中的账户。';
+	@override String get desktopGuidePlanning => '规划文章';
+	@override String get desktopGuidePlanningBody => '确定读者、主要观点和支持细节。';
+	@override String get desktopGuideExample => '大纲示例';
+	@override String get desktopGuideOutline => '引言 · 细节 · 结论';
+	@override String get desktopGuideViewExample => '查看大纲示例';
+	@override String get desktopContentLoadError => '无法加载内容。';
+	@override String get desktopCloseMenu => '关闭工作区菜单';
+	@override String get desktopOpenMenu => '打开工作区菜单';
+	@override String get desktopWorkspace => '工作区';
+	@override String get desktopCloseGuide => '关闭写作指南';
+	@override String get desktopOpenGuide => '打开写作指南';
+	@override String get desktopResizePanes => '调整窗格大小';
+	@override String desktopPixels({required Object count}) => '${count} 像素';
+	@override String get desktopRefreshContent => '刷新内容';
 }
 
 /// The flat map containing all translations for locale <zh>.
@@ -1003,6 +1024,7 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 extension on TranslationsZh {
 	dynamic _flatMapFunction(String path) {
 		return switch (path) {
+			'desktopNoteDraftSaveFailed' => '无法保存草稿。请保持编辑器打开并重试。',
 			'app_name' => 'Yaki Pro',
 			'hello' => '你好，世界',
 			'somethingWentWrong' => '出错了！',
@@ -1514,9 +1536,9 @@ extension on TranslationsZh {
 			'analytics_col_reactions' => '互动',
 			'analytics_col_reposts' => '转发',
 			'analytics_col_zaps' => 'Zaps',
-			'analytics_kind_note' => '笔记',
 			_ => null,
 		} ?? switch (path) {
+			'analytics_kind_note' => '笔记',
 			'analytics_kind_article' => '文章',
 			'analytics_kind_draft' => '草稿',
 			'analytics_no_content_text' => '（无内容）',
@@ -1756,6 +1778,7 @@ extension on TranslationsZh {
 			'ask_ai_send' => '发送',
 			'ask_ai_clear' => '清除',
 			'ask_ai_empty_hint' => '你可以让我优化文章、改写某个段落、添加引言、调整语气，或者其他任何需求。',
+			'ask_ai_stale_editor' => '文章在请求此建议后发生了变化。请再次询问 AI 以检查最新版本。',
 			'ask_ai_error' => '获取 AI 回复失败',
 			'ask_ai_loading' => '思考中…',
 			'ask_ai_premium_required' => 'Ask AI 是 Premium 专属功能',
@@ -1959,6 +1982,25 @@ extension on TranslationsZh {
 			'manage' => '管理',
 			'exportAllWallets' => '导出所有钱包',
 			'deleteWalletLocalOnly' => '这只会从本设备移除。连接字符串无法重新签发，请先导出。',
+			'desktopAccountSettings' => '账户和设置',
+			'desktopWriteArticle' => '撰写文章',
+			'desktopWritingGuide' => '写作指南',
+			'desktopGuideIntro' => '先拟定清晰的标题，然后逐一展开观点。',
+			'desktopGuideDrafts' => '草稿属于当前选中的账户。',
+			'desktopGuidePlanning' => '规划文章',
+			'desktopGuidePlanningBody' => '确定读者、主要观点和支持细节。',
+			'desktopGuideExample' => '大纲示例',
+			'desktopGuideOutline' => '引言 · 细节 · 结论',
+			'desktopGuideViewExample' => '查看大纲示例',
+			'desktopContentLoadError' => '无法加载内容。',
+			'desktopCloseMenu' => '关闭工作区菜单',
+			'desktopOpenMenu' => '打开工作区菜单',
+			'desktopWorkspace' => '工作区',
+			'desktopCloseGuide' => '关闭写作指南',
+			'desktopOpenGuide' => '打开写作指南',
+			'desktopResizePanes' => '调整窗格大小',
+			'desktopPixels' => ({required Object count}) => '${count} 像素',
+			'desktopRefreshContent' => '刷新内容',
 			_ => null,
 		};
 	}

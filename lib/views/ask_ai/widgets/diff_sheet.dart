@@ -5,6 +5,7 @@ import 'package:markdown_widget/markdown_widget.dart';
 
 import '../../../logic/ask_ai_cubit/ask_ai_cubit.dart';
 import '../../../utils/utils.dart';
+import '../../../utils/desktop_platform.dart';
 import '../../widgets/app_icon.dart';
 import 'sheet_shell.dart';
 
@@ -30,45 +31,60 @@ class AiDiffSheet extends StatelessWidget {
             theme: theme,
             children: [
               // Header
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  kDefaultPadding,
-                  kDefaultPadding,
-                  kDefaultPadding,
-                  kDefaultPadding / 2,
-                ),
-                child: Row(
-                  children: [
-                    Text(
-                      '✦ ',
-                      style: TextStyle(color: theme.primaryColor, fontSize: 13),
-                    ),
-                    Expanded(
-                      child: Text(
-                        '${changedHunks.length} ${t.diff_viewer_title.toUpperCase()}',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: theme.primaryColor,
-                          letterSpacing: 0.4,
-                        ),
+              Builder(
+                builder: (headerContext) => ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: isDesktopPlatform
+                        ? AiSheetSpace.heightOf(headerContext) * 0.36
+                        : double.infinity,
+                  ),
+                  child: SingleChildScrollView(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        kDefaultPadding,
+                        kDefaultPadding,
+                        kDefaultPadding,
+                        kDefaultPadding / 2,
+                      ),
+                      child: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: kDefaultPadding / 2,
+                        runSpacing: kDefaultPadding / 2,
+                        children: [
+                          Text(
+                            '✦ ',
+                            style: TextStyle(
+                              color: theme.primaryColor,
+                              fontSize: 13,
+                            ),
+                          ),
+                          Text(
+                            '${changedHunks.length} ${t.diff_viewer_title.toUpperCase()}',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: theme.primaryColor,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                          _DiffActionBtn(
+                            label: t.diff_viewer_accept_all,
+                            filled: true,
+                            icon: LucideIcons.check,
+                            onTap: () async => cubit.acceptAll(),
+                            theme: theme,
+                          ),
+                          const SizedBox(width: kDefaultPadding / 2),
+                          _DiffActionBtn(
+                            label: t.diff_viewer_reject_all,
+                            filled: false,
+                            icon: LucideIcons.x,
+                            onTap: cubit.rejectAll,
+                            theme: theme,
+                          ),
+                        ],
                       ),
                     ),
-                    _DiffActionBtn(
-                      label: t.diff_viewer_accept_all,
-                      filled: true,
-                      icon: LucideIcons.check,
-                      onTap: () async => cubit.applyChanges(),
-                      theme: theme,
-                    ),
-                    const SizedBox(width: kDefaultPadding / 2),
-                    _DiffActionBtn(
-                      label: t.diff_viewer_reject_all,
-                      filled: false,
-                      icon: LucideIcons.x,
-                      onTap: cubit.rejectAll,
-                      theme: theme,
-                    ),
-                  ],
+                  ),
                 ),
               ),
               Divider(height: 1, thickness: 0.5, color: theme.dividerColor),
@@ -129,7 +145,7 @@ class _DiffActionBtn extends StatelessWidget {
         ? Colors.transparent
         : (isDark ? Colors.white38 : Colors.black26);
 
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(
@@ -146,12 +162,14 @@ class _DiffActionBtn extends StatelessWidget {
           children: [
             Icon(icon, size: 12, color: fgColor),
             const SizedBox(width: kDefaultPadding / 4),
-            Text(
-              label,
-              style: TextStyle(
-                color: fgColor,
-                fontWeight: filled ? FontWeight.w700 : FontWeight.w600,
-                fontSize: 12,
+            Flexible(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: fgColor,
+                  fontWeight: filled ? FontWeight.w700 : FontWeight.w600,
+                  fontSize: 12,
+                ),
               ),
             ),
           ],
@@ -296,7 +314,9 @@ class DiffHunkCard extends StatelessWidget {
                           ),
                         ],
                       )
-                    : Row(
+                    : Wrap(
+                        spacing: kDefaultPadding / 2,
+                        runSpacing: kDefaultPadding / 2,
                         children: [
                           _HunkBtn(
                             label: t.diff_viewer_accept,
@@ -382,7 +402,7 @@ class _HunkBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = filled ? theme.primaryColor : theme.highlightColor;
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(
@@ -399,12 +419,14 @@ class _HunkBtn extends StatelessWidget {
           children: [
             Icon(icon, size: 12, color: filled ? Colors.white : color),
             const SizedBox(width: kDefaultPadding / 4),
-            Text(
-              label,
-              style: TextStyle(
-                color: filled ? Colors.white : color,
-                fontSize: 12,
-                fontWeight: filled ? FontWeight.w700 : FontWeight.w600,
+            Flexible(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: filled ? Colors.white : color,
+                  fontSize: 12,
+                  fontWeight: filled ? FontWeight.w700 : FontWeight.w600,
+                ),
               ),
             ),
           ],

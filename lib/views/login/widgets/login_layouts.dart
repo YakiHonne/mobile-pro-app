@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../utils/utils.dart';
+import '../../../utils/desktop_platform.dart';
 import 'login_brand_column.dart';
 import 'login_card.dart';
 
@@ -38,7 +39,11 @@ class LoginWideLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Expanded(child: LoginBrandColumn()),
+        Expanded(
+          child: isDesktopPlatform
+              ? const SingleChildScrollView(child: LoginBrandColumn())
+              : const LoginBrandColumn(),
+        ),
         Expanded(
           child: Center(
             child: SingleChildScrollView(

@@ -39,6 +39,7 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	TranslationsFr $copyWith({TranslationMetadata<AppLocale, Translations>? meta}) => TranslationsFr(meta: meta ?? this.$meta);
 
 	// Translations
+	@override String get desktopNoteDraftSaveFailed => 'Impossible d’enregistrer le brouillon. Gardez cet éditeur ouvert et réessayez.';
 	@override String get app_name => 'Yaki Pro';
 	@override String get hello => 'Bonjour le monde';
 	@override String get somethingWentWrong => 'Une erreur est survenue !';
@@ -790,6 +791,7 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get ask_ai_send => 'Envoyer';
 	@override String get ask_ai_clear => 'Effacer';
 	@override String get ask_ai_empty_hint => 'Demandez-moi d\'améliorer votre article, de réécrire une section, d\'ajouter une introduction, d\'ajuster le ton, ou tout autre chose.';
+	@override String get ask_ai_stale_editor => 'L’article a changé depuis cette demande. Interrogez à nouveau l’IA pour examiner la version actuelle.';
 	@override String get ask_ai_error => 'Échec de l\'obtention de la réponse de l\'IA';
 	@override String get ask_ai_loading => 'Réflexion…';
 	@override String get ask_ai_premium_required => 'Ask AI est une fonctionnalité Premium';
@@ -993,6 +995,25 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get manage => 'Gérer';
 	@override String get exportAllWallets => 'Exporter tous les portefeuilles';
 	@override String get deleteWalletLocalOnly => 'Cela ne le supprime que de cet appareil. La chaîne de connexion ne peut pas être réémise : exportez-la d\'abord.';
+	@override String get desktopAccountSettings => 'Compte et paramètres';
+	@override String get desktopWriteArticle => 'Écrire un article';
+	@override String get desktopWritingGuide => 'Guide de rédaction';
+	@override String get desktopGuideIntro => 'Commencez par un titre clair, puis développez une idée à la fois.';
+	@override String get desktopGuideDrafts => 'Les brouillons appartiennent au compte sélectionné.';
+	@override String get desktopGuidePlanning => 'Planifier un article';
+	@override String get desktopGuidePlanningBody => 'Choisissez un lecteur, une idée principale et des détails à l’appui.';
+	@override String get desktopGuideExample => 'Exemple de plan';
+	@override String get desktopGuideOutline => 'Introduction · Détails · Conclusion';
+	@override String get desktopGuideViewExample => 'Voir un exemple de plan';
+	@override String get desktopContentLoadError => 'Impossible de charger le contenu.';
+	@override String get desktopCloseMenu => 'Fermer le menu de l’espace de travail';
+	@override String get desktopOpenMenu => 'Ouvrir le menu de l’espace de travail';
+	@override String get desktopWorkspace => 'Espace de travail';
+	@override String get desktopCloseGuide => 'Fermer le guide de rédaction';
+	@override String get desktopOpenGuide => 'Ouvrir le guide de rédaction';
+	@override String get desktopResizePanes => 'Redimensionner les volets';
+	@override String desktopPixels({required Object count}) => '${count} pixels';
+	@override String get desktopRefreshContent => 'Actualiser le contenu';
 }
 
 /// The flat map containing all translations for locale <fr>.
@@ -1003,6 +1024,7 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 extension on TranslationsFr {
 	dynamic _flatMapFunction(String path) {
 		return switch (path) {
+			'desktopNoteDraftSaveFailed' => 'Impossible d’enregistrer le brouillon. Gardez cet éditeur ouvert et réessayez.',
 			'app_name' => 'Yaki Pro',
 			'hello' => 'Bonjour le monde',
 			'somethingWentWrong' => 'Une erreur est survenue !',
@@ -1514,9 +1536,9 @@ extension on TranslationsFr {
 			'analytics_col_reactions' => 'Réactions',
 			'analytics_col_reposts' => 'Repartages',
 			'analytics_col_zaps' => 'Zaps',
-			'analytics_kind_note' => 'Note',
 			_ => null,
 		} ?? switch (path) {
+			'analytics_kind_note' => 'Note',
 			'analytics_kind_article' => 'Article',
 			'analytics_kind_draft' => 'Brouillon',
 			'analytics_no_content_text' => '(aucun contenu)',
@@ -1756,6 +1778,7 @@ extension on TranslationsFr {
 			'ask_ai_send' => 'Envoyer',
 			'ask_ai_clear' => 'Effacer',
 			'ask_ai_empty_hint' => 'Demandez-moi d\'améliorer votre article, de réécrire une section, d\'ajouter une introduction, d\'ajuster le ton, ou tout autre chose.',
+			'ask_ai_stale_editor' => 'L’article a changé depuis cette demande. Interrogez à nouveau l’IA pour examiner la version actuelle.',
 			'ask_ai_error' => 'Échec de l\'obtention de la réponse de l\'IA',
 			'ask_ai_loading' => 'Réflexion…',
 			'ask_ai_premium_required' => 'Ask AI est une fonctionnalité Premium',
@@ -1959,6 +1982,25 @@ extension on TranslationsFr {
 			'manage' => 'Gérer',
 			'exportAllWallets' => 'Exporter tous les portefeuilles',
 			'deleteWalletLocalOnly' => 'Cela ne le supprime que de cet appareil. La chaîne de connexion ne peut pas être réémise : exportez-la d\'abord.',
+			'desktopAccountSettings' => 'Compte et paramètres',
+			'desktopWriteArticle' => 'Écrire un article',
+			'desktopWritingGuide' => 'Guide de rédaction',
+			'desktopGuideIntro' => 'Commencez par un titre clair, puis développez une idée à la fois.',
+			'desktopGuideDrafts' => 'Les brouillons appartiennent au compte sélectionné.',
+			'desktopGuidePlanning' => 'Planifier un article',
+			'desktopGuidePlanningBody' => 'Choisissez un lecteur, une idée principale et des détails à l’appui.',
+			'desktopGuideExample' => 'Exemple de plan',
+			'desktopGuideOutline' => 'Introduction · Détails · Conclusion',
+			'desktopGuideViewExample' => 'Voir un exemple de plan',
+			'desktopContentLoadError' => 'Impossible de charger le contenu.',
+			'desktopCloseMenu' => 'Fermer le menu de l’espace de travail',
+			'desktopOpenMenu' => 'Ouvrir le menu de l’espace de travail',
+			'desktopWorkspace' => 'Espace de travail',
+			'desktopCloseGuide' => 'Fermer le guide de rédaction',
+			'desktopOpenGuide' => 'Ouvrir le guide de rédaction',
+			'desktopResizePanes' => 'Redimensionner les volets',
+			'desktopPixels' => ({required Object count}) => '${count} pixels',
+			'desktopRefreshContent' => 'Actualiser le contenu',
 			_ => null,
 		};
 	}

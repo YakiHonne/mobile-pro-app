@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../utils/desktop_platform.dart';
 import 'package:flutter/services.dart';
 
 import '../../../utils/bot_toast_util.dart';
@@ -27,7 +28,9 @@ class ContentBadge extends StatelessWidget {
       child: Text(
         label.toUpperCase(),
         style: TextStyle(
-          color: primary ? theme.primaryColor : theme.highlightColor,
+          color: isDesktopPlatform
+              ? theme.primaryColorDark
+              : (primary ? theme.primaryColor : theme.highlightColor),
           fontSize: 9,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.4,
@@ -72,7 +75,7 @@ void confirmContentDelete({
     description: desc,
     buttonText: context.t.delete,
     onDelete: () {
-      Navigator.pop(context);
+      Navigator.of(context, rootNavigator: true).pop();
       onDelete();
     },
   );
