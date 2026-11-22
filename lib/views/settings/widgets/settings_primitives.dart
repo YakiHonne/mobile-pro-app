@@ -88,6 +88,8 @@ class SettingsRow extends StatelessWidget {
     final color = destructive ? Colors.red : theme.primaryColorDark;
 
     return InkWell(
+      highlightColor: Colors.transparent,
+      splashColor: Colors.transparent,
       onTap: onTap,
       splashFactory: NoSplash.splashFactory,
       child: Padding(

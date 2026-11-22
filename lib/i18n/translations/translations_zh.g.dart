@@ -607,6 +607,8 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String pricing_plan_activated({required Object plan}) => '${plan} 方案已启用';
 	@override String pricing_renews({required Object date}) => '· 于 ${date} 续订';
 	@override String get pricing_refreshing => '正在刷新你的会话…';
+	@override String get pricing_invoice_session_expired => '账户已更改。请关闭此发票，并使用目标账户重新开始。';
+	@override String get pricing_invoice_update => '此账户收到付款更新。请检查订阅状态；这并不代表此发票已确认付款。';
 	@override String get pricing_connection_lost => '连接已断开。如果已完成付款，请刷新。';
 	@override String get pricing_restore_purchases => '恢复购买';
 	@override String get pricing_restore_nothing => '没有可恢复的购买';
@@ -615,6 +617,9 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_error_iap_already_active => '您在此方案上已有有效订阅。';
 	@override String get pricing_error_iap_manage_in_other_app => '您的订阅是在另一个应用中购买的。请先在该应用中更改或取消。';
 	@override String get pricing_manage_on_store => '管理订阅';
+	@override String get desktop_file_export_unavailable => '桌面版暂不支持导出文件。';
+	@override String get desktop_media_files_unavailable => '桌面版暂不支持媒体和附件。';
+	@override String get desktop_payments_unavailable => '桌面端暂不支持购买和 Stripe 收款设置。';
 	@override String get pricing_web_managed => '你有一个在 yakihonne.pro 管理的有效订阅。请前往该网站更改或取消你的方案。';
 	@override String get sub_managed_via_web => '你的订阅正在生效中。';
 	@override String get pricing_error_checkout => '获取结账链接失败，请重试。';
@@ -660,6 +665,8 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_feature_bar_drilldown => '按笔记/文章点击柱状图下钻分析';
 	@override String get pricing_feature_storage_100 => '100 GB Blossom 媒体存储空间';
 	@override String get pricing_feature_early_access => '抢先体验新功能';
+	@override String get note_desktop_write_something => '写点什么...';
+	@override String get note_desktop_paid_note => '付费笔记';
 	@override String get note_editor_placeholder => '你在想些什么？';
 	@override String get note_editor_publish => '发布';
 	@override String get note_editor_preview => '预览';
@@ -1005,6 +1012,9 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get desktopGuideExample => '大纲示例';
 	@override String get desktopGuideOutline => '引言 · 细节 · 结论';
 	@override String get desktopGuideViewExample => '查看大纲示例';
+	@override String get desktopContentMayBeIncomplete => '结果可能不完整。请刷新后再次查看。';
+	@override String get desktopRelayAccepted => '一个中继已接受请求。最终送达尚未确认；重试前请检查目标位置。';
+	@override String get desktopSendUnconfirmed => '无法确认是否发送。草稿未被清除。重试前请先检查目标位置。';
 	@override String get desktopContentLoadError => '无法加载内容。';
 	@override String get desktopCloseMenu => '关闭工作区菜单';
 	@override String get desktopOpenMenu => '打开工作区菜单';
@@ -1594,6 +1604,8 @@ extension on TranslationsZh {
 			'pricing_plan_activated' => ({required Object plan}) => '${plan} 方案已启用',
 			'pricing_renews' => ({required Object date}) => '· 于 ${date} 续订',
 			'pricing_refreshing' => '正在刷新你的会话…',
+			'pricing_invoice_session_expired' => '账户已更改。请关闭此发票，并使用目标账户重新开始。',
+			'pricing_invoice_update' => '此账户收到付款更新。请检查订阅状态；这并不代表此发票已确认付款。',
 			'pricing_connection_lost' => '连接已断开。如果已完成付款，请刷新。',
 			'pricing_restore_purchases' => '恢复购买',
 			'pricing_restore_nothing' => '没有可恢复的购买',
@@ -1602,6 +1614,9 @@ extension on TranslationsZh {
 			'pricing_error_iap_already_active' => '您在此方案上已有有效订阅。',
 			'pricing_error_iap_manage_in_other_app' => '您的订阅是在另一个应用中购买的。请先在该应用中更改或取消。',
 			'pricing_manage_on_store' => '管理订阅',
+			'desktop_file_export_unavailable' => '桌面版暂不支持导出文件。',
+			'desktop_media_files_unavailable' => '桌面版暂不支持媒体和附件。',
+			'desktop_payments_unavailable' => '桌面端暂不支持购买和 Stripe 收款设置。',
 			'pricing_web_managed' => '你有一个在 yakihonne.pro 管理的有效订阅。请前往该网站更改或取消你的方案。',
 			'sub_managed_via_web' => '你的订阅正在生效中。',
 			'pricing_error_checkout' => '获取结账链接失败，请重试。',
@@ -1647,6 +1662,8 @@ extension on TranslationsZh {
 			'pricing_feature_bar_drilldown' => '按笔记/文章点击柱状图下钻分析',
 			'pricing_feature_storage_100' => '100 GB Blossom 媒体存储空间',
 			'pricing_feature_early_access' => '抢先体验新功能',
+			'note_desktop_write_something' => '写点什么...',
+			'note_desktop_paid_note' => '付费笔记',
 			'note_editor_placeholder' => '你在想些什么？',
 			'note_editor_publish' => '发布',
 			'note_editor_preview' => '预览',
@@ -1992,6 +2009,9 @@ extension on TranslationsZh {
 			'desktopGuideExample' => '大纲示例',
 			'desktopGuideOutline' => '引言 · 细节 · 结论',
 			'desktopGuideViewExample' => '查看大纲示例',
+			'desktopContentMayBeIncomplete' => '结果可能不完整。请刷新后再次查看。',
+			'desktopRelayAccepted' => '一个中继已接受请求。最终送达尚未确认；重试前请检查目标位置。',
+			'desktopSendUnconfirmed' => '无法确认是否发送。草稿未被清除。重试前请先检查目标位置。',
 			'desktopContentLoadError' => '无法加载内容。',
 			'desktopCloseMenu' => '关闭工作区菜单',
 			'desktopOpenMenu' => '打开工作区菜单',

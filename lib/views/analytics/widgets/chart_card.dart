@@ -1,3 +1,4 @@
+import '../../widgets/adaptive_modal.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -23,7 +24,7 @@ const _kPeriods = [
 const _kBasicAllowedDays = {7, 30, 90};
 
 Future<void> _showHistoryUpsell(BuildContext context) {
-  return showModalBottomSheet<void>(
+  return showAdaptiveModal<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -46,7 +47,7 @@ Future<void> _showHistoryUpsell(BuildContext context) {
 /// the basic plan — the same modal
 /// regardless of which chart, per the "Content Drill-Down" design.
 Future<void> _showContentDrilldownUpsell(BuildContext context) {
-  return showModalBottomSheet<void>(
+  return showAdaptiveModal<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -353,6 +354,8 @@ class _PeriodPicker extends StatelessWidget {
         final active = days == p.days;
         final locked = !hasFullAccess && !_kBasicAllowedDays.contains(p.days);
         return InkWell(
+          highlightColor: Colors.transparent,
+          splashColor: Colors.transparent,
           onTap: locked ? onLocked : () => onChanged(p.days),
           borderRadius: BorderRadius.circular(kDefaultPadding / 4),
           child: AnimatedContainer(

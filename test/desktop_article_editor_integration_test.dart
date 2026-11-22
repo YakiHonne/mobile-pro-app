@@ -127,7 +127,7 @@ class FixtureContentCubit extends ContentCubit {
 }
 
 void main() {
-  testWidgets('editor title has Material without an enclosing Scaffold', (
+  testWidgets('desktop article body opens without a title field', (
     tester,
   ) async {
     currentSigner = FixtureSigner();
@@ -142,7 +142,39 @@ void main() {
       ),
     );
     await tester.pump();
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byType(QuillEditor), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byTooltip(t.energy_mapper_close)).dx,
+      lessThan(20),
+    );
+    expect(
+      tester.getTopLeft(find.text(t.article_editor_next)).dx,
+      greaterThan(500),
+    );
+    expect(find.byTooltip(t.article_editor_tag_user), findsNothing);
+    await tester.tap(find.byTooltip('More'));
+    await tester.pump();
+    expect(find.byTooltip(t.article_editor_tag_user), findsOneWidget);
+    await tester.tap(find.byTooltip('Less'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    tester
+        .widget<QuillEditor>(find.byType(QuillEditor))
+        .controller
+        .replaceText(
+          0,
+          0,
+          'Synthetic body',
+          const TextSelection.collapsed(offset: 14),
+        );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text(t.article_editor_next));
+    await tester.pumpAndSettle();
     expect(find.byType(TextField), findsWidgets);
+    expect(find.text(t.article_editor_title_placeholder), findsWidgets);
+    await tester.enterText(find.byType(TextField).first, 'Synthetic title');
+    await tester.pump();
     expect(tester.takeException(), isNull);
     await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox.shrink());
@@ -324,7 +356,9 @@ void main() {
   });
   for (final size in [
     const Size(360, 240),
+    const Size(390, 844),
     const Size(700, 500),
+    const Size(768, 1024),
     const Size(1200, 800),
   ]) {
     testWidgets('Content states and long draft fit at $size', (tester) async {
@@ -545,7 +579,10 @@ void main() {
     cubit.fail();
     await tester.pumpAndSettle();
     expect(find.text('Remote fixture draft'), findsOneWidget);
-    await tester.tap(find.text('Retry'));
+    expect(find.text(t.desktopContentMayBeIncomplete), findsOneWidget);
+    Focus.of(tester.element(find.text(t.sub_retry))).requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
     expect(cubit.retries, 1);
     await tester.tap(find.text('Remote fixture draft'));

@@ -21,9 +21,14 @@ class NoteCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: theme.cardColor,
+        color: isDesktopPlatform
+            ? theme.scaffoldBackgroundColor
+            : theme.cardColor,
         borderRadius: BorderRadius.circular(kDefaultPadding / 2 + 2),
-        border: Border.all(color: theme.dividerColor),
+        border: Border.all(
+          color: theme.dividerColor,
+          width: isDesktopPlatform ? .5 : 1,
+        ),
       ),
       padding: const EdgeInsets.fromLTRB(
         kDefaultPadding / 2 + 2,

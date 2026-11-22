@@ -3,6 +3,8 @@ import 'dart:developer';
 
 import 'package:bip340/bip340.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nostr_core_enhanced/models/models.dart';
 import 'package:nostr_core_enhanced/nostr/event_signer/remote_event_signer.dart';
@@ -672,7 +674,15 @@ class SettingsCubit extends Cubit<SettingsState> {
                     ),
             );
             await localDatabaseRepository.verifyPersistedIdentity();
-          } catch (_) {
+          } catch (error) {
+            if (kDebugMode) {
+              debugPrint('Desktop identity login failed during secure storage.');
+              if (error is PlatformException &&
+                  error.code == 'Unexpected security result code' &&
+                  error.details is int) {
+                debugPrint('Keychain status: ${error.details as int}');
+              }
+            }
             _identityRestartRequired = true;
             _key = null;
             await saveAndUpdate();
@@ -698,6 +708,9 @@ class SettingsCubit extends Cubit<SettingsState> {
               await mediaServersCubit.loadMediaManager();
             }
           } catch (_) {
+            if (kDebugMode) {
+              debugPrint('Desktop identity login failed after secure storage.');
+            }
             _identityRestartRequired = true;
             _key = null;
             _isExternalSigner = false;

@@ -1,3 +1,4 @@
+import 'adaptive_modal.dart';
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'dart:async';
 
@@ -16,6 +17,8 @@ import '../../common/media_handler/media_handler.dart';
 import '../../utils/utils.dart';
 import '../gallery_view/gallery_view.dart';
 import 'app_icon.dart';
+import 'desktop_media_unavailable.dart';
+import '../../utils/desktop_platform.dart';
 import 'content_renderer/url_type_checker.dart';
 import 'media_components/video_download.dart';
 import 'media_components/video_thumbnail.dart';
@@ -116,15 +119,18 @@ class AudioDisplayer extends StatefulWidget {
 
 class _AudioDisplayerState extends State<AudioDisplayer>
     with WidgetsBindingObserver {
-  final _player = ja.AudioPlayer();
+  late final ja.AudioPlayer _player;
   final combinedController = StreamController<PositionData>();
   final List<StreamSubscription> _subscriptions = [];
 
   @override
   void initState() {
     super.initState();
-    ambiguate(WidgetsBinding.instance)?.addObserver(this);
-    _init();
+    if (!isDesktopPlatform) {
+      _player = ja.AudioPlayer();
+      ambiguate(WidgetsBinding.instance)?.addObserver(this);
+      _init();
+    }
   }
 
   Future<void> _init() async {
@@ -195,19 +201,20 @@ class _AudioDisplayerState extends State<AudioDisplayer>
       sub.cancel();
     }
     combinedController.close();
-    _player.dispose();
+    if (!isDesktopPlatform) _player.dispose();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused) {
+    if (!isDesktopPlatform && state == AppLifecycleState.paused) {
       _player.stop();
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (isDesktopPlatform) return const DesktopMediaPlaceholder();
     return Container(
       padding: const EdgeInsets.symmetric(vertical: kDefaultPadding / 2),
       decoration: BoxDecoration(
@@ -423,7 +430,10 @@ class _CustomVideoPlayerState extends State<CustomVideoPlayer> {
   @override
   void initState() {
     super.initState();
-    if (videoControllerManagerCubit.getVideoController(widget.link) != null) {
+    if (isDesktopPlatform) {
+      autoplay = false;
+    } else if (videoControllerManagerCubit.getVideoController(widget.link) !=
+        null) {
       autoplay = true;
     } else {
       autoplay = widget.autoPlay;
@@ -437,6 +447,7 @@ class _CustomVideoPlayerState extends State<CustomVideoPlayer> {
 
   @override
   Widget build(BuildContext context) {
+    if (isDesktopPlatform) return const DesktopMediaPlaceholder();
     return Padding(
       padding: widget.removePadding != null
           ? EdgeInsets.zero
@@ -547,6 +558,7 @@ class _RegularVideoPlayerState extends State<RegularVideoPlayer> {
     _ownerId = '${widget.link}_${DateTime.now().microsecondsSinceEpoch}';
 
     _usedUrl = widget.link;
+    if (isDesktopPlatform) return;
 
     videoControllerManagerCubit.acquireVideo(
       _usedUrl,
@@ -560,7 +572,7 @@ class _RegularVideoPlayerState extends State<RegularVideoPlayer> {
         _usedUrl = url;
       },
       onDownloadVideo: (url) {
-        showModalBottomSheet(
+        showAdaptiveModal(
           context: context,
           elevation: 0,
           builder: (_) {
@@ -578,12 +590,15 @@ class _RegularVideoPlayerState extends State<RegularVideoPlayer> {
 
   @override
   void dispose() {
-    videoControllerManagerCubit.releaseVideo(url: _usedUrl, id: _ownerId);
+    if (!isDesktopPlatform) {
+      videoControllerManagerCubit.releaseVideo(url: _usedUrl, id: _ownerId);
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (isDesktopPlatform) return const DesktopMediaPlaceholder();
     return StreamBuilder<void>(
       stream: videoControllerManagerCubit.watchUrl(_usedUrl),
       builder: (context, _) {

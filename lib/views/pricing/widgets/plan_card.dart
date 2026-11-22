@@ -3,6 +3,7 @@ import 'package:flutter_scroll_shadow/flutter_scroll_shadow.dart';
 
 import '../../../models/yakipro_pricing_plan_model.dart';
 import '../../../utils/utils.dart';
+import '../../../utils/desktop_platform.dart';
 
 class PlanCard extends StatelessWidget {
   const PlanCard({
@@ -99,7 +100,7 @@ class PlanCard extends StatelessWidget {
               ),
             ],
           ),
-          if (!kIapEnabled)
+          if (!kIapEnabled || isDesktopPlatform)
             Text(
               isLn
                   ? context.t.pricing_approx_usd(price: plan.price)

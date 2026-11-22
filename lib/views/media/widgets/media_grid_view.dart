@@ -138,12 +138,15 @@ class MediaGridItem extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: kDefaultPadding / 4),
-                          Text(
-                            formatMediaBytes(item.media.size),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: Theme.of(context).primaryColorDark,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 9,
+                          Flexible(
+                            child: Text(
+                              formatMediaBytes(item.media.size),
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: Theme.of(context).primaryColorDark,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 9,
+                              ),
                             ),
                           ),
                         ],

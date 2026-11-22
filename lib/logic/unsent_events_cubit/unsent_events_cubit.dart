@@ -8,6 +8,7 @@ import 'package:yaki_pro/common/functions/diverse_functions.dart';
 
 import '../../repositories/nostr_functions_repository.dart';
 import '../../utils/utils.dart';
+import '../../utils/desktop_platform.dart';
 
 part 'unsent_events_state.dart';
 
@@ -19,7 +20,7 @@ class UnsentEventsCubit extends Cubit<UnsentEventsState> {
 
   UnsentEventsCubit() : super(const UnsentEventsState());
 
-  late StreamSubscription connectivityStream;
+  StreamSubscription? connectivityStream;
   bool isProcessing = false;
   bool hasConnection = connectivityService
       .isConnected; // Fixed typo: hasConnectiom -> hasConnection
@@ -54,6 +55,9 @@ class UnsentEventsCubit extends Cubit<UnsentEventsState> {
   }
 
   Future<void> processUnsentEvents({bool checkRelays = false}) async {
+    // The legacy queue has no durable per-account outcome or acknowledgement
+    // contract. A reconnect must not silently replay ambiguous desktop sends.
+    if (isDesktopPlatform) return;
     if (checkRelays) {
       await nc.forceReconnect();
     }
@@ -89,19 +93,18 @@ class UnsentEventsCubit extends Cubit<UnsentEventsState> {
           }
 
           try {
-            await NostrFunctionsRepository.sendEvent(
+            final accepted = await NostrFunctionsRepository.sendEvent(
               event: event,
               setProgress: false,
               relays: relays,
               relyOnUnsentEvents: false,
             );
+            if (accepted) removeUnsentEvent(id);
           } catch (e) {
             // Log error but continue processing other events
             if (kDebugMode) {
               print('Failed to send event ${event.id}: $e');
             }
-          } finally {
-            removeUnsentEvent(id);
           }
 
           // Add delay between sends to avoid overwhelming the relay
@@ -180,7 +183,7 @@ class UnsentEventsCubit extends Cubit<UnsentEventsState> {
 
   @override
   Future<void> close() async {
-    await connectivityStream.cancel();
+    await connectivityStream?.cancel();
     _processingTimer?.cancel();
     return super.close();
   }

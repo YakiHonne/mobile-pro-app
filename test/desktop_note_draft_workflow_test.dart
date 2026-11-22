@@ -677,6 +677,7 @@ void main() {
                         if (sends == 1) return Future.value(false);
                         if (sends == 2) return delayed.future;
                         if (sends == 3) return Future.value(true);
+                        if (sends == 4) throw StateError('synthetic timeout');
                         return stale.future;
                       },
                     ),
@@ -737,6 +738,11 @@ void main() {
       tester.widget<NoteAppBar>(find.byType(NoteAppBar)).onPublish();
       await tester.pump();
       expect(sends, 4);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(drafts.userDrafts!.noteDraft, 'Old account in flight');
+      tester.widget<NoteAppBar>(find.byType(NoteAppBar)).onPublish();
+      await tester.pump();
+      expect(sends, 5);
       drafts.active = false;
       currentSigner = FixtureSigner('other-account');
       stale.complete(true);
@@ -810,7 +816,10 @@ void main() {
     expect(successes, 0);
     expect(note.state.imetas.single['x'], 'synthetic');
     await send();
-    expect(successes, 1);
+    expect(
+      successes,
+      0,
+    ); // A relay acknowledgement is not schedule confirmation.
     expect(captured!.tags.any((tag) => tag.contains('x synthetic')), isTrue);
     expect(captured!.tags.any((tag) => tag.first == 'nip63'), isTrue);
     expect(captured!.createdAt, when.millisecondsSinceEpoch ~/ 1000);
@@ -946,4 +955,51 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
+  testWidgets(
+    'newer attachment supersedes a late result and disposal is safe',
+    (tester) async {
+      final draft = NoteDraftFixture();
+      nostrRepository = draft;
+      currentSigner = FixtureSigner();
+      subscriptionCubit = SubscriptionCubit();
+      addTearDown(subscriptionCubit.close);
+      addTearDown(() => currentSigner = null);
+      final first = Completer<Map<String, String>?>();
+      final second = Completer<Map<String, String>?>();
+      final third = Completer<Map<String, String>?>();
+      var calls = 0;
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            home: Sizer(
+              builder: (_, _, _) => Scaffold(
+                body: NoteEditorScreen(
+                  pickAndUploadMedia: () =>
+                      [first, second, third][calls++].future,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText).first, 'Unsent');
+      final toolbar = tester.widget<NoteToolbar>(find.byType(NoteToolbar));
+      toolbar.onMedia();
+      toolbar.onMedia();
+      second.complete({'url': 'https://example.invalid/new.png'});
+      await tester.pump();
+      first.complete({'url': 'https://example.invalid/old.png'});
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(draft.userDrafts!.noteDraft, contains('new.png'));
+      expect(draft.userDrafts!.noteDraft, isNot(contains('old.png')));
+      toolbar.onMedia();
+      await tester.pumpWidget(const SizedBox.shrink());
+      third.complete({'url': 'https://example.invalid/disposed.png'});
+      await tester.pumpAndSettle();
+      expect(draft.userDrafts!.noteDraft, isNot(contains('disposed.png')));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

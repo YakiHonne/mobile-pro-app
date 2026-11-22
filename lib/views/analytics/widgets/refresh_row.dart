@@ -25,6 +25,8 @@ class AnalyticsRefreshRow extends StatelessWidget {
         child: Align(
           alignment: Alignment.centerRight,
           child: InkWell(
+            highlightColor: Colors.transparent,
+            splashColor: Colors.transparent,
             onTap: () => context.read<AnalyticsCubit>().refresh(),
             borderRadius: BorderRadius.circular(kDefaultPadding),
             child: Container(

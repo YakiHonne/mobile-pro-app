@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 
 import '../../logic/subscribers_cubit/subscribers_cubit.dart';
+import '../../utils/desktop_platform.dart';
 import '../../utils/utils.dart';
 import '../main/home_screen.dart';
 import 'widgets/delegated_tab.dart';
@@ -79,6 +80,7 @@ class _SubscribersBodyState extends State<_SubscribersBody>
         final topInset = widget.topInsetOverride ?? insets?.topInset ?? 0;
 
         return ReadableColumn(
+          maxWidth: isDesktopPlatform ? 1200 : 720,
           child: RefreshIndicator(
             onRefresh: () => context.read<SubscribersCubit>().load(),
             child: CustomScrollView(
@@ -103,7 +105,7 @@ class _SubscribersBodyState extends State<_SubscribersBody>
                     ),
                   ),
                 ),
-                if (context.isTablet)
+                if (!isDesktopPlatform && context.isTablet)
                   SliverToBoxAdapter(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -165,18 +167,8 @@ class _SubscribersBodyState extends State<_SubscribersBody>
                     ),
                   )
                 else ...[
-                  SliverToBoxAdapter(child: SubscribersTabBar(tabs: _tabs)),
                   SliverToBoxAdapter(
-                    // ponytail: only the selected tab is built — a TabBarView
-                    // is a PageView and cannot size itself to its content.
-                    child: AnimatedBuilder(
-                      animation: _tabs,
-                      builder: (context, _) => const [
-                        DelegatedTab(),
-                        DirectTab(),
-                        PaymentsTab(),
-                      ][_tabs.index],
-                    ),
+                    child: SubscribersTabbedSections(tabs: _tabs),
                   ),
                 ],
                 SliverToBoxAdapter(
@@ -187,6 +179,31 @@ class _SubscribersBodyState extends State<_SubscribersBody>
           ),
         );
       },
+    );
+  }
+}
+
+/// Shows one section at a time within the enclosing scroll view.
+class SubscribersTabbedSections extends StatelessWidget {
+  const SubscribersTabbedSections({super.key, required this.tabs});
+
+  final TabController tabs;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SubscribersTabBar(tabs: tabs),
+        AnimatedBuilder(
+          animation: tabs,
+          builder: (context, _) => const [
+            DelegatedTab(),
+            DirectTab(),
+            PaymentsTab(),
+          ][tabs.index],
+        ),
+      ],
     );
   }
 }

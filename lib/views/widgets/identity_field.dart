@@ -125,7 +125,14 @@ class IdentityField extends StatelessWidget {
                 AppIcon(prefixIcon!, size: 18, color: theme.highlightColor),
                 const SizedBox(width: kDefaultPadding / 4),
               ],
-              if (prefix != null) Text(prefix!, style: affix),
+              if (prefix != null)
+                Flexible(
+                  child: Text(
+                    prefix!,
+                    style: affix,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               Expanded(
                 child: TextField(
                   controller: controller,
@@ -147,7 +154,14 @@ class IdentityField extends StatelessWidget {
                   ),
                 ),
               ),
-              if (suffix != null) Text(suffix!, style: affix),
+              if (suffix != null)
+                Flexible(
+                  child: Text(
+                    suffix!,
+                    style: affix,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               if (trailing != null) ...[
                 const SizedBox(width: kDefaultPadding / 4),
                 trailing!,

@@ -35,21 +35,25 @@ class YakiProAuthCubit extends Cubit<YakiProAuthState> {
   /// pass [force] for a user-initiated refresh.
   Future<void> syncUser({bool force = false}) async {
     if (state.status != YakiProAuthStatus.loggedIn || syncPaused) return;
+    final account = currentSigner?.getPublicKey();
     if (!force &&
         _lastSync != null &&
         DateTime.now().difference(_lastSync!) < const Duration(minutes: 1)) {
       return;
     }
     await refreshSubscriptionStatus();
+    if (account == null ||
+        currentSigner?.getPublicKey() != account ||
+        state.pubkey != account ||
+        state.status != YakiProAuthStatus.loggedIn) {
+      return;
+    }
     unawaited(subscriptionCubit.loadViewData());
   }
 
   void _startSync() {
     _syncTimer?.cancel();
-    _syncTimer = Timer.periodic(
-      const Duration(minutes: 10),
-      (_) => syncUser(),
-    );
+    _syncTimer = Timer.periodic(const Duration(minutes: 10), (_) => syncUser());
     _lifecycle ??= AppLifecycleListener(onResume: syncUser);
   }
 
@@ -138,13 +142,19 @@ class YakiProAuthCubit extends Cubit<YakiProAuthState> {
   /// Fetches fresh subscription status and merges it into the current user.
   /// If no user exists yet (e.g. after checkSession), builds one from the data.
   Future<void> refreshSubscriptionStatus() async {
+    final account = currentSigner?.getPublicKey();
+    final sessionKey = state.pubkey;
+    bool sameSession() =>
+        currentSigner?.getPublicKey() == account &&
+        state.pubkey == sessionKey &&
+        state.status != YakiProAuthStatus.loggedOut;
     _lastSync = DateTime.now();
     try {
       final data = await HttpFunctionsRepository.yakiProGetSubscriptionStatus();
       if (data == null) return;
       // A logout can land while this call is in flight; don't resurrect the
       // user it just cleared.
-      if (state.status == YakiProAuthStatus.loggedOut) return;
+      if (!sameSession()) return;
 
       final sub = YakiProSubscriptionStatus.fromJson(data);
       final pubkey = state.pubkey ?? currentSigner?.getPublicKey() ?? '';
@@ -181,7 +191,7 @@ class YakiProAuthCubit extends Cubit<YakiProAuthState> {
     } catch (e) {
       lg.e('YakiProAuthCubit.refreshSubscriptionStatus: $e');
     } finally {
-      if (state.status != YakiProAuthStatus.loggedOut) {
+      if (sameSession()) {
         emit(state.copyWith(subscriptionChecked: true));
       }
     }

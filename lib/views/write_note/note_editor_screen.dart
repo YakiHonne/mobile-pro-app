@@ -1,3 +1,4 @@
+import '../widgets/adaptive_modal.dart';
 // ignore_for_file: use_build_context_synchronously
 
 import 'dart:async';
@@ -82,6 +83,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   late final String? _editorOwner;
   late final EventSigner? _editorSigner;
   int _mentionRequest = 0;
+  int _mediaRequest = 0;
 
   bool get _isCurrentEditor =>
       mounted &&
@@ -342,13 +344,20 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   Future<void> _pickMedia() async {
+    if (isDesktopPlatform && widget.pickAndUploadMedia == null) {
+      BotToastUtils.showError(t.desktop_media_files_unavailable);
+      return;
+    }
+    final request = ++_mediaRequest;
     final Map<String, String>? data;
     try {
       if (widget.pickAndUploadMedia != null) {
         data = await widget.pickAndUploadMedia!();
       } else {
         final file = await MediaHandler.selectMedia(MediaType.gallery);
-        if (file == null || !_isCurrentEditor) return;
+        if (file == null || !_isCurrentEditor || request != _mediaRequest) {
+          return;
+        }
         final cancel = BotToastUtils.showLoading();
         try {
           data = await mediaServersCubit.uploadMedia(file: file);
@@ -358,10 +367,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       }
     } catch (_) {
       if (!isDesktopPlatform) rethrow;
-      if (_isCurrentEditor) BotToastUtils.showError(t.media_upload_failed);
+      if (_isCurrentEditor && request == _mediaRequest) {
+        BotToastUtils.showError(t.media_upload_failed);
+      }
       return;
     }
-    if (!_isCurrentEditor || data == null) return;
+    if (!_isCurrentEditor || request != _mediaRequest || data == null) return;
     if (data['url'] != null) {
       _cubit.addMedia([data]);
       _saveDraft();
@@ -373,6 +384,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   Future<void> _pickGif() async {
+    if (isDesktopPlatform) {
+      BotToastUtils.showError(t.desktop_media_files_unavailable);
+      return;
+    }
     final url = await showGiphyPicker(context);
     if (url == null || !_isCurrentEditor) return;
     appendTextToPosition(controller: _controller, textToAppend: '\n$url\n');
@@ -385,7 +400,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       final initial = _scheduled != null && _scheduled!.isAfter(now)
           ? _scheduled!
           : now;
-      showModalBottomSheet<void>(
+      showAdaptiveModal<void>(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
@@ -602,18 +617,22 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   editorHeight,
                   Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 720),
+                      constraints: BoxConstraints(
+                        maxWidth: isDesktopPlatform ? double.infinity : 720,
+                      ),
                       child: ListView(
                         padding: EdgeInsets.symmetric(
                           horizontal: kDefaultPadding / 2,
-                          vertical: kDefaultPadding / 4,
+                          vertical: isDesktopPlatform
+                              ? kDefaultPadding * 0.75
+                              : kDefaultPadding / 4,
                         ),
                         children: [
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               ProfilePicture2(
-                                size: 38,
+                                size: isDesktopPlatform ? 35 : 38,
                                 pubkey: myMeta.pubkey,
                                 image: myMeta.picture,
                                 padding: 0,
@@ -626,6 +645,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
+                                    if (isDesktopPlatform)
+                                      const SizedBox(
+                                        height: kDefaultPadding / 3,
+                                      ),
                                     BlocBuilder<WriteNoteCubit, WriteNoteState>(
                                       buildWhen: (p, c) =>
                                           p.isQuotedContentAvailable !=
@@ -645,6 +668,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                       },
                                     ),
                                     ClipboardPasteMentionTextField(
+                                      isCurrent: () => _isCurrentEditor,
                                       controller: _controller,
                                       focusNode: _focusNode,
                                       autofocus: true,
@@ -658,7 +682,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                       onChanged: (_) {},
                                       style: theme.textTheme.bodyMedium!,
                                       decoration: InputDecoration(
-                                        hintText: t.note_editor_placeholder,
+                                        hintText: isDesktopPlatform
+                                            ? t.note_desktop_write_something
+                                            : t.note_editor_placeholder,
                                         hintStyle: theme.textTheme.bodyMedium
                                             ?.copyWith(
                                               color: theme.highlightColor,
@@ -709,11 +735,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     ),
                   ),
                 ),
-                UsageGate(
-                  builder: (_) => NoteEnergyMapperBanner(
-                    onTap: () => showEnergyMapper(context, _controller.getText),
+                if (!isDesktopPlatform)
+                  UsageGate(
+                    builder: (_) => NoteEnergyMapperBanner(
+                      onTap: () =>
+                          showEnergyMapper(context, _controller.getText),
+                    ),
                   ),
-                ),
                 if (_showSuggestions)
                   MentionSuggestionList(
                     suggestions: _suggestions,
@@ -722,7 +750,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 const Divider(height: 1, thickness: 0.5),
                 Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 720),
+                    constraints: BoxConstraints(
+                      maxWidth: isDesktopPlatform ? double.infinity : 720,
+                    ),
                     child: NoteToolbar(
                       scheduled: _scheduled,
                       isPremium: _isPremium,
@@ -730,6 +760,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       onGif: _pickGif,
                       onSchedule: _openSchedulePicker,
                       onPremium: _togglePremium,
+                      desktopEnergyMapper: UsageGate(
+                        builder: (_) => NoteEnergyMapperBanner(
+                          compact: true,
+                          onTap: () =>
+                              showEnergyMapper(context, _controller.getText),
+                        ),
+                      ),
                     ),
                   ),
                 ),

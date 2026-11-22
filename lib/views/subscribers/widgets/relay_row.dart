@@ -1,3 +1,5 @@
+import '../../widgets/adaptive_modal.dart';
+import '../../../desktop/workspace/desktop_workspace_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
@@ -203,11 +205,8 @@ class _RelayAction extends StatelessWidget {
         return pRow != cRow;
       },
       builder: (context, state) {
-        final currentRow =
-            (isDiscovery ? state.discoveryRows : state.relayRows).firstWhere(
-              (r) => r.url == row.url,
-              orElse: () => row,
-            );
+        final currentRow = (isDiscovery ? state.discoveryRows : state.relayRows)
+            .firstWhere((r) => r.url == row.url, orElse: () => row);
         final isChecking =
             currentRow.memberStatus == RelayMemberStatus.checking;
         final isMember = currentRow.memberStatus == RelayMemberStatus.member;
@@ -219,10 +218,7 @@ class _RelayAction extends StatelessWidget {
         if (isDiscovery) {
           final isAlreadyAdded = state.relayRows.any((r) => r.url == row.url);
           if (isAlreadyAdded) {
-            return _SmallButton(
-              label: context.t.relays_added,
-              disabled: true,
-            );
+            return _SmallButton(label: context.t.relays_added, disabled: true);
           }
 
           // Already a member — the relay just isn't in the list yet, so there
@@ -294,14 +290,14 @@ class _RelayAction extends StatelessWidget {
   Future<void> _showJoinDialog(BuildContext context, String url) async {
     // Joining a premium relay is a paid feature; a trial goes to pricing.
     if (needsUpgradeForPremium(yakiProAuthCubit.state.user)) {
-      Navigator.of(context).push(PricingScreen.route());
+      DesktopPaneNavigation.push(context, PricingScreen.route());
       return;
     }
 
     final cubit = context.read<SubscribersCubit>();
     final addFailed = context.t.relays_add_failed;
 
-    final joined = await showModalBottomSheet<bool>(
+    final joined = await showAdaptiveModal<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

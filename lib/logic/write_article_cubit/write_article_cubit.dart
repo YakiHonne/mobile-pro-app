@@ -292,6 +292,7 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
                 event: event,
                 relays: relays,
                 setProgress: true,
+                relyOnUnsentEvents: !isDesktopPlatform,
               ));
 
       if (!_canPublishFor(signer)) return;
@@ -303,21 +304,36 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
           return;
         }
         if (_canChangeDraft) nostrRepository.saveArticleDraft(article: '');
-        if (!isDraft && article != null && article!.isDraft) {
+        if (!isDesktopPlatform &&
+            !isDraft &&
+            article != null &&
+            article!.isDraft) {
           await NostrFunctionsRepository.deleteEvent(eventId: article!.id);
           if (!_canPublishFor(signer)) return;
         }
         BotToastUtils.showSuccess(
-          isDraft ? t.article_editor_draft_saved : t.article_editor_published,
+          isDesktopPlatform
+              ? t.desktopRelayAccepted
+              : (isDraft
+                    ? t.article_editor_draft_saved
+                    : t.article_editor_published),
         );
         onSuccess(!isDraft ? Article.fromEvent(event) : null);
       } else {
-        BotToastUtils.showError(t.article_editor_error_sending);
+        BotToastUtils.showError(
+          isDesktopPlatform
+              ? t.desktopSendUnconfirmed
+              : t.article_editor_error_sending,
+        );
       }
     } catch (e) {
       cancel.call();
       if (_canPublishFor(signer)) {
-        BotToastUtils.showError(t.article_editor_error_sending);
+        BotToastUtils.showError(
+          isDesktopPlatform
+              ? t.desktopSendUnconfirmed
+              : t.article_editor_error_sending,
+        );
       }
     }
   }

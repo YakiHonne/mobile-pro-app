@@ -8,6 +8,7 @@ import 'package:yaki_pro/utils/theme/custom/buttons_theme.dart';
 import '../../common/media_handler/media_handler.dart';
 import '../../logic/write_article_cubit/write_article_cubit.dart';
 import '../../utils/bot_toast_util.dart';
+import '../../utils/desktop_platform.dart';
 import '../../utils/utils.dart';
 import '../pricing/premium_gate.dart';
 import 'widgets/article_publish_sections.dart';
@@ -43,6 +44,7 @@ class _ArticlePublishSheetState extends State<ArticlePublishSheet> {
     }
   }
 
+  final _titleController = TextEditingController();
   final _summaryController = TextEditingController();
   final _tagController = TextEditingController();
   bool _publishing = false;
@@ -50,17 +52,23 @@ class _ArticlePublishSheetState extends State<ArticlePublishSheet> {
   @override
   void initState() {
     super.initState();
+    _titleController.text = context.read<WriteArticleCubit>().state.title;
     _summaryController.text = context.read<WriteArticleCubit>().state.excerpt;
   }
 
   @override
   void dispose() {
+    _titleController.dispose();
     _summaryController.dispose();
     _tagController.dispose();
     super.dispose();
   }
 
   Future<void> _pickCover() async {
+    if (isDesktopPlatform) {
+      BotToastUtils.showError(t.desktop_media_files_unavailable);
+      return;
+    }
     final file = await MediaHandler.selectMedia(MediaType.image);
     if (file == null || !mounted) return;
     final cubit = context.read<WriteArticleCubit>();
@@ -80,6 +88,11 @@ class _ArticlePublishSheetState extends State<ArticlePublishSheet> {
 
   Future<void> _publish(bool isDraft) async {
     if (_publishing) return;
+    if (context.read<WriteArticleCubit>().state.title.trim().isEmpty ||
+        context.read<WriteArticleCubit>().state.content.trim().isEmpty) {
+      BotToastUtils.showError(t.article_editor_empty_error);
+      return;
+    }
     final signer = currentSigner;
     if (signer == null) return;
     setState(() => _publishing = true);
@@ -137,6 +150,18 @@ class _ArticlePublishSheetState extends State<ArticlePublishSheet> {
                 ),
                 const SizedBox(height: kDefaultPadding),
 
+                if (isDesktopPlatform)
+                  PublishSection(
+                    label: t.article_editor_title_placeholder,
+                    child: TextField(
+                      controller: _titleController,
+                      onChanged: context.read<WriteArticleCubit>().setTitle,
+                      decoration: publishInputDecoration(
+                        context,
+                        t.article_editor_title_placeholder,
+                      ),
+                    ),
+                  ),
                 PublishSection(
                   label: t.publish_modal_cover,
                   child: PublishCoverPicker(

@@ -34,10 +34,13 @@ import '../../models/picture_model.dart';
 import '../../models/smart_widgets_components.dart';
 import '../../models/video_model.dart';
 import '../../utils/bot_toast_util.dart';
+import '../../utils/desktop_platform.dart';
 import '../../utils/utils.dart';
 import '../../views/widgets/content_renderer/content_renderer.dart';
 import '../common_regex.dart';
 import '../linkify/linkifiers.dart';
+import 'temporary_file_handoff.dart';
+export 'temporary_file_handoff.dart' show TextFileShareOutcome;
 
 // Future<void> onScrollsToTop(
 //   ScrollsToTopEvent event,
@@ -249,6 +252,10 @@ Future<ResultType> exportKeysToUserDirectory({
   required String publicKey,
   required String secretKey,
 }) async {
+  if (isDesktopPlatform) {
+    BotToastUtils.showError(t.desktop_file_export_unavailable);
+    return ResultType.error;
+  }
   try {
     const fileName = 'keys.txt';
     String fileContent =
@@ -300,7 +307,7 @@ RenderBox? getCurrentRenderBox() {
   return box;
 }
 
-Future<void> shareContent({
+Future<ShareResult> shareContent({
   String? text,
   String? subject,
   List<XFile>? files,
@@ -308,7 +315,7 @@ Future<void> shareContent({
   final renderBox = getCurrentRenderBox();
   final logoXFile = await getLogoXFile();
 
-  await SharePlus.instance.share(
+  return SharePlus.instance.share(
     ShareParams(
       text: text,
       files: files,
@@ -321,28 +328,28 @@ Future<void> shareContent({
   );
 }
 
-/// Hands the OS a text file to save or send. Returns false when the file
-/// could not be written.
-Future<bool> shareTextFile({
+/// A selected action does not prove the receiver saved or can recover a backup.
+Future<TextFileShareOutcome> shareTextFile({
   required String fileName,
   required String content,
 }) async {
-  File? file;
   try {
     final directory = await getTemporaryDirectory();
-    file = File('${directory.path}/$fileName');
-    await file.writeAsString(content);
-    await shareContent(files: [XFile(file.path)], subject: fileName);
-    return true;
+    return await handoffTextFile(
+      temporaryRoot: directory,
+      fileName: fileName,
+      bytes: Uint8List.fromList(utf8.encode(content)),
+      share: (file) async {
+        final result = await shareContent(
+          files: [XFile(file.path)],
+          subject: fileName,
+        );
+        return result.status;
+      },
+    );
   } catch (e) {
     lg.i(e);
-    return false;
-  } finally {
-    // The share sheet has closed by now; nothing shared here should outlive it
-    // in temp storage.
-    try {
-      if (file != null && file.existsSync()) await file.delete();
-    } catch (_) {}
+    return TextFileShareOutcome.failed;
   }
 }
 
@@ -725,6 +732,10 @@ bool checkAuthenticity(String encryption, DateTime createdAt) {
 }
 
 Future<File?> selectGalleryImage() async {
+  if (isDesktopPlatform) {
+    BotToastUtils.showError(t.desktop_media_files_unavailable);
+    return null;
+  }
   try {
     final XFile? image;
     image = await ImagePicker().pickImage(source: ImageSource.gallery);

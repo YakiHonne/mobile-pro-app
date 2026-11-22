@@ -1,7 +1,9 @@
+import '../../../utils/theme/no_hover_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../utils/desktop_platform.dart';
 import '../../../utils/utils.dart';
 import '../../widgets/custom_icon_buttons.dart';
 
@@ -10,6 +12,9 @@ class AiToolbarSection extends StatelessWidget {
     super.key,
     required this.controller,
     required this.onSecondReader,
+    required this.onPreview,
+    required this.expanded,
+    required this.onToggleExpanded,
     required this.onAskAi,
     required this.onDeleteDraft,
     required this.onFormatted,
@@ -23,6 +28,9 @@ class AiToolbarSection extends StatelessWidget {
 
   final QuillController controller;
   final VoidCallback onSecondReader;
+  final VoidCallback onPreview;
+  final bool expanded;
+  final VoidCallback onToggleExpanded;
   final VoidCallback onAskAi;
   final VoidCallback onDeleteDraft;
 
@@ -135,6 +143,8 @@ class AiToolbarSection extends StatelessWidget {
                           // expands in place instead of opening a vertical
                           // menu of text labels.
                           showHeaderStyle: false,
+                          showUndo: !isDesktopPlatform || expanded,
+                          showRedo: !isDesktopPlatform || expanded,
                           multiRowsDisplay: false,
                           showFontFamily: false,
                           showFontSize: false,
@@ -163,31 +173,36 @@ class AiToolbarSection extends StatelessWidget {
                                     onFormatted: onFormatted,
                                   ),
                             ),
-                            QuillToolbarCustomButtonOptions(
-                              icon: const Icon(LucideIcons.atSign, size: 25),
-                              tooltip: t.article_editor_tag_user,
-                              onPressed: onTagUser,
-                            ),
-                            QuillToolbarCustomButtonOptions(
-                              icon: const Icon(LucideIcons.image, size: 25),
-                              tooltip: t.article_editor_image,
-                              onPressed: onInsertImage,
-                            ),
-                            QuillToolbarCustomButtonOptions(
-                              icon: const Icon(LucideIcons.sigma, size: 25),
-                              tooltip: t.article_editor_math,
-                              onPressed: onInsertMath,
-                            ),
-                            QuillToolbarCustomButtonOptions(
-                              icon: const Icon(LucideIcons.table, size: 25),
-                              tooltip: t.article_editor_table,
-                              onPressed: onInsertTable,
-                            ),
-                            QuillToolbarCustomButtonOptions(
-                              icon: const Icon(LucideIcons.minus, size: 25),
-                              tooltip: t.article_editor_separator,
-                              onPressed: onInsertSeparator,
-                            ),
+                            if (!isDesktopPlatform || expanded)
+                              QuillToolbarCustomButtonOptions(
+                                icon: const Icon(LucideIcons.atSign, size: 25),
+                                tooltip: t.article_editor_tag_user,
+                                onPressed: onTagUser,
+                              ),
+                            if (!isDesktopPlatform || expanded)
+                              QuillToolbarCustomButtonOptions(
+                                icon: const Icon(LucideIcons.image, size: 25),
+                                tooltip: t.article_editor_image,
+                                onPressed: onInsertImage,
+                              ),
+                            if (!isDesktopPlatform || expanded)
+                              QuillToolbarCustomButtonOptions(
+                                icon: const Icon(LucideIcons.sigma, size: 25),
+                                tooltip: t.article_editor_math,
+                                onPressed: onInsertMath,
+                              ),
+                            if (!isDesktopPlatform || expanded)
+                              QuillToolbarCustomButtonOptions(
+                                icon: const Icon(LucideIcons.table, size: 25),
+                                tooltip: t.article_editor_table,
+                                onPressed: onInsertTable,
+                              ),
+                            if (!isDesktopPlatform || expanded)
+                              QuillToolbarCustomButtonOptions(
+                                icon: const Icon(LucideIcons.minus, size: 25),
+                                tooltip: t.article_editor_separator,
+                                onPressed: onInsertSeparator,
+                              ),
                           ],
                         ),
                       ),
@@ -196,21 +211,38 @@ class AiToolbarSection extends StatelessWidget {
                       indent: kDefaultPadding / 2,
                       endIndent: kDefaultPadding / 2,
                     ),
-                    CustomIconButton(
-                      onClicked: onExportPdf,
-                      icon: LucideIcons.fileDown,
-                      size: 25,
-                      backgroundColor: kTransparent,
-                      borderRadius: kDefaultPadding / 2,
-                    ),
+                    if (isDesktopPlatform)
+                      IconButton(
+                        tooltip: t.note_editor_preview,
+                        onPressed: onPreview,
+                        icon: const Icon(LucideIcons.eye),
+                      ),
+                    if (!isDesktopPlatform || expanded)
+                      CustomIconButton(
+                        onClicked: onExportPdf,
+                        icon: LucideIcons.fileDown,
+                        size: 25,
+                        backgroundColor: kTransparent,
+                        borderRadius: kDefaultPadding / 2,
+                      ),
                     CustomIconButton(
                       onClicked: onDeleteDraft,
                       icon: FeatureIcons.trash,
                       size: 25,
                       backgroundColor: kTransparent,
-                      iconColor: Colors.red,
+                      iconColor: isDesktopPlatform
+                          ? theme.primaryColorDark
+                          : Colors.red,
                       borderRadius: kDefaultPadding / 2,
                     ),
+                    if (isDesktopPlatform)
+                      IconButton(
+                        tooltip: expanded ? 'Less' : 'More',
+                        onPressed: onToggleExpanded,
+                        icon: Icon(
+                          expanded ? Icons.expand_less : Icons.expand_more,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -218,15 +250,19 @@ class AiToolbarSection extends StatelessWidget {
           ),
         ),
 
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            kDefaultPadding / 2,
-            0,
-            kDefaultPadding / 2,
-            kDefaultPadding / 2,
+        if (!isDesktopPlatform || expanded)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              kDefaultPadding / 2,
+              0,
+              kDefaultPadding / 2,
+              kDefaultPadding / 2,
+            ),
+            child: _AiButtonRow(
+              onSecondReader: onSecondReader,
+              onAskAi: onAskAi,
+            ),
           ),
-          child: _AiButtonRow(onSecondReader: onSecondReader, onAskAi: onAskAi),
-        ),
       ],
     );
   }
@@ -328,6 +364,10 @@ class _HeadingPickerState extends State<_HeadingPicker> {
           ? IconButton.styleFrom(
               backgroundColor: theme.primaryColor,
               foregroundColor: Colors.white,
+            ).copyWith(
+              overlayColor: noHoverOverlay(
+                Theme.of(context).colorScheme.onSurface,
+              ),
             )
           : null,
     );

@@ -1,3 +1,4 @@
+import '../views/widgets/adaptive_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -224,7 +225,7 @@ class YNavigator extends Navigator {
         ),
       );
     } else {
-      return showModalBottomSheet(
+      return showAdaptiveModal(
         context: context,
         isScrollControlled: true,
         enableDrag: !allowPageScroll,

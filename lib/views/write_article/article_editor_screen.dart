@@ -1,3 +1,4 @@
+import '../widgets/adaptive_modal.dart';
 // ignore_for_file: use_build_context_synchronously, experimental_member_use
 
 import 'dart:async';
@@ -30,6 +31,7 @@ import '../widgets/glass/yaki_glass_scaffold.dart';
 import '../widgets/response_snackbar.dart';
 import '../widgets/desktop_editor_viewport.dart';
 import 'article_publish_sheet.dart';
+import 'desktop_article_paste.dart';
 import 'widgets/ai_toolbar_section.dart';
 import 'widgets/article_editor_header.dart';
 import 'widgets/article_editor_sheets.dart';
@@ -78,6 +80,8 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
   final _scrollController = ScrollController();
   StreamSubscription<DocChange>? _docSub;
   Timer? _debounce;
+  int _pasteRequest = 0;
+  bool _showArticleTools = false;
 
   @override
   void initState() {
@@ -184,7 +188,33 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
     final selection = _controller.selection;
     if (!selection.isValid) return false;
 
-    final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+    String? text;
+    if (isDesktopPlatform) {
+      final request = ++_pasteRequest;
+      final document = _controller.document;
+      final before = document.toDelta().toJson().toString();
+      final (result, value) = await readArticlePaste(
+        readText: () async =>
+            (await Clipboard.getData(Clipboard.kTextPlain))?.text,
+        isCurrent: () =>
+            mounted &&
+            _cubit.canApplyEditorResult &&
+            request == _pasteRequest &&
+            identical(_controller.document, document) &&
+            _controller.selection == selection &&
+            document.toDelta().toJson().toString() == before,
+      );
+      if (result == ArticlePasteRead.failed && mounted) {
+        BotToastUtils.showError(t.somethingWentWrong);
+      }
+      if (result == ArticlePasteRead.stale ||
+          result == ArticlePasteRead.failed) {
+        return true;
+      }
+      text = value;
+    } else {
+      text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+    }
     if (text == null || text.isEmpty) return false;
 
     final delta = markdownPasteToDelta(text);
@@ -222,21 +252,45 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
     );
   }
 
+  int _imageRequest = 0;
+
   Future<void> _insertImage() async {
-    final Map<String, String>? data;
-    if (widget.pickAndUploadImage != null) {
-      data = await widget.pickAndUploadImage!();
-    } else {
-      final file = await MediaHandler.selectMedia(MediaType.image);
-      if (file == null || !mounted || !_cubit.canApplyEditorResult) return;
-      final cancel = BotToastUtils.showLoading();
-      try {
-        data = await mediaServersCubit.uploadMedia(file: file);
-      } finally {
-        cancel();
-      }
+    if (isDesktopPlatform && widget.pickAndUploadImage == null) {
+      BotToastUtils.showError(t.desktop_media_files_unavailable);
+      return;
     }
-    if (!mounted || !_cubit.canApplyEditorResult || data == null) return;
+    final request = ++_imageRequest;
+    final Map<String, String>? data;
+    try {
+      if (widget.pickAndUploadImage != null) {
+        data = await widget.pickAndUploadImage!();
+      } else {
+        final file = await MediaHandler.selectMedia(MediaType.image);
+        if (file == null ||
+            !mounted ||
+            !_cubit.canApplyEditorResult ||
+            request != _imageRequest) {
+          return;
+        }
+        final cancel = BotToastUtils.showLoading();
+        try {
+          data = await mediaServersCubit.uploadMedia(file: file);
+        } finally {
+          cancel();
+        }
+      }
+    } catch (_) {
+      if (mounted && _cubit.canApplyEditorResult && request == _imageRequest) {
+        BotToastUtils.showError(t.media_upload_failed);
+      }
+      return;
+    }
+    if (!mounted ||
+        !_cubit.canApplyEditorResult ||
+        request != _imageRequest ||
+        data == null) {
+      return;
+    }
     final url = data['url'];
     if (url == null || url.isEmpty) return;
 
@@ -389,6 +443,10 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
   /// editor's in-memory state. It also means images survive — htmltopdfwidgets
   /// fetches and embeds them, which a Delta-based converter would skip.
   Future<void> _exportPdf() async {
+    if (isDesktopPlatform) {
+      BotToastUtils.showError(t.desktop_file_export_unavailable);
+      return;
+    }
     final title = _titleController.text.trim();
     // Generating and fetching images takes long enough to need feedback.
     final cancel = BotToastUtils.showLoading();
@@ -443,12 +501,12 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
 
   Future<void> _onNext() async {
     _flushToCubit();
-    if (_cubit.state.title.trim().isEmpty ||
+    if ((!isDesktopPlatform && _cubit.state.title.trim().isEmpty) ||
         _cubit.state.content.trim().isEmpty) {
       BotToastUtils.showError(t.article_editor_empty_error);
       return;
     }
-    await showModalBottomSheet<void>(
+    await showAdaptiveModal<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -460,11 +518,14 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
         ),
       ),
     );
+    if (mounted && isDesktopPlatform) {
+      _titleController.text = _cubit.state.title;
+    }
   }
 
   void _showPreview() {
     _flushToCubit();
-    showModalBottomSheet<void>(
+    showAdaptiveModal<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -598,40 +659,41 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
                   onNext: _onNext,
                   onPreview: _showPreview,
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: kDefaultPadding,
-                  ),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: TextField(
-                      controller: _titleController,
-                      onChanged: _cubit.setTitle,
-                      style: text.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                      maxLines: 2,
-                      minLines: 1,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: InputDecoration(
-                        hintText: t.article_editor_title_placeholder,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        filled: true,
-                        fillColor: theme.scaffoldBackgroundColor,
-                        contentPadding: const EdgeInsets.symmetric(
-                          vertical: kDefaultPadding / 2,
-                        ),
-                        hintStyle: TextStyle(
-                          fontSize: text.headlineSmall?.fontSize,
+                if (!isDesktopPlatform)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: kDefaultPadding,
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: TextField(
+                        controller: _titleController,
+                        onChanged: _cubit.setTitle,
+                        style: text.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w800,
-                          color: theme.highlightColor,
+                        ),
+                        maxLines: 2,
+                        minLines: 1,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: InputDecoration(
+                          hintText: t.article_editor_title_placeholder,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          filled: true,
+                          fillColor: theme.scaffoldBackgroundColor,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: kDefaultPadding / 2,
+                          ),
+                          hintStyle: TextStyle(
+                            fontSize: text.headlineSmall?.fontSize,
+                            fontWeight: FontWeight.w800,
+                            color: theme.highlightColor,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
                 _editorRegion(
                   editorHeight,
                   ColoredBox(
@@ -651,9 +713,11 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
                         ],
                         // Tapping an equation or table reopens it for editing.
                         onTapUp: _onEditorTapUp,
-                        padding: const EdgeInsets.fromLTRB(
+                        padding: EdgeInsets.fromLTRB(
                           kDefaultPadding,
-                          kDefaultPadding / 2,
+                          isDesktopPlatform
+                              ? kDefaultPadding * 0.75
+                              : kDefaultPadding / 2,
                           kDefaultPadding,
                           kDefaultPadding * 4,
                         ),
@@ -694,6 +758,10 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
                 AiToolbarSection(
                   controller: _controller,
                   onSecondReader: _openSecondReader,
+                  onPreview: _showPreview,
+                  expanded: _showArticleTools,
+                  onToggleExpanded: () =>
+                      setState(() => _showArticleTools = !_showArticleTools),
                   onAskAi: _openAskAi,
                   onDeleteDraft: _deleteDraft,
                   onFormatted: _flushToCubit,

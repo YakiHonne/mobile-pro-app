@@ -146,6 +146,8 @@ class _DiffActionBtn extends StatelessWidget {
         : (isDark ? Colors.white38 : Colors.black26);
 
     return InkWell(
+      highlightColor: Colors.transparent,
+      splashColor: Colors.transparent,
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(
@@ -403,6 +405,8 @@ class _HunkBtn extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = filled ? theme.primaryColor : theme.highlightColor;
     return InkWell(
+      highlightColor: Colors.transparent,
+      splashColor: Colors.transparent,
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(

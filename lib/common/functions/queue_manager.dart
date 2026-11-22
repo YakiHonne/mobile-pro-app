@@ -4,6 +4,7 @@ import 'package:flutter_link_previewer/flutter_link_previewer.dart';
 import 'package:yaki_pro/globals.dart';
 
 import '../../utils/video_utils.dart';
+import '../../utils/desktop_platform.dart';
 
 class PreviewQueueManager {
   factory PreviewQueueManager() => instance;
@@ -51,6 +52,10 @@ class VideoThumbnailQueueManager {
   bool _isProcessing = false;
 
   void addRequest(QueueRequest request) {
+    if (isDesktopPlatform) {
+      request.callback(null);
+      return;
+    }
     if (!nostrRepository.videoThumbnails.containsKey(request.url)) {
       _queue.add(request);
       _processQueue();

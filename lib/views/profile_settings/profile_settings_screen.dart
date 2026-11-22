@@ -151,6 +151,8 @@ class _InlineFieldAction extends StatelessWidget {
       color: theme.dividerColor.withValues(alpha: 0.5),
       borderRadius: BorderRadius.circular(kDefaultPadding),
       child: InkWell(
+        highlightColor: Colors.transparent,
+        splashColor: Colors.transparent,
         onTap: onPressed,
         borderRadius: BorderRadius.circular(kDefaultPadding),
         child: Padding(

@@ -9,6 +9,7 @@ import 'package:yaki_pro/common/functions/diverse_functions.dart';
 
 import '../../repositories/nostr_functions_repository.dart';
 import '../../utils/utils.dart';
+import '../../utils/desktop_platform.dart';
 
 class NotificationHelper {
   factory NotificationHelper() => sharedInstance;
@@ -30,6 +31,7 @@ class NotificationHelper {
   bool forwardedToAmber = false;
 
   Future<void> init() async {
+    if (!isPushNotificationEnabled()) return;
     startHeartBeat();
     nc.addConnectStatusListener((relay, status) async {
       if (status == 1 && toRelays.contains(relay)) {
@@ -49,6 +51,7 @@ class NotificationHelper {
   }
 
   void startHeartBeat() {
+    if (!isPushNotificationEnabled()) return;
     if (timer == null || timer!.isActive) {
       timer = Timer.periodic(const Duration(minutes: 3), (Timer t) {
         _heartBeat();
@@ -63,7 +66,7 @@ class NotificationHelper {
   }
 
   bool isPushNotificationEnabled() {
-    return true;
+    return !isDesktopPlatform;
   }
 
   Future<Event?> _encode(String receiver, String content) async {

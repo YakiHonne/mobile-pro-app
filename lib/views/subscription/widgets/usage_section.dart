@@ -1,3 +1,5 @@
+import '../../widgets/adaptive_modal.dart';
+import '../../../utils/theme/no_hover_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -7,6 +9,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../logic/subscription_cubit/subscription_cubit.dart';
 import '../../../models/yakipro_subscription_model.dart';
 import '../../../utils/bot_toast_util.dart';
+import '../../../utils/desktop_platform.dart';
 import '../../../utils/theme/custom/buttons_theme.dart';
 import '../../../utils/utils.dart';
 import '../../settings/widgets/settings_primitives.dart';
@@ -53,7 +56,7 @@ class _UsageSectionState extends State<UsageSection> {
   }
 
   Future<void> _redeemCode(YakiProRedeemCode code) async {
-    final lightningAddress = await showModalBottomSheet<String>(
+    final lightningAddress = await showAdaptiveModal<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -90,7 +93,8 @@ class _UsageSectionState extends State<UsageSection> {
           children: [
             _buildUsageList(context, state),
             if (showRedeemCodes) ...[
-              SettingsSectionLabel(context.t.points_redeem_codes),
+              if (!isDesktopPlatform)
+                SettingsSectionLabel(context.t.points_redeem_codes),
               _RedeemCodesSection(
                 codes: state.redeemCodes,
                 loading: state.codesLoading,
@@ -135,6 +139,43 @@ class _UsageSectionState extends State<UsageSection> {
             textAlign: TextAlign.center,
           ),
         ),
+      );
+    }
+
+    if (isDesktopPlatform) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final columns = constraints.maxWidth >= 560 ? 2 : 1;
+          return Padding(
+            padding: const EdgeInsets.all(kDefaultPadding),
+            child: Column(
+              children: [
+                for (var start = 0; start < items.length; start += columns) ...[
+                  if (start > 0) const SizedBox(height: kDefaultPadding / 2),
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var column = 0; column < columns; column++) ...[
+                          if (column > 0)
+                            const SizedBox(width: kDefaultPadding / 2),
+                          Expanded(
+                            child: start + column < items.length
+                                ? _UsageRow(
+                                    item: items[start + column],
+                                    onUpgrade: widget.onUpgrade,
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          );
+        },
       );
     }
 
@@ -206,6 +247,7 @@ class _UsageRow extends StatelessWidget {
         border: Border.all(color: theme.dividerColor, width: 0.5),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
@@ -458,35 +500,58 @@ class _RedeemCodesSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final disabled = !canRequest;
+    final requestButton = OutlinedButton.icon(
+      onPressed: requesting
+          ? null
+          : disabled
+          ? onDenied
+          : onRequest,
+      style:
+          OutlinedButton.styleFrom(
+            foregroundColor: disabled ? theme.dividerColor : theme.primaryColor,
+            side: BorderSide(
+              color: disabled ? theme.dividerColor : theme.primaryColor,
+              width: 1.5,
+            ),
+            shape: const StadiumBorder(),
+          ).copyWith(
+            overlayColor: noHoverOverlay(
+              Theme.of(context).colorScheme.onSurface,
+            ),
+          ),
+      icon: requesting
+          ? SpinKitCircle(color: theme.primaryColor, size: 14)
+          : const AppIcon(LucideIcons.plus, size: 18),
+      label: Text(context.t.points_request_code),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: kDefaultPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: requesting
-                  ? null
-                  : disabled
-                  ? onDenied
-                  : onRequest,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: disabled
-                    ? theme.dividerColor
-                    : theme.primaryColor,
-                side: BorderSide(
-                  color: disabled ? theme.dividerColor : theme.primaryColor,
-                  width: 1.5,
-                ),
-                shape: const StadiumBorder(),
+          if (isDesktopPlatform)
+            Padding(
+              padding: const EdgeInsets.only(top: kDefaultPadding / 2),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: kDefaultPadding,
+                runSpacing: kDefaultPadding / 2,
+                children: [
+                  Text(
+                    context.t.points_redeem_codes.toUpperCase(),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.highlightColor,
+                      letterSpacing: 0.8,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  requestButton,
+                ],
               ),
-              icon: requesting
-                  ? SpinKitCircle(color: theme.primaryColor, size: 14)
-                  : const AppIcon(LucideIcons.plus, size: 18),
-              label: Text(context.t.points_request_code),
-            ),
-          ),
+            )
+          else
+            SizedBox(width: double.infinity, child: requestButton),
           if (loading)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: kDefaultPadding),

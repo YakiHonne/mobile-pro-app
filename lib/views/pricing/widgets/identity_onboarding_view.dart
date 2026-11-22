@@ -30,14 +30,55 @@ enum _Row { name, nostr, lightning }
 
 const _kDebounce = Duration(milliseconds: 500);
 
+typedef IdentityAvailability = ({bool available, bool owned, String? reason});
+typedef IdentityWallet = ({
+  String? lightningAddress,
+  String? nwc,
+  String? reason,
+  bool rejected,
+});
+
+/// Injectable boundaries for controlled onboarding tests. Production uses the
+/// existing repositories; none of these callbacks implies a backend transaction.
+class IdentityOnboardingServices {
+  const IdentityOnboardingServices({
+    required this.owner,
+    required this.checkUsername,
+    required this.checkNip05,
+    required this.checkWallet,
+    required this.claimUsername,
+    required this.claimNip05,
+    required this.createWallet,
+    required this.saveWallet,
+    required this.publish,
+    required this.markOnboarded,
+  });
+  final (Object?, String) Function() owner;
+  final Future<IdentityAvailability> Function(String) checkUsername;
+  final Future<IdentityAvailability> Function(String) checkNip05;
+  final Future<IdentityAvailability> Function(String) checkWallet;
+  final Future<String?> Function(String) claimUsername;
+  final Future<String?> Function(String, String) claimNip05;
+  final Future<IdentityWallet> Function(String) createWallet;
+  final Future<void> Function(String, String, String) saveWallet;
+  final Future<void> Function(String, String) publish;
+  final Future<void> Function() markOnboarded;
+}
+
 /// Identity setup: one name claims a username, a NIP-05 and a lightning
 /// address. Each derived field stays individually editable, and the claim
 /// publishes a kind-0 only when the user agrees to overwrite what is there.
 class IdentityOnboardingView extends StatefulWidget {
-  const IdentityOnboardingView({super.key, required this.onDone, this.onSkip});
+  const IdentityOnboardingView({
+    super.key,
+    required this.onDone,
+    this.onSkip,
+    this.services,
+  });
 
   final VoidCallback onDone;
   final VoidCallback? onSkip;
+  final IdentityOnboardingServices? services;
 
   @override
   State<IdentityOnboardingView> createState() => _IdentityOnboardingViewState();
@@ -53,6 +94,25 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
   bool _lnDetached = false;
 
   bool _saving = false;
+  bool _walletUncertain = false;
+  late final Object? _ownerSigner;
+  late final String _ownerPubkey;
+
+  bool get _sameOwner =>
+      _ownerPubkey.isNotEmpty &&
+      identical(_ownerNow.$1, _ownerSigner) &&
+      _ownerNow.$2 == _ownerPubkey &&
+      (widget.services != null ||
+          (yakiProAuthCubit.state.isLoggedIn &&
+              yakiProAuthCubit.state.pubkey == _ownerPubkey));
+
+  (Object?, String) get _ownerNow =>
+      widget.services?.owner() ??
+      (currentSigner, currentSigner?.getPublicKey() ?? '');
+
+  void _requireOwner() {
+    if (!mounted || !_sameOwner) throw StateError(t.onboarding_claim_failed);
+  }
 
   /// Set once every claim has landed — swaps the form for the summary.
   bool _claimed = false;
@@ -97,6 +157,8 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
 
   bool get _canClaim =>
       !_saving &&
+      !_walletUncertain &&
+      _sameOwner &&
       !_checking &&
       _nameValid &&
       _nostrName.isNotEmpty &&
@@ -110,7 +172,10 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
   @override
   void initState() {
     super.initState();
-    final pubkey = currentSigner?.getPublicKey();
+    final owner = _ownerNow;
+    _ownerSigner = owner.$1;
+    _ownerPubkey = owner.$2;
+    final pubkey = _ownerPubkey;
     final meta = metadataCubit.state.metadataCache[pubkey];
     final user = yakiProAuthCubit.state.user;
 
@@ -249,20 +314,48 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
 
   Future<void> _check(_Row row) async {
     final name = _valueOf(row);
-    if (name.isEmpty) return;
+    if (name.isEmpty || !_sameOwner) return;
     final seq = (_seq[row] ?? 0) + 1;
     _seq[row] = seq;
 
     setState(() => _setStatus(row, AddressStatus.checking));
 
-    final result = await switch (row) {
-      _Row.name => HttpFunctionsRepository.checkUsernameAvailability(name),
-      _Row.nostr => HttpFunctionsRepository.checkNip05Availability(name),
-      _Row.lightning => HttpFunctionsRepository.checkWalletAvailability(name),
-    };
+    late final IdentityAvailability result;
+    try {
+      result = await switch (row) {
+        _Row.name =>
+          widget.services?.checkUsername(name) ??
+              HttpFunctionsRepository.checkUsernameAvailability(
+                name,
+                strict: true,
+              ),
+        _Row.nostr =>
+          widget.services?.checkNip05(name) ??
+              HttpFunctionsRepository.checkNip05Availability(
+                name,
+                strict: true,
+              ),
+        _Row.lightning =>
+          widget.services?.checkWallet(name) ??
+              HttpFunctionsRepository.checkWalletAvailability(
+                name,
+                strict: true,
+              ),
+      };
+    } catch (_) {
+      if (mounted && _sameOwner && seq == _seq[row] && _valueOf(row) == name) {
+        setState(() {
+          _setStatus(row, AddressStatus.unchecked);
+          _error = t.onboarding_claim_failed;
+        });
+      }
+      return;
+    }
 
     // Discard a superseded check, and one whose field moved on while in flight.
-    if (!mounted || seq != _seq[row] || _valueOf(row) != name) return;
+    if (!mounted || !_sameOwner || seq != _seq[row] || _valueOf(row) != name) {
+      return;
+    }
     setState(() {
       _setStatus(row, addressStatusOf(result));
       if (!result.available && !result.owned) {
@@ -280,12 +373,14 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
       _saving = true;
       _error = '';
     });
-    final pubkey = currentSigner?.getPublicKey() ?? '';
+    final pubkey = _ownerPubkey;
     try {
+      _requireOwner();
       if (_nameStatus != AddressStatus.alreadySet) {
-        final reason = await HttpFunctionsRepository.yakiProClaimUsername(
-          _name,
-        );
+        final reason =
+            await (widget.services?.claimUsername ??
+                HttpFunctionsRepository.yakiProClaimUsername)(_name);
+        _requireOwner();
         if (reason != null) {
           _fail(() => _nameStatus = AddressStatus.taken, reason);
           return;
@@ -299,26 +394,34 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
       if (_lnStatus == AddressStatus.alreadySet) {
         lud16 = _lnAddress;
       } else if (_lnName.isNotEmpty) {
-        final wallet = await HttpFunctionsRepository.createLightningWallet(
-          _lnName,
-        );
-        if (wallet.nwc == null) {
-          // Only a refusal means the name is unusable. An unreadable 2xx leaves
-          // the row alone — sending the user off to rename a name the server
-          // never objected to would be a dead end.
-          if (wallet.rejected) {
-            _fail(
-              () => _lnStatus = AddressStatus.taken,
-              wallet.reason ?? t.onboarding_wallet_taken,
-            );
-          } else {
-            _fail(() {}, t.onboarding_wallet_unreadable);
-          }
+        _walletUncertain = true;
+        final wallet =
+            await (widget.services?.createWallet ??
+                HttpFunctionsRepository.createLightningWallet)(_lnName);
+        // Keep the returned credential accessible even if storage or a later step fails.
+        if (wallet.nwc != null && wallet.nwc!.isNotEmpty && mounted) {
+          setState(() => _nwc = wallet.nwc!);
+        }
+        if (wallet.nwc == null || wallet.nwc!.isEmpty) {
+          _requireOwner();
+          // A failed response may follow a committed creation. Do not assert
+          // that the name is taken or issue another create from this screen.
+          _fail(() {}, t.onboarding_claim_failed);
           return;
         }
 
         lud16 = wallet.lightningAddress!;
-        await saveCreatedWallet(nwc: wallet.nwc!, fallbackLud16: lud16);
+        if (widget.services case final services?) {
+          await services.saveWallet(wallet.nwc!, lud16, pubkey);
+        } else {
+          await saveCreatedWallet(
+            nwc: wallet.nwc!,
+            fallbackLud16: lud16,
+            pubkey: pubkey,
+          );
+        }
+        _requireOwner();
+        _walletUncertain = false;
         setState(() {
           _nwc = wallet.nwc!;
           _lnStatus = AddressStatus.alreadySet;
@@ -326,10 +429,13 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
       }
 
       if (_nostrStatus != AddressStatus.alreadySet) {
-        final reason = await HttpFunctionsRepository.yakiProClaimNip05(
-          name: _nostrName,
-          pubkey: pubkey,
-        );
+        final reason = widget.services == null
+            ? await HttpFunctionsRepository.yakiProClaimNip05(
+                name: _nostrName,
+                pubkey: pubkey,
+              )
+            : await widget.services!.claimNip05(_nostrName, pubkey);
+        _requireOwner();
         if (reason != null) {
           _fail(() => _nostrStatus = AddressStatus.taken, reason);
           return;
@@ -337,6 +443,7 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
         setState(() => _nostrStatus = AddressStatus.alreadySet);
       }
 
+      _requireOwner();
       final existing = yakiProAuthCubit.state.user;
       if (existing != null) {
         yakiProAuthCubit.updateUser(
@@ -346,7 +453,7 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
             wallets: _lnName.isEmpty || existing.wallets.contains(_lnName)
                 ? existing.wallets
                 : [...existing.wallets, _lnName],
-            onboarded: true,
+            onboarded: existing.onboarded,
           ),
         );
       }
@@ -354,24 +461,39 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
       // Unchecking leaves the Nostr profile exactly as it was; the names are
       // still claimed on the account, they are just not advertised in kind-0.
       if (_overrideMetadata || !_hasConflict) {
-        await _publishKind0(pubkey, lud16);
+        if (widget.services case final services?) {
+          await services.publish(pubkey, lud16);
+        } else {
+          await _publishKind0(pubkey, lud16);
+        }
+        _requireOwner();
       }
-      await HttpFunctionsRepository.yakiProMarkOnboarded();
+      await (widget.services?.markOnboarded ??
+          HttpFunctionsRepository.yakiProMarkOnboarded)();
+      _requireOwner();
+      final updated = yakiProAuthCubit.state.user;
+      if (updated != null) {
+        yakiProAuthCubit.updateUser(updated.copyWith(onboarded: true));
+      }
       if (mounted) setState(() => _claimed = true);
     } catch (e) {
-      setState(() {
-        _saving = false;
-        _error = e.toString();
-      });
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = t.onboarding_claim_failed;
+        });
+      }
     }
   }
 
   Future<void> _downloadNwc() async {
-    final ok = await shareTextFile(
+    final outcome = await shareTextFile(
       fileName: 'yaki-wallet-nwc.txt',
       content: '${t.onboarding_wallet_backup_desc}\n-----\n$_nwc',
     );
-    if (!ok) BotToastUtils.showError(t.onboarding_wallet_backup_failed);
+    if (outcome == TextFileShareOutcome.failed) {
+      BotToastUtils.showError(t.onboarding_wallet_backup_failed);
+    }
   }
 
   /// Stops the save, marking one row as the blocker. Rows claimed before this
@@ -402,13 +524,15 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
       }),
       signer: currentSigner,
     );
-    if (event == null) return;
+    if (event == null) throw StateError(t.onboarding_claim_failed);
+    _requireOwner();
     final sent = await NostrFunctionsRepository.sendEvent(
       event: event,
       relays: currentUserRelayList.writes,
       setProgress: false,
     );
-    if (!sent) return;
+    _requireOwner();
+    if (!sent) throw StateError(t.onboarding_claim_failed);
     final meta = Metadata.fromEvent(event);
     if (meta != null) await metadataCubit.saveMetadata(meta);
   }
@@ -425,14 +549,7 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
         top: false,
         child: ReadableColumn(
           maxWidth: 520,
-          child: _claimed
-              ? _success(context)
-              : Column(
-                  children: [
-                    Expanded(child: _fields(context)),
-                    _actions(context),
-                  ],
-                ),
+          child: _claimed ? _success(context) : _fields(context),
         ),
       ),
     );
@@ -491,7 +608,7 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
                 const SizedBox(height: kDefaultPadding / 2),
                 _ClaimedRow(value: _lnAddress),
               ],
-              if (_nwc.isNotEmpty) ...[
+              if (_nwc.isNotEmpty && _sameOwner) ...[
                 const SizedBox(height: kDefaultPadding),
                 Container(
                   decoration: BoxDecoration(
@@ -625,9 +742,11 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
         ),
         const SizedBox(height: kDefaultPadding),
         IdentityField(
+          key: const ValueKey('onboarding-name'),
           label: context.t.onboarding_name_label,
           controller: _nameCtrl,
           status: _nameStatus,
+          readOnly: _saving || _nameStatus == AddressStatus.alreadySet,
           prefix: '$kNip05Domain/',
           hint: context.t.onboarding_name_hint,
         ),
@@ -636,6 +755,7 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
           label: context.t.onboarding_nostr_address,
           controller: _nostrCtrl,
           status: _nostrStatus,
+          readOnly: _saving || _nostrStatus == AddressStatus.alreadySet,
           suffix: '@$kNip05Domain',
           hint: context.t.onboarding_name_hint,
         ),
@@ -644,6 +764,7 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
           label: context.t.onboarding_lightning_address,
           controller: _lnCtrl,
           status: _lnStatus,
+          readOnly: _saving || _lnStatus == AddressStatus.alreadySet,
           suffix: '@$kWalletDomain',
           hint: context.t.onboarding_name_hint,
         ),
@@ -672,18 +793,36 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
                 _existingLud16,
               ].where((e) => e.isNotEmpty).join(' · '),
             ),
-            onChanged: (v) => setState(() => _overrideMetadata = v),
+            onChanged: (v) {
+              if (!_saving) setState(() => _overrideMetadata = v);
+            },
           ),
         ],
 
-        // if (_error.isNotEmpty) ...[
-        //   const SizedBox(height: kDefaultPadding / 2),
-        //   Text(
-        //     _error,
-        //     textAlign: TextAlign.center,
-        //     style: const TextStyle(color: Colors.red, fontSize: 12),
-        //   ),
-        // ],
+        if (_error.isNotEmpty) ...[
+          const SizedBox(height: kDefaultPadding / 2),
+          Text(
+            _error,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.red, fontSize: 12),
+          ),
+        ],
+        if (_nwc.isNotEmpty && _sameOwner) ...[
+          const SizedBox(height: kDefaultPadding / 2),
+          KeyRow(
+            label: context.t.onboarding_wallet_backup,
+            value: _nwc,
+            revealed: _showNwc,
+            onToggle: () => setState(() => _showNwc = !_showNwc),
+            onCopy: () => Clipboard.setData(ClipboardData(text: _nwc)),
+          ),
+          Text(context.t.onboarding_wallet_backup_desc),
+          TextButton(
+            onPressed: _downloadNwc,
+            child: Text(context.t.media_download),
+          ),
+        ],
+        _actions(context),
       ],
     );
   }
@@ -722,15 +861,12 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
                   )
                 // Faded rather than themed-disabled, so the greying reads as a
                 // state of this button rather than a different button.
-                : IgnorePointer(
-                    ignoring: !_canClaim,
-                    child: AnimatedOpacity(
-                      opacity: _canClaim ? 1 : 0.4,
-                      duration: const Duration(milliseconds: 150),
-                      child: TextButton(
-                        onPressed: _claim,
-                        child: Text(context.t.onboarding_claim),
-                      ),
+                : AnimatedOpacity(
+                    opacity: _canClaim ? 1 : 0.4,
+                    duration: const Duration(milliseconds: 150),
+                    child: TextButton(
+                      onPressed: _canClaim ? _claim : null,
+                      child: Text(context.t.onboarding_claim),
                     ),
                   ),
           ),
@@ -738,9 +874,25 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
           if (widget.onSkip != null && !_saving) ...[
             const SizedBox(height: kDefaultPadding / 4),
             GestureDetector(
-              onTap: () {
-                HttpFunctionsRepository.yakiProMarkOnboarded();
-                widget.onSkip!();
+              onTap: () async {
+                if (!_sameOwner) return;
+                setState(() {
+                  _saving = true;
+                  _error = '';
+                });
+                try {
+                  await (widget.services?.markOnboarded ??
+                      HttpFunctionsRepository.yakiProMarkOnboarded)();
+                  _requireOwner();
+                  widget.onSkip!();
+                } catch (_) {
+                  if (mounted) {
+                    setState(() {
+                      _saving = false;
+                      _error = t.onboarding_claim_failed;
+                    });
+                  }
+                }
               },
               behavior: HitTestBehavior.translucent,
               child: Container(
@@ -819,6 +971,8 @@ class _OverrideCheckbox extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return InkWell(
+      highlightColor: Colors.transparent,
+      splashColor: Colors.transparent,
       onTap: () => onChanged(!value),
       borderRadius: BorderRadius.circular(kDefaultPadding / 2),
       child: Padding(

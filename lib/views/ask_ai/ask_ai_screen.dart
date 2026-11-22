@@ -1,3 +1,4 @@
+import '../widgets/adaptive_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -10,7 +11,7 @@ Future<void> showAskAi(
   AskAiCubit cubit, {
   String? prefill,
 }) {
-  return showModalBottomSheet<void>(
+  return showAdaptiveModal<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

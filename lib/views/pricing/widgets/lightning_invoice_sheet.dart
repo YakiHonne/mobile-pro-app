@@ -10,11 +10,12 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../repositories/http_functions_repository.dart';
 import '../../../utils/bot_toast_util.dart';
+import '../../../utils/desktop_platform.dart';
 import '../../../utils/utils.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/modal_sheet_container.dart';
 
-enum LnPayStatus { waiting, paid, error }
+enum LnPayStatus { waiting, update, error }
 
 class LightningInvoiceSheet extends StatefulWidget {
   const LightningInvoiceSheet({
@@ -23,14 +24,18 @@ class LightningInvoiceSheet extends StatefulWidget {
     required this.planName,
     required this.sats,
     required this.pubkey,
-    required this.onPaid,
+    required this.onPaymentHint,
+    required this.isCurrent,
+    this.paymentStream,
   });
 
   final String invoice;
   final String planName;
   final String sats;
   final String pubkey;
-  final VoidCallback onPaid;
+  final Future<void> Function() onPaymentHint;
+  final bool Function() isCurrent;
+  final Stream<Map<String, dynamic>> Function(String pubkey)? paymentStream;
 
   @override
   State<LightningInvoiceSheet> createState() => _LightningInvoiceSheetState();
@@ -39,44 +44,69 @@ class LightningInvoiceSheet extends StatefulWidget {
 class _LightningInvoiceSheetState extends State<LightningInvoiceSheet> {
   LnPayStatus _status = LnPayStatus.waiting;
   StreamSubscription<Map<String, dynamic>>? _sub;
-  DateTime? _renewsAt;
+  Timer? _sessionCheck;
+  bool _sessionExpired = false;
 
   @override
   void initState() {
     super.initState();
-    _sub = HttpFunctionsRepository.yakiProLightningPaymentStream(widget.pubkey)
-        .listen(
-          (data) {
-            if (data['status'] == 'paid') {
-              final nextSub = data['next_subscription'];
-              _renewsAt = nextSub != null
-                  ? DateTime.fromMillisecondsSinceEpoch(
-                      (nextSub as num).toInt() * 1000,
-                    )
-                  : null;
-              setState(() => _status = LnPayStatus.paid);
-              Future.delayed(const Duration(seconds: 2), () {
-                if (mounted) widget.onPaid();
-              });
-            }
-          },
-          onError: (_) {
-            if (_status != LnPayStatus.paid && mounted) {
-              setState(() => _status = LnPayStatus.error);
-            }
-          },
-        );
+    _sessionCheck = Timer.periodic(const Duration(milliseconds: 250), (_) {
+      if (mounted && !_sessionExpired && !widget.isCurrent()) {
+        setState(() => _sessionExpired = true);
+        _sub?.cancel();
+      }
+    });
+    _sub =
+        (widget.paymentStream ??
+                HttpFunctionsRepository.yakiProLightningPaymentStream)(
+              widget.pubkey,
+            )
+            .listen(
+              (data) {
+                if (mounted &&
+                    widget.isCurrent() &&
+                    _status != LnPayStatus.update &&
+                    data['status'] == 'paid') {
+                  setState(() => _status = LnPayStatus.update);
+                  unawaited(widget.onPaymentHint());
+                }
+              },
+              onError: (_) {
+                if (_status != LnPayStatus.update && mounted) {
+                  setState(() => _status = LnPayStatus.error);
+                }
+              },
+              onDone: () {
+                if (mounted && _status == LnPayStatus.waiting) {
+                  setState(() => _status = LnPayStatus.error);
+                }
+              },
+            );
   }
 
   @override
   void dispose() {
+    _sessionCheck?.cancel();
     _sub?.cancel();
     super.dispose();
   }
 
-  void _copyInvoice() {
-    Clipboard.setData(ClipboardData(text: widget.invoice));
-    BotToastUtils.showSuccess(context.t.pricing_invoice_copied);
+  Future<void> _copyInvoice() async {
+    if (!isDesktopPlatform) {
+      Clipboard.setData(ClipboardData(text: widget.invoice));
+      BotToastUtils.showSuccess(context.t.pricing_invoice_copied);
+      return;
+    }
+    try {
+      await Clipboard.setData(ClipboardData(text: widget.invoice));
+      if (mounted && widget.isCurrent()) {
+        BotToastUtils.showSuccess(context.t.pricing_invoice_copied);
+      }
+    } catch (_) {
+      if (mounted && widget.isCurrent()) {
+        BotToastUtils.showError(context.t.somethingWentWrong);
+      }
+    }
   }
 
   @override
@@ -91,89 +121,49 @@ class _LightningInvoiceSheetState extends State<LightningInvoiceSheet> {
         kDefaultPadding,
         bottomPad + kDefaultPadding,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              margin: const EdgeInsets.only(
-                top: kDefaultPadding / 2,
-                bottom: kDefaultPadding,
-              ),
-              decoration: BoxDecoration(
-                color: theme.dividerColor,
-                borderRadius: BorderRadius.circular(2),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                margin: const EdgeInsets.only(
+                  top: kDefaultPadding / 2,
+                  bottom: kDefaultPadding,
+                ),
+                decoration: BoxDecoration(
+                  color: theme.dividerColor,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
-          ),
-          if (_status == LnPayStatus.paid)
-            _PaidState(planName: widget.planName, renewsAt: _renewsAt)
-          else
-            _WaitingState(
-              invoice: widget.invoice,
-              planName: widget.planName,
-              sats: widget.sats,
-              status: _status,
-              onCopy: _copyInvoice,
-              onCancel: () => Navigator.of(context).pop(),
-            ),
-        ],
+            if (_sessionExpired)
+              Column(
+                children: [
+                  Text(
+                    context.t.pricing_invoice_session_expired,
+                    textAlign: TextAlign.center,
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(context.t.pricing_cancel),
+                  ),
+                ],
+              )
+            else
+              _WaitingState(
+                invoice: widget.invoice,
+                planName: widget.planName,
+                sats: widget.sats,
+                status: _status,
+                onCopy: _copyInvoice,
+                onCancel: () => Navigator.of(context).pop(),
+              ),
+          ],
+        ),
       ),
-    );
-  }
-}
-
-class _PaidState extends StatelessWidget {
-  const _PaidState({required this.planName, required this.renewsAt});
-  final String planName;
-  final DateTime? renewsAt;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final primary = theme.primaryColor;
-    final renewsStr = renewsAt != null
-        ? ' ${context.t.pricing_renews(date: '${renewsAt!.day}/${renewsAt!.month}/${renewsAt!.year}')}'
-        : '';
-
-    return Column(
-      children: [
-        Container(
-          width: 64,
-          height: 64,
-          decoration: BoxDecoration(
-            color: primary.withValues(alpha: 0.12),
-            shape: BoxShape.circle,
-          ),
-          child: AppIcon(LucideIcons.check, color: primary, size: 36),
-        ),
-        const SizedBox(height: kDefaultPadding),
-        Text(
-          context.t.pricing_payment_confirmed,
-          style: theme.textTheme.titleLarge?.copyWith(
-            color: primary,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: kDefaultPadding / 4),
-        Text(
-          context.t.pricing_plan_activated(plan: planName + renewsStr),
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.highlightColor,
-          ),
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: kDefaultPadding / 2),
-        Text(
-          context.t.pricing_refreshing,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.highlightColor.withValues(alpha: 0.6),
-          ),
-        ),
-        const SizedBox(height: kDefaultPadding),
-      ],
     );
   }
 }
@@ -199,6 +189,27 @@ class _WaitingState extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final primary = theme.primaryColor;
+    Color contrasting(Color background) =>
+        background.computeLuminance() > 0.179 ? Colors.black : Colors.white;
+    final focusColor = contrasting(theme.scaffoldBackgroundColor);
+    final cardTextColor = contrasting(theme.cardColor);
+    final surfaceTextColor = contrasting(theme.scaffoldBackgroundColor);
+    ButtonStyle actionStyle() => ButtonStyle(
+      padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+      minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      side: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.focused)
+            ? BorderSide(color: focusColor, width: 2)
+            : BorderSide.none,
+      ),
+      // The fluid theme supplies its own opaque builder and transparent focus
+      // overlay. Keep this action's surface and focus outline predictable.
+      backgroundBuilder: (context, states, child) =>
+          child ?? const SizedBox.shrink(),
+    );
     final truncated = invoice.length > 48
         ? '${invoice.substring(0, 48)}…'
         : invoice;
@@ -239,29 +250,33 @@ class _WaitingState extends StatelessWidget {
           ),
         ),
         const SizedBox(height: kDefaultPadding),
-        Container(
-          padding: const EdgeInsets.all(kDefaultPadding),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(kDefaultPadding),
-            boxShadow: [
-              BoxShadow(
-                color: primary.withValues(alpha: 0.12),
-                blurRadius: 24,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: QrImageView(
-            data: invoice,
-            version: QrVersions.auto,
-            size: 220,
-            backgroundColor: Colors.white,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Container(
+            padding: const EdgeInsets.all(kDefaultPadding),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(kDefaultPadding),
+              boxShadow: [
+                BoxShadow(
+                  color: primary.withValues(alpha: 0.12),
+                  blurRadius: 24,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: QrImageView(
+              data: invoice,
+              version: QrVersions.auto,
+              size: 220,
+              backgroundColor: Colors.white,
+            ),
           ),
         ),
         const SizedBox(height: kDefaultPadding),
-        GestureDetector(
-          onTap: onCopy,
+        TextButton(
+          onPressed: onCopy,
+          style: actionStyle(),
           child: Container(
             padding: const EdgeInsets.symmetric(
               horizontal: kDefaultPadding,
@@ -279,18 +294,21 @@ class _WaitingState extends StatelessWidget {
                     truncated,
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontFamily: 'monospace',
-                      color: theme.highlightColor,
+                      color: cardTextColor,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 const SizedBox(width: kDefaultPadding / 2),
-                Text(
-                  context.t.copy,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: primary,
+                Flexible(
+                  child: Text(
+                    context.t.copy,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: cardTextColor,
+                    ),
                   ),
                 ),
               ],
@@ -298,31 +316,38 @@ class _WaitingState extends StatelessWidget {
           ),
         ),
         const SizedBox(height: kDefaultPadding),
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: kDefaultPadding,
-            vertical: kDefaultPadding / 2,
-          ),
-          decoration: BoxDecoration(
-            color: primary.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(kDefaultPadding / 2),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SpinKitCircle(color: primary, size: 14),
-              const SizedBox(width: kDefaultPadding / 2),
-              Text(
-                context.t.pricing_waiting,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: primary,
+        if (status == LnPayStatus.waiting)
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: kDefaultPadding,
+              vertical: kDefaultPadding / 2,
+            ),
+            decoration: BoxDecoration(
+              color: primary.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(kDefaultPadding / 2),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SpinKitCircle(color: primary, size: 14),
+                const SizedBox(width: kDefaultPadding / 2),
+                Flexible(
+                  child: Text(
+                    context.t.pricing_waiting,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: primary,
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+        if (status == LnPayStatus.update) ...[
+          const SizedBox(height: kDefaultPadding / 2),
+          Text(context.t.pricing_invoice_update, textAlign: TextAlign.center),
+        ],
         if (status == LnPayStatus.error) ...[
           const SizedBox(height: kDefaultPadding / 2),
           Text(
@@ -335,20 +360,21 @@ class _WaitingState extends StatelessWidget {
         ],
         const SizedBox(height: kDefaultPadding),
         // Quiet secondary action: plain text, no fill and no outline.
-        GestureDetector(
-          onTap: onCancel,
-          behavior: HitTestBehavior.translucent,
+        TextButton(
+          onPressed: onCancel,
+          style: actionStyle(),
           child: Container(
             padding: const EdgeInsets.symmetric(
               horizontal: kDefaultPadding / 2,
               vertical: kDefaultPadding / 4,
             ),
+            constraints: const BoxConstraints(minHeight: 48),
             width: double.infinity,
             alignment: Alignment.center,
             child: Text(
               context.t.pricing_cancel,
               style: theme.textTheme.labelLarge!.copyWith(
-                color: theme.primaryColorDark,
+                color: surfaceTextColor,
               ),
             ),
           ),

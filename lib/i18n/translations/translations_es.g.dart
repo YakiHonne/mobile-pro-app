@@ -607,6 +607,8 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String pricing_plan_activated({required Object plan}) => 'Plan ${plan} activado';
 	@override String pricing_renews({required Object date}) => '· se renueva el ${date}';
 	@override String get pricing_refreshing => 'Actualizando tu sesión…';
+	@override String get pricing_invoice_session_expired => 'La cuenta cambió. Cierra esta factura y vuelve a empezar con la cuenta correcta.';
+	@override String get pricing_invoice_update => 'Se recibió una actualización de pago para esta cuenta. Comprueba el estado de tu suscripción; esto no confirma esta factura.';
 	@override String get pricing_connection_lost => 'Conexión perdida. Actualiza si ya enviaste el pago.';
 	@override String get pricing_restore_purchases => 'Restaurar compras';
 	@override String get pricing_restore_nothing => 'Nada que restaurar';
@@ -615,6 +617,9 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_error_iap_already_active => 'Ya tienes una suscripción activa en este plan.';
 	@override String get pricing_error_iap_manage_in_other_app => 'Tu suscripción se compró en otra aplicación. Cámbiala o cancélala allí primero.';
 	@override String get pricing_manage_on_store => 'Gestionar suscripción';
+	@override String get desktop_file_export_unavailable => 'La exportación de archivos aún no está disponible en escritorio.';
+	@override String get desktop_media_files_unavailable => 'Los archivos multimedia y adjuntos aún no están disponibles en escritorio.';
+	@override String get desktop_payments_unavailable => 'Las compras y la configuración de pagos de Stripe no están disponibles en el escritorio.';
 	@override String get pricing_web_managed => 'Tienes una suscripción activa gestionada en yakihonne.pro. Entra ahí para cambiar o cancelar tu plan.';
 	@override String get sub_managed_via_web => 'Tu suscripción está activa.';
 	@override String get pricing_error_checkout => 'No se pudo obtener el enlace de pago. Inténtalo de nuevo.';
@@ -660,6 +665,8 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_feature_bar_drilldown => 'Análisis detallado por clic en las barras, por nota/artículo';
 	@override String get pricing_feature_storage_100 => '100 GB de almacenamiento multimedia Blossom';
 	@override String get pricing_feature_early_access => 'Acceso anticipado a las novedades';
+	@override String get note_desktop_write_something => 'Escribe algo...';
+	@override String get note_desktop_paid_note => 'Nota pagada';
 	@override String get note_editor_placeholder => '¿Qué estás pensando?';
 	@override String get note_editor_publish => 'Publicar';
 	@override String get note_editor_preview => 'Vista previa';
@@ -1005,6 +1012,9 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get desktopGuideExample => 'Ejemplo de esquema';
 	@override String get desktopGuideOutline => 'Introducción · Detalles · Conclusión';
 	@override String get desktopGuideViewExample => 'Ver ejemplo de esquema';
+	@override String get desktopContentMayBeIncomplete => 'Es posible que falten resultados. Actualiza para comprobarlo de nuevo.';
+	@override String get desktopRelayAccepted => 'Un repetidor aceptó la solicitud. La entrega final no está confirmada; comprueba el destino antes de reintentar.';
+	@override String get desktopSendUnconfirmed => 'No se pudo confirmar el envío. No se borró el borrador. Comprueba el destino antes de volver a intentarlo.';
 	@override String get desktopContentLoadError => 'No se pudo cargar el contenido.';
 	@override String get desktopCloseMenu => 'Cerrar menú del espacio de trabajo';
 	@override String get desktopOpenMenu => 'Abrir menú del espacio de trabajo';
@@ -1594,6 +1604,8 @@ extension on TranslationsEs {
 			'pricing_plan_activated' => ({required Object plan}) => 'Plan ${plan} activado',
 			'pricing_renews' => ({required Object date}) => '· se renueva el ${date}',
 			'pricing_refreshing' => 'Actualizando tu sesión…',
+			'pricing_invoice_session_expired' => 'La cuenta cambió. Cierra esta factura y vuelve a empezar con la cuenta correcta.',
+			'pricing_invoice_update' => 'Se recibió una actualización de pago para esta cuenta. Comprueba el estado de tu suscripción; esto no confirma esta factura.',
 			'pricing_connection_lost' => 'Conexión perdida. Actualiza si ya enviaste el pago.',
 			'pricing_restore_purchases' => 'Restaurar compras',
 			'pricing_restore_nothing' => 'Nada que restaurar',
@@ -1602,6 +1614,9 @@ extension on TranslationsEs {
 			'pricing_error_iap_already_active' => 'Ya tienes una suscripción activa en este plan.',
 			'pricing_error_iap_manage_in_other_app' => 'Tu suscripción se compró en otra aplicación. Cámbiala o cancélala allí primero.',
 			'pricing_manage_on_store' => 'Gestionar suscripción',
+			'desktop_file_export_unavailable' => 'La exportación de archivos aún no está disponible en escritorio.',
+			'desktop_media_files_unavailable' => 'Los archivos multimedia y adjuntos aún no están disponibles en escritorio.',
+			'desktop_payments_unavailable' => 'Las compras y la configuración de pagos de Stripe no están disponibles en el escritorio.',
 			'pricing_web_managed' => 'Tienes una suscripción activa gestionada en yakihonne.pro. Entra ahí para cambiar o cancelar tu plan.',
 			'sub_managed_via_web' => 'Tu suscripción está activa.',
 			'pricing_error_checkout' => 'No se pudo obtener el enlace de pago. Inténtalo de nuevo.',
@@ -1647,6 +1662,8 @@ extension on TranslationsEs {
 			'pricing_feature_bar_drilldown' => 'Análisis detallado por clic en las barras, por nota/artículo',
 			'pricing_feature_storage_100' => '100 GB de almacenamiento multimedia Blossom',
 			'pricing_feature_early_access' => 'Acceso anticipado a las novedades',
+			'note_desktop_write_something' => 'Escribe algo...',
+			'note_desktop_paid_note' => 'Nota pagada',
 			'note_editor_placeholder' => '¿Qué estás pensando?',
 			'note_editor_publish' => 'Publicar',
 			'note_editor_preview' => 'Vista previa',
@@ -1992,6 +2009,9 @@ extension on TranslationsEs {
 			'desktopGuideExample' => 'Ejemplo de esquema',
 			'desktopGuideOutline' => 'Introducción · Detalles · Conclusión',
 			'desktopGuideViewExample' => 'Ver ejemplo de esquema',
+			'desktopContentMayBeIncomplete' => 'Es posible que falten resultados. Actualiza para comprobarlo de nuevo.',
+			'desktopRelayAccepted' => 'Un repetidor aceptó la solicitud. La entrega final no está confirmada; comprueba el destino antes de reintentar.',
+			'desktopSendUnconfirmed' => 'No se pudo confirmar el envío. No se borró el borrador. Comprueba el destino antes de volver a intentarlo.',
 			'desktopContentLoadError' => 'No se pudo cargar el contenido.',
 			'desktopCloseMenu' => 'Cerrar menú del espacio de trabajo',
 			'desktopOpenMenu' => 'Abrir menú del espacio de trabajo',

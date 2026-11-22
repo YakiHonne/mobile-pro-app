@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 
 import '../../logic/content_cubit/content_cubit.dart';
 import '../../utils/utils.dart';
@@ -47,6 +48,7 @@ class _ContentView extends StatelessWidget {
     return BlocBuilder<ContentCubit, ContentState>(
       builder: (context, state) {
         return ReadableColumn(
+          maxWidth: isDesktopPlatform ? 1200 : 720,
           child: CustomScrollView(
             controller: scrollController,
             slivers: [
@@ -61,6 +63,13 @@ class _ContentView extends StatelessWidget {
                 )
               else ...[
                 ContentFilterRow(state: state),
+                if (isDesktopPlatform && state.status != ContentStatus.idle)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                      child: Text(context.t.desktopContentMayBeIncomplete),
+                    ),
+                  ),
                 if (isDesktopPlatform && state.status == ContentStatus.error)
                   SliverToBoxAdapter(
                     child: Padding(
@@ -116,6 +125,7 @@ class _ContentList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isDesktopPlatform) return _DesktopContentGrid(state: state);
     if (state.tab == ContentTab.notes) {
       if (state.noteFilter == ContentNoteFilter.scheduled) {
         final items = state.visibleScheduledNotes;
@@ -169,6 +179,66 @@ class _ContentList extends StatelessWidget {
         }
         return ContentLoadMoreRow(state: state);
       }, childCount: items.length + 1),
+    );
+  }
+}
+
+/// Uses the sibling desktop dashboard's pane-width and text-scale grid rule.
+class _DesktopContentGrid extends StatelessWidget {
+  const _DesktopContentGrid({required this.state});
+  final ContentState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheduled =
+        state.tab == ContentTab.notes &&
+        state.noteFilter == ContentNoteFilter.scheduled;
+    final itemCount = state.tab == ContentTab.articles
+        ? state.visibleArticles.length
+        : scheduled
+        ? state.visibleScheduledNotes.length
+        : state.visibleNotes.length;
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(
+            kDefaultPadding,
+            kDefaultPadding / 2,
+            kDefaultPadding,
+            0,
+          ),
+          sliver: SliverLayoutBuilder(
+            builder: (context, constraints) {
+              final scale = MediaQuery.textScalerOf(
+                context,
+              ).scale(1).clamp(1.0, 2.0);
+              final columns =
+                  ((constraints.crossAxisExtent + 10) / (360 * scale + 10))
+                      .floor()
+                      .clamp(1, 2);
+              return SliverMasonryGrid.count(
+                crossAxisCount: columns,
+                crossAxisSpacing: kDefaultPadding / 2,
+                mainAxisSpacing: kDefaultPadding / 2,
+                childCount: itemCount,
+                itemBuilder: (context, index) {
+                  if (state.tab == ContentTab.articles) {
+                    return ArticleCard(article: state.visibleArticles[index]);
+                  }
+                  if (scheduled) {
+                    return ScheduledNoteCard(
+                      item: state.visibleScheduledNotes[index],
+                    );
+                  }
+                  return NoteCard(note: state.visibleNotes[index]);
+                },
+              );
+            },
+          ),
+        ),
+        if (!scheduled)
+          SliverToBoxAdapter(child: ContentLoadMoreRow(state: state)),
+      ],
     );
   }
 }

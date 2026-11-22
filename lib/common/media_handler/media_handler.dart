@@ -6,44 +6,45 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:image_gallery_saver_plus/image_gallery_saver_plus.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:nostr_core_enhanced/utils/utils.dart';
 import 'package:pasteboard/pasteboard.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../utils/bot_toast_util.dart';
+import '../../utils/desktop_platform.dart';
 import '../../utils/utils.dart';
 import '../functions/diverse_functions.dart';
+import 'temporary_upload.dart';
 
 class MediaHandler {
   MediaHandler._();
 
   static Future<String?> uploadMediaFileFromData(String data) async {
-    final directory = await getTemporaryDirectory();
-
-    final filePath = '${directory.path}/${uuid.v4()}';
-
-    final file = File(filePath);
-    final uintFile = decodeBase64(data);
-
-    if (uintFile == null) {
+    if (isDesktopPlatform) {
+      BotToastUtils.showError(t.desktop_media_files_unavailable);
       return null;
     }
-
-    await file.writeAsBytes(uintFile);
-
-    return uploadMedia(file);
+    final uintFile = decodeBase64(data);
+    if (uintFile == null) return null;
+    return withTemporaryUpload(
+      root: await getTemporaryDirectory(),
+      bytes: uintFile,
+      upload: uploadMedia,
+    );
   }
 
   static Future<String?> uploadMedia(File media) async {
+    if (isDesktopPlatform) {
+      BotToastUtils.showError(t.desktop_media_files_unavailable);
+      return null;
+    }
+    final cancel = BotToastUtils.showLoading();
     try {
       BotToastUtils.showInformation(gc.t.uploadingImage);
-
-      final cancel = BotToastUtils.showLoading();
-      final res = (await mediaServersCubit.uploadMedia(file: media))['url'];
-      cancel.call();
-      return res;
+      return (await mediaServersCubit.uploadMedia(file: media))['url'];
     } catch (_) {
       return null;
+    } finally {
+      cancel();
     }
   }
 
@@ -63,6 +64,10 @@ class MediaHandler {
   }
 
   static Future<File?> selectMedia(MediaType mediaType) async {
+    if (isDesktopPlatform) {
+      BotToastUtils.showError(t.desktop_media_files_unavailable);
+      return null;
+    }
     try {
       final XFile? media;
 
@@ -89,6 +94,10 @@ class MediaHandler {
   }
 
   static Future<List<File>?> selectMultiMedia() async {
+    if (isDesktopPlatform) {
+      BotToastUtils.showError(t.desktop_media_files_unavailable);
+      return null;
+    }
     try {
       return (await ImagePicker().pickMultipleMedia())
           .map((e) => File(e.path))
@@ -206,6 +215,10 @@ class MediaHandler {
   }
 
   static Future<void> saveNetworkImage(String url) async {
+    if (isDesktopPlatform) {
+      BotToastUtils.showError(t.desktop_media_files_unavailable);
+      return;
+    }
     final response = await Dio().get(
       url,
       options: Options(responseType: ResponseType.bytes),
@@ -255,6 +268,10 @@ class MediaHandler {
     Function(double)? onProgress,
     bool showSuccessMessage = true,
   }) async {
+    if (isDesktopPlatform) {
+      BotToastUtils.showError(t.desktop_media_files_unavailable);
+      return;
+    }
     final ctx = nostrRepository.ctx;
 
     try {

@@ -1,3 +1,4 @@
+import '../../widgets/adaptive_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -31,7 +32,7 @@ Future<void> showWalletsSheet({
   required BuildContext context,
   ValueChanged<String>? onSelected,
   String? currentValue,
-}) => showModalBottomSheet<void>(
+}) => showAdaptiveModal<void>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
@@ -47,7 +48,7 @@ Future<bool> exportWallets(
   List<NwcWalletModel> wallets, {
   bool all = false,
 }) async {
-  final ok = await shareTextFile(
+  final outcome = await shareTextFile(
     fileName: all ? 'yaki-wallets-nwc.txt' : 'yaki-wallet-nwc.txt',
     content: [
       t.onboarding_wallet_backup_desc,
@@ -55,8 +56,10 @@ Future<bool> exportWallets(
     ].join('\n'),
   );
 
-  if (!ok) BotToastUtils.showError(t.onboarding_wallet_backup_failed);
-  return ok;
+  if (outcome == TextFileShareOutcome.failed) {
+    BotToastUtils.showError(t.onboarding_wallet_backup_failed);
+  }
+  return outcome == TextFileShareOutcome.selected;
 }
 
 class _WalletsSheet extends HookWidget {

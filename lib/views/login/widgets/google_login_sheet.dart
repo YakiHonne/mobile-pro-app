@@ -1,3 +1,4 @@
+import '../../widgets/adaptive_modal.dart';
 // ignore_for_file: use_build_context_synchronously
 
 import 'dart:convert';
@@ -45,7 +46,7 @@ void showGoogleLoginSheet(
   final cubit = context.read<LogifyCubit>();
   final registering = ValueNotifier(false);
 
-  showModalBottomSheet(
+  showAdaptiveModal(
     context: context,
     isScrollControlled: true,
     backgroundColor: kTransparent,

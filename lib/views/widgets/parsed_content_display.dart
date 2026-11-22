@@ -1,3 +1,4 @@
+import 'adaptive_modal.dart';
 import 'package:flutter/material.dart';
 
 import '../../utils/utils.dart';
@@ -11,7 +12,7 @@ Future<void> showParsedContentDisplay(
   BuildContext context, {
   required String content,
 }) {
-  return showModalBottomSheet<void>(
+  return showAdaptiveModal<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

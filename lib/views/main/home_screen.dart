@@ -8,13 +8,20 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../desktop/workspace/desktop_account_scope.dart';
 import '../../desktop/workspace/desktop_content_workspace.dart';
+import '../../desktop/workspace/desktop_workspace_shell.dart';
 import '../../logic/media_servers_cubit/media_servers_cubit.dart';
+import '../../logic/metadata_cubit/metadata_cubit.dart';
+import '../../logic/yakipro_auth_cubit/yakipro_auth_cubit.dart';
+import '../widgets/profile_picture.dart';
 import '../../utils/desktop_platform.dart';
 import '../../routes/navigator.dart';
 import '../../utils/utils.dart';
 import '../analytics/analytics_screen.dart';
 import '../content/content_screen.dart';
 import '../media/media_screen.dart';
+import '../settings/settings_screen.dart';
+import '../profile_settings/profile_settings_screen.dart';
+import '../yaki_points/yaki_points_screen.dart';
 import 'widgets/home_app_bar.dart';
 import 'widgets/plans_subscribers_screen.dart';
 import 'widgets/yaki_drawer.dart';
@@ -191,41 +198,60 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     if (isDesktopPlatform) {
-      return ValueListenableBuilder<bool>(
-        valueListenable: _drawerOpen,
-        builder: (context, open, _) => Stack(
-          children: [
-            DesktopAccountScope(
-              signers: nostrRepository.currentSignerStream,
-              initialSigner: currentSigner,
-              builder: (context) => DesktopContentWorkspace(
-                selected: _desktopSelected,
-                onAccount: () => _drawerOpen.value = true,
-                screens: [
-                  AnalyticsScreen(scrollController: _tabControllers[0]),
-                  ContentScreen(
-                    scrollController: _tabControllers[1],
-                    initialArticles: true,
-                  ),
-                  MediaScreen(scrollController: _tabControllers[2]),
-                  PlansSubscribersScreen(
-                    onActiveControllerChanged: _onCombinedControllerChanged,
-                  ),
-                ],
-              ),
-            ),
-            if (open) ...[
-              Positioned.fill(
-                child: GestureDetector(
-                  onTap: () => _drawerOpen.value = false,
-                  child: const ColoredBox(color: Colors.black54),
+      return DesktopAccountScope(
+        signers: nostrRepository.currentSignerStream,
+        initialSigner: currentSigner,
+        builder: (context) => DesktopContentWorkspace(
+          selected: _desktopSelected,
+          accountBuilder: (railContext, expanded) => _DesktopAccountFooter(
+            expanded: expanded,
+            onTap: () {
+              Scaffold.maybeOf(railContext)?.closeDrawer();
+              DesktopPaneNavigation.push(
+                railContext,
+                ProfileSettingsScreen.route(),
+              );
+            },
+          ),
+          settingsBuilder: (railContext, expanded) => _DesktopSettingsButton(
+            expanded: expanded,
+            label: context.t.drawer_settings,
+            onPressed: () {
+              Scaffold.maybeOf(railContext)?.closeDrawer();
+              DesktopPaneNavigation.push(railContext, SettingsScreen.route());
+            },
+          ),
+          secondaryBuilder: (railContext) {
+            void closeMenu() => Scaffold.maybeOf(railContext)?.closeDrawer();
+            return Column(
+              children: [
+                DesktopLabeledIconButton(
+                  label: context.t.drawer_yaki_points,
+                  icon: FeatureIcons.reward,
+                  onPressed: () {
+                    closeMenu();
+                    final user = context.read<YakiProAuthCubit>().state.user;
+                    if (user != null) {
+                      DesktopPaneNavigation.push(
+                        railContext,
+                        YakiPointsScreen.route(user),
+                      );
+                    }
+                  },
                 ),
-              ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: YakiDrawer(open: _drawerOpen),
-              ),
-            ],
+              ],
+            );
+          },
+          screens: [
+            AnalyticsScreen(scrollController: _tabControllers[0]),
+            ContentScreen(
+              scrollController: _tabControllers[1],
+              initialArticles: true,
+            ),
+            MediaScreen(scrollController: _tabControllers[2]),
+            PlansSubscribersScreen(
+              onActiveControllerChanged: _onCombinedControllerChanged,
+            ),
           ],
         ),
       );
@@ -374,6 +400,156 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _DesktopSettingsButton extends StatelessWidget {
+  const _DesktopSettingsButton({
+    required this.expanded,
+    required this.label,
+    required this.onPressed,
+  });
+  final bool expanded;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final button = Material(
+      color: Colors.transparent,
+      child: InkWell(
+        highlightColor: Colors.transparent,
+        splashColor: Colors.transparent,
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(expanded ? 20 : 50),
+        child: Container(
+          width: expanded ? double.infinity : 43,
+          height: 43,
+          padding: EdgeInsets.symmetric(horizontal: expanded ? 10 : 0),
+          decoration: BoxDecoration(
+            color: theme.cardColor.withValues(alpha: .55),
+            border: Border.all(color: theme.dividerColor, width: .5),
+            shape: expanded ? BoxShape.rectangle : BoxShape.circle,
+            borderRadius: expanded ? BorderRadius.circular(20) : null,
+          ),
+          child: expanded
+              ? Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      FeatureIcons.settings,
+                      size: 22,
+                      color: theme.primaryColorDark,
+                    ),
+                    const SizedBox(width: 20 / 1.5),
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelLarge,
+                      ),
+                    ),
+                  ],
+                )
+              : Icon(
+                  FeatureIcons.settings,
+                  size: 22,
+                  color: theme.primaryColorDark,
+                ),
+        ),
+      ),
+    );
+    return Tooltip(
+      message: expanded ? '' : label,
+      child: expanded ? button : Center(child: button),
+    );
+  }
+}
+
+/// Account identity remains visible below the desktop destinations.
+class _DesktopAccountFooter extends StatelessWidget {
+  const _DesktopAccountFooter({required this.expanded, required this.onTap});
+  final bool expanded;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final pubkey = currentSigner?.getPublicKey() ?? '';
+    return BlocBuilder<MetadataCubit, MetadataState>(
+      buildWhen: (previous, current) =>
+          previous.metadataCache[pubkey] != current.metadataCache[pubkey],
+      builder: (context, state) {
+        final metadata = state.metadataCache[pubkey];
+        final displayName = metadata?.displayName.isNotEmpty == true
+            ? metadata!.displayName
+            : (metadata?.name ?? '');
+        final label = context.t.desktopAccountSettings;
+        return Semantics(
+          button: true,
+          label: context.t.editProfile,
+          onTap: onTap,
+          child: ExcludeSemantics(
+            child: InkWell(
+              highlightColor: Colors.transparent,
+              splashColor: Colors.transparent,
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(kDefaultPadding),
+              child: Padding(
+                padding: EdgeInsets.all(expanded ? kDefaultPadding / 2 : 0),
+                child: Row(
+                  mainAxisAlignment: expanded
+                      ? MainAxisAlignment.start
+                      : MainAxisAlignment.center,
+                  children: [
+                    IgnorePointer(
+                      child: ProfilePicture2(
+                        size: expanded ? 36 : 43,
+                        image: metadata?.picture ?? '',
+                        pubkey: pubkey,
+                        padding: 0,
+                        strokeWidth: 0,
+                        strokeColor: Colors.transparent,
+                        onClicked: onTap,
+                      ),
+                    ),
+                    if (expanded) ...[
+                      const SizedBox(width: kDefaultPadding / 2),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              displayName.isEmpty ? label : displayName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.labelMedium
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                            if (metadata?.nip05.isNotEmpty == true)
+                              Text(
+                                metadata!.nip05,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: Theme.of(context).highlightColor,
+                                    ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

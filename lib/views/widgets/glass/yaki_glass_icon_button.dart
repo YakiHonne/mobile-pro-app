@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../../utils/theme/glass_settings.dart';
+import '../../../utils/desktop_platform.dart';
 import '../app_icon.dart';
 
 /// Round liquid-glass icon button — the app's shared glass replacement for
@@ -34,9 +35,10 @@ class YakiGlassIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final buttonSize = isDesktopPlatform && size == 40 ? 44.0 : size;
     return GlassButton.custom(
-      width: size,
-      height: size,
+      width: buttonSize,
+      height: buttonSize,
       useOwnLayer: true,
       settings: settings ?? GlassSettings.iconButton(context),
       enabled: enabled,

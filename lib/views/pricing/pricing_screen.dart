@@ -7,6 +7,7 @@ import '../../logic/metadata_cubit/metadata_cubit.dart';
 import '../../models/yakipro_pricing_plan_model.dart';
 import '../../repositories/http_functions_repository.dart';
 import '../../utils/bot_toast_util.dart';
+import '../../utils/desktop_platform.dart';
 import '../../utils/theme/custom/buttons_theme.dart';
 import '../../utils/utils.dart';
 import '../widgets/glass/yaki_glass_scaffold.dart';
@@ -37,7 +38,7 @@ class _PricingScreenState extends State<PricingScreen> {
   late final PageController _pageCtrl;
   int _page = 0;
 
-  bool get _useIap => kIapEnabled;
+  bool get _useIap => kIapEnabled && !isDesktopPlatform;
 
   @override
   void initState() {

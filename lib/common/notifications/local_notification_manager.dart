@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../utils/utils.dart';
+import '../../utils/desktop_platform.dart';
 
 NotificationChannel? notificationChannel;
 
@@ -20,6 +21,7 @@ class LocalNotificationManager {
 
   /// Initialize Awesome Notifications and permissions
   Future<void> initNotifications() async {
+    if (isDesktopPlatform) return;
     final isEnabled = await AwesomeNotifications().isNotificationAllowed();
 
     notificationChannel = NotificationChannel(
@@ -70,6 +72,7 @@ class LocalNotificationManager {
 
   /// Called by UnifiedPush (Android)
   Future<void> onMessage(Uint8List message, String instance) async {
+    if (isDesktopPlatform) return;
     int notificationID = message.hashCode;
     String showTitle = '';
     String showContent = '';
@@ -102,6 +105,7 @@ class LocalNotificationManager {
     String body, {
     Map<String, String>? payload,
   }) async {
+    if (isDesktopPlatform) return;
     if (notificationChannel == null) {
       await initNotifications();
     }
@@ -130,6 +134,7 @@ class LocalNotificationManager {
 
   /// Handle notification taps from both platforms
   void handleNotificationTap(String id) {
+    if (isDesktopPlatform) return;
     if (kDebugMode) {
       print('Notification tapped: $id');
     }

@@ -8,6 +8,7 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import '../../models/points_system_models.dart';
 import '../../models/yakipro_subscription_model.dart';
 import '../../repositories/http_functions_repository.dart';
+import '../../utils/desktop_platform.dart';
 import '../../utils/utils.dart';
 import '../checkout_cubit/checkout_cubit.dart';
 
@@ -30,19 +31,58 @@ enum RestoreOutcome {
 enum CodeRequestBlock { notLoggedIn, insufficientPoints, limitReached }
 
 class SubscriptionCubit extends Cubit<SubscriptionState> {
-  SubscriptionCubit() : super(const SubscriptionState());
+  SubscriptionCubit({
+    String? Function()? accountKey,
+    Future<Map<String, dynamic>?> Function()? fetchStatus,
+    Future<bool> Function()? cancel,
+    Future<bool> Function()? resume,
+    Future<bool> Function(String, String)? change,
+    Future<bool> Function()? cancelChange,
+    Future<String?> Function()? portal,
+  }) : _accountKey = accountKey ?? (() => currentSigner?.getPublicKey()),
+       _fetchStatus =
+           fetchStatus ?? HttpFunctionsRepository.yakiProGetSubscriptionStatus,
+       _cancel = cancel ?? HttpFunctionsRepository.yakiProCancelSubscription,
+       _resume = resume ?? HttpFunctionsRepository.yakiProResumeSubscription,
+       _change =
+           change ??
+           ((plan, price) => HttpFunctionsRepository.yakiProChangeSubscription(
+             newPlan: plan,
+             newPriceId: price,
+           )),
+       _cancelChange =
+           cancelChange ?? HttpFunctionsRepository.yakiProCancelPendingChange,
+       _portal = portal ?? HttpFunctionsRepository.yakiProGetBillingPortal,
+       super(const SubscriptionState());
+
+  final String? Function() _accountKey;
+  final Future<Map<String, dynamic>?> Function() _fetchStatus;
+  final Future<bool> Function() _cancel, _resume, _cancelChange;
+  final Future<bool> Function(String, String) _change;
+  final Future<String?> Function() _portal;
+  int _generation = 0;
+  bool _current(String? account, int generation) =>
+      !isClosed &&
+      account != null &&
+      account.isNotEmpty &&
+      _accountKey() == account &&
+      _generation == generation;
 
   /// Loads both the subscription status and usage data in parallel. Called
   /// when the Subscription screen opens.
   Future<void> loadViewData() async {
+    final account = _accountKey();
+    final generation = _generation;
     emit(state.copyWith(refreshing: true, usageRefreshing: true));
     final results = await Future.wait([
-      HttpFunctionsRepository.yakiProGetSubscriptionStatus(),
+      _fetchStatus(),
       HttpFunctionsRepository.yakiProGetUsage(),
     ]);
 
     final statusJson = results[0] as Map<String, dynamic>?;
     final usageData = results[1] as YakiProUsageData?;
+
+    if (!_current(account, generation)) return;
 
     emit(
       state.copyWith(
@@ -59,9 +99,13 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
   /// Refetches the subscription status after an action (cancel, resume, plan
   /// change, restore purchases…).
   Future<void> refreshStatus() async {
+    final account = _accountKey();
+    final generation = _generation;
+    if (!_current(account, generation)) return;
     emit(state.copyWith(refreshing: true));
     try {
-      final data = await HttpFunctionsRepository.yakiProGetSubscriptionStatus();
+      final data = await _fetchStatus();
+      if (!_current(account, generation)) return;
       emit(
         state.copyWith(
           subscriptionStatus: data != null
@@ -71,6 +115,7 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
         ),
       );
     } catch (e) {
+      if (!_current(account, generation)) return;
       lg.i('SubscriptionCubit.refreshStatus: $e');
       emit(state.copyWith(refreshing: false));
     }
@@ -99,50 +144,77 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
   // identical failure twice in a row would be deduped by Equatable and the
   // second toast would silently never fire.
 
-  Future<bool> cancelSubscription() async {
-    emit(state.copyWith(cancelling: true));
-    final ok = await HttpFunctionsRepository.yakiProCancelSubscription();
-    if (ok) await refreshStatus();
-    emit(state.copyWith(cancelling: false));
-    return ok;
+  Future<bool> _billingAction({
+    required bool busy,
+    required void Function(bool) setBusy,
+    required Future<bool> Function() request,
+  }) async {
+    final account = _accountKey();
+    final generation = _generation;
+    if (busy ||
+        state.cancelling ||
+        state.resuming ||
+        state.changingPlan != null ||
+        state.cancellingChange ||
+        state.managingBilling ||
+        !_current(account, generation)) {
+      return false;
+    }
+    setBusy(true);
+    try {
+      final ok = await request();
+      if (!_current(account, generation)) return false;
+      if (ok) await refreshStatus();
+      return ok && _current(account, generation);
+    } catch (_) {
+      return false;
+    } finally {
+      if (_current(account, generation)) setBusy(false);
+    }
   }
 
-  Future<bool> resumeSubscription() async {
-    emit(state.copyWith(resuming: true));
-    final ok = await HttpFunctionsRepository.yakiProResumeSubscription();
-    if (ok) await refreshStatus();
-    emit(state.copyWith(resuming: false));
-    return ok;
-  }
+  Future<bool> cancelSubscription() => _billingAction(
+    busy: state.cancelling,
+    setBusy: (v) => emit(state.copyWith(cancelling: v)),
+    request: _cancel,
+  );
 
-  /// Returns the billing portal URL, or null on failure. The in-flight flag is
-  /// cleared before the caller launches the browser, so the spinner is gone by
-  /// the time the browser takes over.
+  Future<bool> resumeSubscription() => _billingAction(
+    busy: state.resuming,
+    setBusy: (v) => emit(state.copyWith(resuming: v)),
+    request: _resume,
+  );
+
   Future<String?> billingPortalUrl() async {
+    final account = _accountKey();
+    final generation = _generation;
+    if (state.managingBilling || !_current(account, generation)) return null;
     emit(state.copyWith(managingBilling: true));
-    final url = await HttpFunctionsRepository.yakiProGetBillingPortal();
-    emit(state.copyWith(managingBilling: false));
-    return url;
+    try {
+      final url = await _portal();
+      return _current(account, generation) ? url : null;
+    } catch (_) {
+      return null;
+    } finally {
+      if (_current(account, generation)) {
+        emit(state.copyWith(managingBilling: false));
+      }
+    }
   }
 
-  Future<bool> changePlan(String planId, String priceId) async {
-    emit(state.copyWith(changingPlan: planId));
-    final ok = await HttpFunctionsRepository.yakiProChangeSubscription(
-      newPlan: planId,
-      newPriceId: priceId,
-    );
-    if (ok) await refreshStatus();
-    emit(state.copyWith(clearChangingPlan: true));
-    return ok;
-  }
+  Future<bool> changePlan(String planId, String priceId) => _billingAction(
+    busy: state.changingPlan != null,
+    setBusy: (v) => emit(
+      state.copyWith(changingPlan: v ? planId : null, clearChangingPlan: !v),
+    ),
+    request: () => _change(planId, priceId),
+  );
 
-  Future<bool> cancelPendingChange() async {
-    emit(state.copyWith(cancellingChange: true));
-    final ok = await HttpFunctionsRepository.yakiProCancelPendingChange();
-    if (ok) await refreshStatus();
-    emit(state.copyWith(cancellingChange: false));
-    return ok;
-  }
+  Future<bool> cancelPendingChange() => _billingAction(
+    busy: state.cancellingChange,
+    setBusy: (v) => emit(state.copyWith(cancellingChange: v)),
+    request: _cancelChange,
+  );
 
   // ── Restore purchases ──────────────────────────────────────────────────────
 
@@ -153,14 +225,21 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
   bool _restoreOwnedByOtherAccount = false;
   bool _restoreAnotherActive = false;
 
-  Future<void> _handleRestoreUpdate(List<PurchaseDetails> purchases) async {
+  Future<void> _handleRestoreUpdate(
+    List<PurchaseDetails> purchases,
+    String? account,
+    int generation,
+  ) async {
     for (final purchase in purchases) {
+      if (!_current(account, generation)) return;
       switch (purchase.status) {
         case PurchaseStatus.purchased:
         case PurchaseStatus.restored:
           // Validation and the store acknowledgement are shared with the
           // checkout flow; only the accumulation is restore-specific.
-          switch (await validateIapPurchase(purchase)) {
+          final validation = await validateIapPurchase(purchase);
+          if (!_current(account, generation)) return;
+          switch (validation) {
             case IapValidation.valid:
               _restoreValidatedAny = true;
             case IapValidation.otherAccount:
@@ -193,6 +272,10 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
   /// restore — never persistently — so it can't double-process transactions
   /// alongside CheckoutCubit's listener while both are alive.
   Future<RestoreOutcome> restorePurchases() async {
+    if (!isMobileStorePlatform || !kIapEnabled) return RestoreOutcome.failed;
+    final account = _accountKey();
+    final generation = _generation;
+    if (!_current(account, generation)) return RestoreOutcome.failed;
     // Re-entrancy would leak the first listener and double-validate receipts.
     // The button is disabled while in flight, but this is a payment path and
     // the cubit is callable without it.
@@ -203,7 +286,7 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
     _restoreOwnedByOtherAccount = false;
     _restoreAnotherActive = false;
     final sub = InAppPurchase.instance.purchaseStream.listen(
-      _handleRestoreUpdate,
+      (purchases) => _handleRestoreUpdate(purchases, account, generation),
       onError: (_) {},
     );
     var restoreThrew = false;
@@ -219,6 +302,8 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
       await sub.cancel();
     }
 
+    if (!_current(account, generation)) return RestoreOutcome.failed;
+
     // Entitlement lives on the account, not on this app's store queue: a
     // subscription bought in the companion app never appears in this app's
     // receipts, so an empty queue is not proof the user isn't subscribed.
@@ -230,6 +315,7 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
         !_restoreOwnedByOtherAccount &&
         (_restoreAnotherActive || await _hasActiveSubscription());
 
+    if (!_current(account, generation)) return RestoreOutcome.failed;
     emit(state.copyWith(restoringPurchases: false));
 
     if (_restoreValidatedAny) {
@@ -364,6 +450,7 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
       (e.response?.data as Map<String, dynamic>?)?['message'] as String?;
 
   void reset() {
+    _generation++;
     emit(const SubscriptionState());
   }
 }

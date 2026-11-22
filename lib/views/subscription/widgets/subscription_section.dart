@@ -1,5 +1,4 @@
-import 'dart:io';
-
+import '../../../utils/theme/no_hover_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
@@ -9,6 +8,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../logic/subscription_cubit/subscription_cubit.dart';
 import '../../../models/yakipro_subscription_model.dart';
 import '../../../utils/bot_toast_util.dart';
+import '../../../utils/desktop_platform.dart';
+import '../../../utils/stripe_handoff.dart';
 import '../../../utils/theme/custom/buttons_theme.dart';
 import '../../../utils/utils.dart';
 import '../../settings/widgets/settings_primitives.dart';
@@ -104,11 +105,11 @@ class _SubscriptionSectionState extends State<SubscriptionSection> {
   }
 
   Future<void> _manageBilling() async {
-    final url = await subscriptionCubit.billingPortalUrl();
-    if (!mounted) return;
-    if (url != null) {
-      launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-    } else {
+    final opened = await openStripeHandoff(
+      request: subscriptionCubit.billingPortalUrl,
+      isCurrent: () => mounted,
+    );
+    if (mounted && !opened) {
       BotToastUtils.showError(context.t.sub_action_failed);
     }
   }
@@ -177,11 +178,13 @@ class _SubscriptionSectionState extends State<SubscriptionSection> {
         final s = state.subscriptionStatus!;
         final isStripeActive = s.lastPaymentMethod == 'stripe' && s.active;
         final isIapActive = s.lastPaymentMethod == 'iap' && s.active;
-        final showStripeControls = isStripeActive && !kIapEnabled;
+        final showStripeControls =
+            isStripeActive && (!kIapEnabled || isDesktopPlatform);
         final isPointsActive = s.lastPaymentMethod == 'points' && s.active;
         // User subscribed via web (Stripe/Lightning/points) but is on a store build
         final showWebManagedBanner =
             kIapEnabled &&
+            !isDesktopPlatform &&
             s.active &&
             !isIapActive &&
             !isPointsActive &&
@@ -257,7 +260,7 @@ class _SubscriptionSectionState extends State<SubscriptionSection> {
                 ],
               ),
             ],
-            if (s.hasPendingChange) ...[
+            if (s.hasPendingChange && showStripeControls) ...[
               SettingsSectionLabel(context.t.sub_pending_change),
               PendingChangeGroup(
                 status: s,
@@ -277,7 +280,7 @@ class _SubscriptionSectionState extends State<SubscriptionSection> {
               SettingsSectionLabel(context.t.sub_actions),
               SubActionsGroup(onUpgrade: widget.onUpgrade),
             ],
-            if (kIapEnabled && isIapActive) ...[
+            if (kIapEnabled && isMobileStorePlatform && isIapActive) ...[
               SettingsSectionLabel(context.t.pricing_manage_on_store),
               const _ManageOnStoreButton(),
             ],
@@ -307,7 +310,7 @@ class _SubscriptionSectionState extends State<SubscriptionSection> {
                 ),
               ),
             ],
-            if (kIapEnabled) ...[
+            if (kIapEnabled && isMobileStorePlatform) ...[
               SettingsSectionLabel(context.t.pricing_restore_purchases),
               RestorePurchasesButton(
                 restoring: state.restoringPurchases,
@@ -419,19 +422,25 @@ class PaymentMethodLabel extends StatelessWidget {
       );
     }
     if (method == 'iap') {
+      final store = mobileStore;
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            Platform.isIOS ? Icons.apple : Icons.android,
+            switch (store) {
+              MobileStore.apple => Icons.apple,
+              MobileStore.google => Icons.android,
+              null => Icons.storefront,
+            },
             size: 14,
             color: theme.highlightColor,
           ),
           const SizedBox(width: kDefaultPadding / 4),
-          Text(
-            Platform.isIOS ? 'App Store' : 'Google Play',
-            style: theme.textTheme.bodySmall,
-          ),
+          Text(switch (store) {
+            MobileStore.apple => 'App Store',
+            MobileStore.google => 'Google Play',
+            null => context.t.checkout_method_iap,
+          }, style: theme.textTheme.bodySmall),
         ],
       );
     }
@@ -754,14 +763,21 @@ class PlanSwitcherGroup extends StatelessWidget {
                           child: isCurrent
                               ? OutlinedButton(
                                   onPressed: null,
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: theme.primaryColor,
-                                    side: BorderSide(
-                                      color: theme.primaryColor.withValues(
-                                        alpha: 0.4,
+                                  style:
+                                      OutlinedButton.styleFrom(
+                                        foregroundColor: theme.primaryColor,
+                                        side: BorderSide(
+                                          color: theme.primaryColor.withValues(
+                                            alpha: 0.4,
+                                          ),
+                                        ),
+                                      ).copyWith(
+                                        overlayColor: noHoverOverlay(
+                                          Theme.of(
+                                            context,
+                                          ).colorScheme.onSurface,
+                                        ),
                                       ),
-                                    ),
-                                  ),
                                   child: Text(context.t.sub_current),
                                 )
                               : TextButton(
@@ -957,15 +973,18 @@ class _ManageOnStoreButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final url = Platform.isIOS ? _kIosUrl : _kAndroidUrl;
+    final store = mobileStore;
+    if (store == null) return const SizedBox.shrink();
+    final isApple = store == MobileStore.apple;
+    final url = isApple ? _kIosUrl : _kAndroidUrl;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: kDefaultPadding),
       child: SizedBox(
         width: double.infinity,
         child: OutlinedButton.icon(
-          icon: Icon(Platform.isIOS ? Icons.apple : Icons.android, size: 18),
+          icon: Icon(isApple ? Icons.apple : Icons.android, size: 18),
           label: Text(
-            Platform.isIOS ? 'Manage on App Store' : 'Manage on Google Play',
+            isApple ? 'Manage on App Store' : 'Manage on Google Play',
           ),
           onPressed: () =>
               launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),

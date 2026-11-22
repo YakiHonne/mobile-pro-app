@@ -174,6 +174,8 @@ class PersonaCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return InkWell(
+      highlightColor: Colors.transparent,
+      splashColor: Colors.transparent,
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(kDefaultPadding * 0.75),

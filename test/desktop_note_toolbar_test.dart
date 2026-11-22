@@ -40,8 +40,8 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.tap(find.byTooltip(t.note_editor_media));
     await tester.tap(find.byTooltip(t.note_editor_schedule));
-    await tester.ensureVisible(find.text(t.note_editor_premium_content));
-    await tester.tap(find.text(t.note_editor_premium_content));
+    await tester.ensureVisible(find.text(t.note_desktop_paid_note));
+    await tester.tap(find.text(t.note_desktop_paid_note));
     expect((media, schedule, premium), (1, 1, 1));
     expect(tester.takeException(), isNull);
   });

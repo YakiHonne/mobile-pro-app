@@ -1,3 +1,4 @@
+import '../widgets/adaptive_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -20,7 +21,7 @@ Future<void> showEnergyMapper(
   String content, {
   @visibleForTesting EnergyMapperCubit Function()? createCubit,
 }) {
-  return showModalBottomSheet<void>(
+  return showAdaptiveModal<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

@@ -7,6 +7,7 @@ import '../../logic/metadata_cubit/metadata_cubit.dart';
 import '../../logic/settings_cubit/settings_cubit.dart';
 import '../../logic/yakipro_auth_cubit/yakipro_auth_cubit.dart';
 import '../../utils/bot_toast_util.dart';
+import '../../utils/desktop_platform.dart';
 import '../../utils/theme/custom/buttons_theme.dart';
 import '../../utils/utils.dart';
 import '../widgets/glass/yaki_glass_scaffold.dart';
@@ -96,6 +97,37 @@ class SettingsScreenState extends State<SettingsScreen> {
                           ),
                         ),
                       const SliverToBoxAdapter(child: PreferencesSection()),
+                      if (isDesktopPlatform)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              kDefaultPadding,
+                              kDefaultPadding,
+                              kDefaultPadding,
+                              0,
+                            ),
+                            child: OutlinedButton(
+                              onPressed: () => showCupertinoDeletionDialogue(
+                                context: context,
+                                title: context.t.settings_logout_confirm_title,
+                                description:
+                                    context.t.settings_logout_confirm_desc,
+                                buttonText: context.t.settings_logout,
+                                onDelete: () {
+                                  Navigator.of(
+                                    context,
+                                    rootNavigator: true,
+                                  ).pop();
+                                  settingsCubit.onLogoutTap(
+                                    routerBack: false,
+                                    onPop: () {},
+                                  );
+                                },
+                              ),
+                              child: Text(context.t.settings_logout),
+                            ),
+                          ),
+                        ),
                       SliverToBoxAdapter(
                         child: Padding(
                           padding: EdgeInsets.fromLTRB(

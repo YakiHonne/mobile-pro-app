@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:lottie/lottie.dart';
 
-import '../../../../routes/navigator.dart';
-import '../../../../utils/utils.dart';
+import '../../../routes/navigator.dart';
+import '../../../utils/utils.dart';
+import '../../../utils/desktop_platform.dart';
+import '../desktop_media_unavailable.dart';
 import '../dotted_container.dart';
 
 class VideoDownload extends HookWidget {
@@ -13,6 +15,7 @@ class VideoDownload extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isDesktopPlatform) return const DesktopMediaUnavailable();
     final progress = useState<double>(0);
 
     useMemoized(() async {

@@ -1,3 +1,4 @@
+import '../adaptive_modal.dart';
 import 'package:extended_image/extended_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -12,7 +13,7 @@ import '../fluid_glass_tab_bar.dart';
 import '../modal_sheet_container.dart';
 
 Future<String?> showGiphyPicker(BuildContext context) {
-  return showModalBottomSheet<String>(
+  return showAdaptiveModal<String>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -32,9 +33,9 @@ class _GiphySheet extends HookWidget {
 
     return ModalSheetContainer(
       child: DraggableScrollableSheet(
-        initialChildSize: 0.9,
-        minChildSize: 0.5,
-        maxChildSize: 0.95,
+        initialChildSize: DesktopModalSurface.contains(context) ? 1 : 0.9,
+        minChildSize: DesktopModalSurface.contains(context) ? 1 : 0.5,
+        maxChildSize: DesktopModalSurface.contains(context) ? 1 : 0.95,
         expand: false,
         builder: (context, scrollController) => Column(
           children: [

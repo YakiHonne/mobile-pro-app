@@ -1,3 +1,4 @@
+import '../../widgets/adaptive_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -20,7 +21,7 @@ Future<void> showContentDrilldownSheet(
   required String title,
   required List<DrilldownItem> items,
 }) {
-  return showModalBottomSheet<void>(
+  return showAdaptiveModal<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -42,14 +43,17 @@ class _ContentDrilldownSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return DraggableScrollableSheet(
-      initialChildSize: 0.7,
-      minChildSize: 0.4,
-      maxChildSize: 0.95,
+      initialChildSize: DesktopModalSurface.contains(context) ? 1 : 0.7,
+      minChildSize: DesktopModalSurface.contains(context) ? 1 : 0.4,
+      maxChildSize: DesktopModalSurface.contains(context) ? 1 : 0.95,
       expand: false,
       builder: (context, scrollController) => FluidContainer(
-        customBorderRadius: const BorderRadius.vertical(
-          top: Radius.circular(kDefaultPadding),
-        ),
+        showBorder: !DesktopModalSurface.contains(context),
+        customBorderRadius: DesktopModalSurface.contains(context)
+            ? BorderRadius.zero
+            : const BorderRadius.vertical(
+                top: Radius.circular(kDefaultPadding),
+              ),
         sigma: 20,
         backgroundAlpha: 0.55,
         padding: EdgeInsets.zero,

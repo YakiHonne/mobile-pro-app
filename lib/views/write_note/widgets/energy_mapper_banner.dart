@@ -7,13 +7,31 @@ import '../../../utils/utils.dart';
 import '../../widgets/app_icon.dart';
 
 class NoteEnergyMapperBanner extends StatelessWidget {
-  const NoteEnergyMapperBanner({super.key, required this.onTap});
+  const NoteEnergyMapperBanner({
+    super.key,
+    required this.onTap,
+    this.compact = false,
+  });
   final VoidCallback onTap;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final blocked = isUsageBlocked(kUsageKeyEnergyMapper);
+    if (compact) {
+      return IconButton(
+        tooltip: blocked
+            ? t.usage_limit_reached_short
+            : t.note_editor_energy_mapper,
+        onPressed: blocked ? null : onTap,
+        icon: AppIcon(
+          LucideIcons.menu,
+          size: 22,
+          color: theme.primaryColorDark,
+        ),
+      );
+    }
     return GestureDetector(
       onTap: blocked ? null : onTap,
       behavior: HitTestBehavior.opaque,

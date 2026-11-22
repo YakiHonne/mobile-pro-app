@@ -61,7 +61,9 @@ class AnalyticsStatCards extends StatelessWidget {
         sliver: SliverToBoxAdapter(
           child: LayoutBuilder(
             builder: (context, constraints) {
-              const gap = kDefaultPadding / 4;
+              final gap = isDesktopPlatform
+                  ? kDefaultPadding / 2
+                  : kDefaultPadding / 4;
               final columns = ((constraints.maxWidth + gap) / 180)
                   .floor()
                   .clamp(1, 4);
@@ -111,9 +113,11 @@ class _StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: kDefaultPadding / 2,
-        vertical: kDefaultPadding / 4,
+      padding: EdgeInsets.symmetric(
+        horizontal: isDesktopPlatform
+            ? kDefaultPadding / 2 + 2
+            : kDefaultPadding / 2,
+        vertical: isDesktopPlatform ? kDefaultPadding / 2 : kDefaultPadding / 4,
       ),
       decoration: BoxDecoration(
         color: theme.cardColor,
@@ -122,7 +126,7 @@ class _StatCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: Theme.of(context).primaryColorDark),
+          Icon(icon, size: 20, color: theme.primaryColorDark),
           const SizedBox(width: kDefaultPadding / 2),
           Expanded(
             child: Column(
@@ -141,7 +145,10 @@ class _StatCard extends StatelessWidget {
                 ),
                 Text(
                   label,
-                  style: theme.textTheme.labelSmall?.copyWith(
+                  style: (isDesktopPlatform
+                          ? theme.textTheme.labelMedium
+                          : theme.textTheme.labelSmall)
+                      ?.copyWith(
                     color: theme.highlightColor,
                     height: 1.2,
                   ),

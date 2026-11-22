@@ -10,6 +10,7 @@ import '../../common/functions/diverse_functions.dart';
 import '../../models/base_model.dart';
 import '../../repositories/nostr_functions_repository.dart';
 import '../../utils/bot_toast_util.dart';
+import '../../utils/desktop_platform.dart';
 import '../../utils/utils.dart';
 
 part 'write_note_state.dart';
@@ -249,38 +250,53 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
 
     final bool isSuccessful;
 
-    if (scheduled != null) {
-      isSuccessful =
-          await (scheduleEvent?.call(event, relays, signer) ??
-              submitEventScheduled(
-                event: event,
-                relays: relays,
-                signer: signer,
-                isCurrent: isCurrent,
-              ));
-    } else {
-      isSuccessful =
-          await (sendEvent?.call(event, relays) ??
-              NostrFunctionsRepository.sendEvent(
-                event: event,
-                relays: relays,
-                setProgress: true,
-                destinationPubkey: pubkey,
-              ));
+    try {
+      if (scheduled != null) {
+        isSuccessful =
+            await (scheduleEvent?.call(event, relays, signer) ??
+                submitEventScheduled(
+                  event: event,
+                  relays: relays,
+                  signer: signer,
+                  isCurrent: isCurrent,
+                ));
+      } else {
+        isSuccessful =
+            await (sendEvent?.call(event, relays) ??
+                NostrFunctionsRepository.sendEvent(
+                  event: event,
+                  relays: relays,
+                  setProgress: true,
+                  relyOnUnsentEvents: !isDesktopPlatform,
+                  destinationPubkey: pubkey,
+                ));
+      }
+    } catch (_) {
+      if (!isDesktopPlatform) rethrow;
+      if (isCurrent()) BotToastUtils.showError(t.desktopSendUnconfirmed);
+      return;
     }
 
     if (!isCurrent()) return;
     lg.i(isSuccessful);
     if (isSuccessful) {
       BotToastUtils.showSuccess(
-        scheduled != null
+        isDesktopPlatform
+            ? t.desktopRelayAccepted
+            : scheduled != null
             ? t.note_editor_schedule_success
             : t.note_editor_publish_success,
       );
+      // Relay acceptance does not confirm that a scheduled job was created.
+      if (isDesktopPlatform && scheduled != null) return;
       if (resetDraft) _resetDraft(replyContent);
       onSuccess?.call(event);
     } else {
-      BotToastUtils.showError(t.note_editor_error_sending);
+      BotToastUtils.showError(
+        isDesktopPlatform
+            ? t.desktopSendUnconfirmed
+            : t.note_editor_error_sending,
+      );
     }
   }
 
@@ -316,6 +332,7 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
       event: giftWrap,
       relays: dvmMaster.relays,
       setProgress: true,
+      relyOnUnsentEvents: !isDesktopPlatform,
     );
   }
 

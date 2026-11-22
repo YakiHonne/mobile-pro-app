@@ -10,6 +10,7 @@ import 'package:pull_down_button/pull_down_button.dart';
 import '../../../logic/blossom_cubit/blossom_cubit.dart';
 import '../../../models/blossom_media.dart';
 import '../../../utils/bot_toast_util.dart';
+import '../../../utils/desktop_platform.dart';
 import '../../../utils/utils.dart';
 import '../../gallery_view/gallery_view.dart';
 import '../../widgets/app_icon.dart';
@@ -72,15 +73,15 @@ class MediaMenu extends StatelessWidget {
       ],
       buttonBuilder: (context, showMenu) => GestureDetector(
         onTap: showMenu,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: kDefaultPadding / 4,
-            vertical: kDefaultPadding / 4,
-          ),
-          child: AppIcon(
-            FeatureIcons.more,
-            size: 16,
-            color: theme.highlightColor,
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Center(
+            child: AppIcon(
+              FeatureIcons.more,
+              size: 16,
+              color: theme.highlightColor,
+            ),
           ),
         ),
       ),
@@ -120,6 +121,10 @@ void confirmMediaDelete(BuildContext context, String hash) {
 }
 
 Future<void> downloadMediaFile(BuildContext context, BlossomMedia media) async {
+  if (isDesktopPlatform) {
+    BotToastUtils.showError(t.desktop_media_files_unavailable);
+    return;
+  }
   final cancel = BotToastUtils.showLoading();
   try {
     final response = await Dio().get<List<int>>(

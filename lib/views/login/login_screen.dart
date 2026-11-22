@@ -5,8 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../logic/logify_cubit/logify_cubit.dart';
+import '../../utils/bot_toast_util.dart';
+import '../../utils/desktop_platform.dart';
 import '../../utils/utils.dart';
 import '../widgets/glass/yaki_glass_scaffold.dart';
+import 'desktop_key_paste.dart';
 import 'widgets/google_login_sheet.dart';
 import 'widgets/login_card.dart';
 import 'widgets/login_gradient_blobs.dart';
@@ -28,6 +31,7 @@ class _LoginScreenState extends State<LoginScreen>
   LoginStep _step = LoginStep.options;
   bool _obscureKey = true;
   bool _loading = false;
+  int _keyPasteGeneration = 0;
 
   // Awaited by LogifyCubit.login before it emits the key, so the app swaps
   // once — login card straight to its final screen, no splash in between.
@@ -36,15 +40,39 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   void _handleStepChanged(LoginStep newStep) {
+    _keyPasteGeneration++;
     if (_step == LoginStep.bunker && newStep == LoginStep.options) {
       context.read<LogifyCubit>().offloadRemoteSigner();
     }
     setState(() => _step = newStep);
   }
 
+  void _keyChanged() {
+    _keyPasteGeneration++;
+    setState(() {});
+  }
+
   Future<void> _loginWithKey() async {
     final key = _keyController.text.trim();
     if (key.isEmpty) {
+      if (isDesktopPlatform) {
+        final generation = ++_keyPasteGeneration;
+        final result = await pasteDesktopLoginKey(
+          controller: _keyController,
+          readText: () async =>
+              (await Clipboard.getData(Clipboard.kTextPlain))?.text,
+          isCurrent: () =>
+              mounted &&
+              _step == LoginStep.key &&
+              generation == _keyPasteGeneration,
+        );
+        if (!mounted) return;
+        if (result == KeyPasteResult.pasted) setState(() {});
+        if (result == KeyPasteResult.failed) {
+          BotToastUtils.showError(context.t.somethingWentWrong);
+        }
+        return;
+      }
       final clip = await Clipboard.getData(Clipboard.kTextPlain);
       if (clip?.text != null && mounted) {
         _keyController.text = clip!.text!;
@@ -121,7 +149,7 @@ class _LoginScreenState extends State<LoginScreen>
                         onStepChanged: _handleStepChanged,
                         onToggleObscure: () =>
                             setState(() => _obscureKey = !_obscureKey),
-                        onChanged: () => setState(() {}),
+                        onChanged: _keyChanged,
                         onLoginWithKey: _loginWithKey,
                         onLoginWithAmber: _loginWithAmber,
                         onLoginWithBunker: _loginWithBunker,
@@ -137,7 +165,7 @@ class _LoginScreenState extends State<LoginScreen>
                         onStepChanged: _handleStepChanged,
                         onToggleObscure: () =>
                             setState(() => _obscureKey = !_obscureKey),
-                        onChanged: () => setState(() {}),
+                        onChanged: _keyChanged,
                         onLoginWithKey: _loginWithKey,
                         onLoginWithAmber: _loginWithAmber,
                         onLoginWithBunker: _loginWithBunker,

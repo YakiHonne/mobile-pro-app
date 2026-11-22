@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
+import '../../../desktop/workspace/desktop_workspace_shell.dart';
+import '../../../utils/desktop_platform.dart';
+import '../../../utils/theme/no_hover_theme.dart';
 import '../../../utils/utils.dart';
+import '../../pricing/pricing_screen.dart';
+import '../../subscription/widgets/subscription_section.dart';
+import '../../subscription/widgets/usage_section.dart';
 import '../../plans/plans_screen.dart';
 import '../../subscribers/subscribers_screen.dart';
 import '../../widgets/fluid_glass_tab_bar.dart';
@@ -25,13 +31,18 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
   late final TabController _tabs;
   final _plansController = ScrollController();
   final _subscribersController = ScrollController();
+  final _subscriptionController = ScrollController();
+  final _usageController = ScrollController();
+  final _visited = <bool>[true, true, false, false];
+  bool _subscriptionLoaded = false;
 
   int get _selected => _tabs.index;
 
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 2, vsync: this)..addListener(_onTabChanged);
+    _tabs = TabController(length: isDesktopPlatform ? 4 : 2, vsync: this)
+      ..addListener(_onTabChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.onActiveControllerChanged?.call(_plansController);
     });
@@ -43,15 +54,48 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
     _tabs.dispose();
     _plansController.dispose();
     _subscribersController.dispose();
+    _subscriptionController.dispose();
+    _usageController.dispose();
     super.dispose();
   }
 
   void _onTabChanged() {
     if (_tabs.indexIsChanging) return;
+    if (isDesktopPlatform && _selected >= 2) {
+      _visited[_selected] = true;
+      if (!_subscriptionLoaded) {
+        _subscriptionLoaded = true;
+        subscriptionCubit.loadViewData();
+      }
+    }
     setState(() {});
-    widget.onActiveControllerChanged?.call(
-      _selected == 0 ? _plansController : _subscribersController,
+    final controllers = [
+      _plansController,
+      _subscribersController,
+      _subscriptionController,
+      _usageController,
+    ];
+    widget.onActiveControllerChanged?.call(controllers[_selected]);
+  }
+
+  Widget _desktopSubscriptionSection({
+    required bool usage,
+    required double topInset,
+    required double bottomInset,
+  }) {
+    return SingleChildScrollView(
+      controller: usage ? _usageController : _subscriptionController,
+      padding: EdgeInsets.only(top: topInset, bottom: bottomInset),
+      child: ReadableColumn(
+        child: usage
+            ? UsageSection(onUpgrade: _openPricing)
+            : SubscriptionSection(onUpgrade: _openPricing),
+      ),
     );
+  }
+
+  void _openPricing() {
+    DesktopPaneNavigation.push(context, PricingScreen.route());
   }
 
   @override
@@ -75,6 +119,22 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
                 scrollController: _subscribersController,
                 topInsetOverride: contentTopInset,
               ),
+              if (isDesktopPlatform) ...[
+                _visited[2]
+                    ? _desktopSubscriptionSection(
+                        usage: false,
+                        topInset: contentTopInset,
+                        bottomInset: insets?.bottomInset ?? kDefaultPadding * 2,
+                      )
+                    : const SizedBox.shrink(),
+                _visited[3]
+                    ? _desktopSubscriptionSection(
+                        usage: true,
+                        topInset: contentTopInset,
+                        bottomInset: insets?.bottomInset ?? kDefaultPadding * 2,
+                      )
+                    : const SizedBox.shrink(),
+              ],
             ],
           ),
         ),
@@ -88,14 +148,36 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
-              child: FluidGlassTabBar(
-                tabs: [
-                  GlassTab(label: context.t.plans_tab),
-                  GlassTab(label: context.t.manage_subs_tab),
-                ],
-                controller: _tabs,
-                floating: true,
-              ),
+              child: isDesktopPlatform
+                  ? Material(
+                      color: Colors.transparent,
+                      child: TabBar(
+                        controller: _tabs,
+                        isScrollable: true,
+                        tabAlignment: TabAlignment.start,
+                        dividerColor: Colors.transparent,
+                        overlayColor: noHoverOverlay(
+                          Theme.of(context).colorScheme.onSurface,
+                        ),
+                        labelColor: Theme.of(context).primaryColorDark,
+                        unselectedLabelColor: Theme.of(context).hintColor,
+                        indicatorColor: Theme.of(context).primaryColor,
+                        tabs: [
+                          Tab(text: context.t.plans_tab),
+                          Tab(text: context.t.manage_subs_tab),
+                          Tab(text: context.t.sub_subscription_tab),
+                          Tab(text: context.t.sub_usage_tab),
+                        ],
+                      ),
+                    )
+                  : FluidGlassTabBar(
+                      tabs: [
+                        GlassTab(label: context.t.plans_tab),
+                        GlassTab(label: context.t.manage_subs_tab),
+                      ],
+                      controller: _tabs,
+                      floating: true,
+                    ),
             ),
           ),
         ),

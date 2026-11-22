@@ -14,6 +14,7 @@ import 'package:sizer/sizer.dart';
 import 'package:yaki_pro/i18n/translations/translations.g.dart';
 
 import 'common/responsive.dart';
+import 'desktop/desktop_route_dropper.dart';
 import 'globals.dart';
 import 'initializers.dart';
 import 'logic/logify_cubit/logify_cubit.dart';
@@ -22,14 +23,23 @@ import 'logic/settings_cubit/identity_storage_failure.dart';
 import 'logic/theme_cubit/theme_cubit.dart';
 import 'logic/yakipro_auth_cubit/yakipro_auth_cubit.dart';
 import 'routes/navigator.dart';
+import 'utils/desktop_platform.dart';
+import 'utils/desktop_window_inset.dart';
+import 'utils/theme/desktop_theme.dart';
+import 'utils/theme/no_hover_theme.dart';
 import 'views/login/login_screen.dart';
 import 'views/main/home_screen.dart';
 import 'views/pricing/pricing_screen.dart';
 import 'views/startup/identity_storage_failure_screen.dart';
 
 void main() async {
+  SentryWidgetsFlutterBinding.ensureInitialized();
   try {
-    await AppInitializer.initApp();
+    await initializeWithRouteExclusion(
+      binding: WidgetsBinding.instance,
+      isDesktop: isDesktopPlatform,
+      initialize: AppInitializer.initApp,
+    );
   } on IdentityStorageFailure catch (failure) {
     Future<void> Function()? restorePrevious;
     var resumePending = false;
@@ -126,8 +136,17 @@ class YakiProApp extends StatelessWidget {
                 ...GlobalMaterialLocalizations.delegates,
                 FlutterQuillLocalizations.delegate,
               ],
-              theme: themeState.theme,
+              theme: withoutHoverHighlights(
+                isDesktopPlatform
+                    ? desktopTheme(themeState.theme)
+                    : themeState.theme,
+              ),
               navigatorKey: YNavigator.navigatorKey,
+              onGenerateInitialRoutes: initialRoutesForPlatform(
+                isDesktop: isDesktopPlatform,
+                rootBuilder: (_) => _RootPage(),
+              ),
+              routes: isDesktopPlatform ? {'/': (_) => _RootPage()} : {},
               navigatorObservers: [routeObserver, BotToastNavigatorObserver()],
               builder: (context, child) {
                 child = botToastBuilder(context, child);
@@ -144,13 +163,15 @@ class YakiProApp extends StatelessWidget {
                   data: MediaQuery.of(context).copyWith(
                     textScaler: TextScaler.linear(themeState.textScaleFactor),
                   ),
-                  child: ResponsiveBreakpoints.builder(
-                    breakpoints: kResponsiveBreakpoints,
-                    child: child,
+                  child: DesktopWindowInset(
+                    child: ResponsiveBreakpoints.builder(
+                      breakpoints: kResponsiveBreakpoints,
+                      child: child,
+                    ),
                   ),
                 );
               },
-              home: _RootPage(),
+              home: isDesktopPlatform ? null : _RootPage(),
             );
           },
         ),

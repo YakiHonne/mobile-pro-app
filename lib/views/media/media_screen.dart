@@ -1,3 +1,4 @@
+import '../widgets/adaptive_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
@@ -7,6 +8,7 @@ import '../../logic/blossom_cubit/blossom_state.dart';
 import '../../logic/media_servers_cubit/media_servers_cubit.dart';
 import '../../repositories/blossom_repository.dart';
 import '../../utils/utils.dart';
+import '../../utils/desktop_platform.dart';
 import '../main/home_screen.dart';
 import 'widgets/media_empty_states.dart';
 import 'widgets/media_grid_view.dart';
@@ -74,7 +76,7 @@ class _MediaContentState extends State<_MediaContent> {
   }
 
   void _showUploader() {
-    showModalBottomSheet(
+    showAdaptiveModal(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -103,7 +105,12 @@ class _MediaContentState extends State<_MediaContent> {
             SliverToBoxAdapter(child: ServerFilterRow(state: state)),
 
             SliverToBoxAdapter(child: YakiBlossomBanner(state: state)),
-            SliverToBoxAdapter(child: MediaSummaryHeader(state: state)),
+            SliverToBoxAdapter(
+              child: MediaSummaryHeader(
+                state: state,
+                onUpload: isDesktopPlatform ? _showUploader : null,
+              ),
+            ),
             if (state.isLoading)
               SliverFillRemaining(
                 hasScrollBody: false,

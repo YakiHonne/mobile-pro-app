@@ -136,6 +136,23 @@ class AnalyticsScreen extends StatelessWidget {
                   SliverToBoxAdapter(
                     child: SizedBox(height: insets?.topInset ?? 0),
                   ),
+                  if (isDesktopPlatform)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          kDefaultPadding,
+                          kDefaultPadding,
+                          kDefaultPadding,
+                          0,
+                        ),
+                        child: Text(
+                          context.t.nav_analytics,
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
                   BlocBuilder<YakiProAuthCubit, YakiProAuthState>(
                     buildWhen: (prev, curr) =>
                         prev.user?.isTrialing != curr.user?.isTrialing ||
@@ -212,14 +229,29 @@ class AnalyticsScreen extends StatelessWidget {
                       ),
                     )
                   else if (isDesktopPlatform)
-                    SliverToBoxAdapter(
-                      child: Column(
-                        children: [
-                          for (final chart in charts) ...[
-                            chart,
-                            const SizedBox(height: kDefaultPadding),
-                          ],
-                        ],
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: kDefaultPadding / 2,
+                      ),
+                      sliver: SliverToBoxAdapter(
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final scale = MediaQuery.textScalerOf(context)
+                                .scale(1)
+                                .clamp(1.0, 2.0);
+                            final columns = constraints.maxWidth / scale >= 840
+                                ? 2
+                                : 1;
+                            final width = constraints.maxWidth / columns;
+                            return Wrap(
+                              runSpacing: kDefaultPadding,
+                              children: [
+                                for (final chart in charts)
+                                  SizedBox(width: width, child: chart),
+                              ],
+                            );
+                          },
+                        ),
                       ),
                     )
                   else ...[

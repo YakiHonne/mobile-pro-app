@@ -48,6 +48,7 @@ dependencies:
     git:
       url: https://github.com/YakiHonne/flutter_math.git
       ref: 3cb6c044a55f02b1087bc0ad3f51cd9e3e7ecb16
+  file_picker: ^10.2.0
   flutter_quill: ^11.5.0
   flutter_secure_storage: ^10.2.0
   flutter_spinkit: ^5.2.2
@@ -127,6 +128,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
+  in_app_purchase_platform_interface: ^1.4.1
   rename: ^3.1.0
   slang_build_runner: ^4.14.0
 

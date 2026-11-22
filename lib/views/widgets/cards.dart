@@ -8,6 +8,8 @@ import '../../common/functions/queue_manager.dart';
 import '../../models/video_model.dart';
 import '../../utils/utils.dart';
 import 'app_icon.dart';
+import 'desktop_media_unavailable.dart';
+import '../../utils/desktop_platform.dart';
 
 class VideoCard extends HookWidget {
   const VideoCard({super.key, required this.video, this.isMediaFeed = false});
@@ -17,6 +19,7 @@ class VideoCard extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isDesktopPlatform) return const DesktopMediaPlaceholder();
     final videoThumbnail = video.thumbnail;
     final memThumbnail = useState<String?>(null);
 

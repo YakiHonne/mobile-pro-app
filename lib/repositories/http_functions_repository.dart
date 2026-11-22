@@ -325,7 +325,7 @@ class HttpFunctionsRepository {
 
       return resp.data as Map<String, dynamic>?;
     } on DioException catch (ex) {
-      lg.i(ex.response);
+      lg.i(ex.message);
       return null;
     }
   }
@@ -733,21 +733,31 @@ class HttpFunctionsRepository {
         '/api/lightning/payment-stream/$pubkey',
         options: Options(responseType: ResponseType.stream),
       );
-      await for (final chunk in response.data!.stream) {
-        final text = utf8.decode(chunk);
-        for (final line in text.split('\n')) {
-          final trimmed = line.trim();
-          if (trimmed.startsWith('data:')) {
-            final jsonStr = trimmed.substring(5).trim();
-            if (jsonStr.isEmpty) continue;
-            try {
-              final parsed = jsonDecode(jsonStr) as Map<String, dynamic>;
-              yield parsed;
-            } catch (_) {}
+      final lines = response.data!.stream
+          .cast<List<int>>()
+          .transform(utf8.decoder)
+          .transform(const LineSplitter());
+      final dataLines = <String>[];
+      await for (final line in lines) {
+        if (line.isEmpty) {
+          if (dataLines.isEmpty) continue;
+          final payload = dataLines.join('\n');
+          dataLines.clear();
+          try {
+            final parsed = jsonDecode(payload);
+            if (parsed is Map<String, dynamic>) yield parsed;
+          } on FormatException {
+            // Ignore malformed events, not the rest of the stream.
           }
+        } else if (line.startsWith('data:')) {
+          var value = line.substring(5);
+          if (value.startsWith(' ')) value = value.substring(1);
+          dataLines.add(value);
         }
       }
-    } catch (_) {}
+    } catch (error, stack) {
+      Error.throwWithStackTrace(error, stack);
+    }
   }
 
   // -- Creator payment history --
@@ -817,7 +827,7 @@ class HttpFunctionsRepository {
   /// One row's availability verdict. [owned] means this account already holds
   /// the name, so there is nothing left to claim.
   static Future<({bool available, bool owned, String? reason})>
-  _checkAvailability(String route, String name) async {
+  _checkAvailability(String route, String name, {bool strict = false}) async {
     try {
       final dio = await getYakiProDio();
 
@@ -831,25 +841,28 @@ class HttpFunctionsRepository {
           reason: data['reason']?.toString(),
         );
       }
+      if (strict) throw const FormatException('Unreadable availability');
       return (available: true, owned: false, reason: null);
     } catch (_) {
-      // Network issues must not block claiming: let the backend decide on POST.
+      if (strict) rethrow;
       return (available: true, owned: false, reason: null);
     }
   }
 
   static Future<({bool available, bool owned, String? reason})>
-  checkUsernameAvailability(String name) =>
-      _checkAvailability('username', name);
+  checkUsernameAvailability(String name, {bool strict = false}) =>
+      _checkAvailability('username', name, strict: strict);
 
   static Future<({bool available, bool owned, String? reason})>
-  checkNip05Availability(String name) => _checkAvailability('nip05', name);
+  checkNip05Availability(String name, {bool strict = false}) =>
+      _checkAvailability('nip05', name, strict: strict);
 
   static Future<({bool available, bool owned, String? reason})>
-  checkWalletAvailability(String name) => _checkAvailability('wallet', name);
+  checkWalletAvailability(String name, {bool strict = false}) =>
+      _checkAvailability('wallet', name, strict: strict);
 
   /// Claims a name. Returns null on success, otherwise the server's reason.
-  /// A `already_set` conflict is success-shaped — the account already owns it.
+  /// Conflicts remain failures unless ownership was established separately.
   static Future<String?> _claim(String path, Map<String, dynamic> body) async {
     try {
       final dio = await getYakiProDio();
@@ -858,7 +871,8 @@ class HttpFunctionsRepository {
     } on DioException catch (ex) {
       final data = ex.response?.data;
       final reason = data is Map ? data['reason']?.toString() : null;
-      if (reason == 'already_set') return null;
+      // A conflict does not prove that this requested name belongs to the
+      // current account. Availability must confirm ownership on a later attempt.
       lg.i(ex.response);
       return reason ?? 'failed';
     }
@@ -896,11 +910,11 @@ class HttpFunctionsRepository {
           rejected: false,
         );
       }
-      lg.i('[wallet] unreadable success body for $name: $data');
+      lg.i('[wallet] unreadable success body');
       return (lightningAddress: null, nwc: null, reason: null, rejected: false);
     } on DioException catch (ex) {
       final data = ex.response?.data;
-      lg.i('[wallet] create failed: $data');
+      lg.i('[wallet] create failed');
       final reason = data is Map ? data['reason']?.toString() : null;
       return (
         lightningAddress: null,
@@ -911,13 +925,10 @@ class HttpFunctionsRepository {
     }
   }
 
-  /// Flags the account as having been through onboarding. Fire-and-forget: a
-  /// failure here must not trap the user on the screen.
+  /// Reports a failed request so onboarding does not claim completion.
   static Future<void> yakiProMarkOnboarded() async {
-    try {
-      final dio = await getYakiProDio();
-      await dio.post('/api/v1/user/onboarded');
-    } catch (_) {}
+    final dio = await getYakiProDio();
+    await dio.post('/api/v1/user/onboarded');
   }
 
   // -- Yaki Points --

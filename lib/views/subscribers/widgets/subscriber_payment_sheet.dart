@@ -1,3 +1,4 @@
+import '../../widgets/adaptive_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -13,7 +14,7 @@ void showSubscriberPaymentSheet(
   BuildContext context, {
   required SubscriberSummary summary,
 }) {
-  showModalBottomSheet<void>(
+  showAdaptiveModal<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

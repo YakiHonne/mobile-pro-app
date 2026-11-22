@@ -6,6 +6,8 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:markdown_widget/widget/all.dart';
 
 import '../../utils/utils.dart';
+import '../../utils/desktop_platform.dart';
+import '../../views/widgets/desktop_media_unavailable.dart';
 import '../../views/widgets/link_previewer.dart';
 
 class BlockQuoteNode extends SpanNode {
@@ -64,6 +66,7 @@ class _XWebViewState extends State<XWebView> {
 
   @override
   Widget build(BuildContext context) {
+    if (isDesktopPlatform) return const DesktopMediaPlaceholder();
     final id = widget.html.split('status/').last.split('?').first;
 
     return SizedBox(
@@ -110,16 +113,18 @@ class IframeNode extends SpanNode {
   @override
   InlineSpan build() {
     return WidgetSpan(
-      child: AspectRatio(
-        aspectRatio: 16 / 9,
-        child: InAppWebView(
-          initialSettings: InAppWebViewSettings(
-            transparentBackground: true,
-            supportZoom: false,
-          ),
-          initialUrlRequest: URLRequest(url: WebUri.uri(Uri.parse(url))),
-        ),
-      ),
+      child: isDesktopPlatform
+          ? const DesktopMediaPlaceholder()
+          : AspectRatio(
+              aspectRatio: 16 / 9,
+              child: InAppWebView(
+                initialSettings: InAppWebViewSettings(
+                  transparentBackground: true,
+                  supportZoom: false,
+                ),
+                initialUrlRequest: URLRequest(url: WebUri.uri(Uri.parse(url))),
+              ),
+            ),
     );
   }
 }

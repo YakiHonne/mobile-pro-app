@@ -24,30 +24,72 @@ class ArticleEditorHeader extends StatelessWidget {
     final theme = Theme.of(context);
 
     if (isDesktopPlatform) {
-      return SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              tooltip: t.energy_mapper_close,
-              onPressed: onClose,
-              icon: const Icon(Icons.close),
-            ),
-            TextButton(
-              onPressed: onPreview,
-              child: Text(t.note_editor_preview),
-            ),
-            BlocBuilder<WriteArticleCubit, WriteArticleState>(
-              buildWhen: (p, c) => p.title != c.title || p.content != c.content,
-              builder: (_, state) => TextButton(
-                onPressed: state.title.isNotEmpty && state.content.isNotEmpty
-                    ? onNext
-                    : null,
-                child: Text(t.article_editor_next),
+      return LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: constraints.maxWidth),
+            child: IntrinsicWidth(
+              child: SizedBox(
+                height: kToolbarHeight,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: kDefaultPadding / 2,
+                  ),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: t.energy_mapper_close,
+                        onPressed: onClose,
+                        icon: const Icon(Icons.close, size: 25),
+                        style: IconButton.styleFrom(
+                          fixedSize: const Size(44, 44),
+                          backgroundColor: theme.cardColor,
+                          foregroundColor: theme.primaryColorDark,
+                          side: BorderSide(
+                            color: theme.dividerColor,
+                            width: 0.5,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      BlocBuilder<WriteArticleCubit, WriteArticleState>(
+                        buildWhen: (p, c) => p.content != c.content,
+                        builder: (_, state) => TextButton(
+                          onPressed: state.content.trim().isNotEmpty
+                              ? onNext
+                              : null,
+                          style: TextButton.styleFrom(
+                            foregroundColor: theme.primaryColorDark,
+                            disabledForegroundColor: theme.highlightColor,
+                            backgroundColor: theme.scaffoldBackgroundColor,
+                            disabledBackgroundColor:
+                                theme.scaffoldBackgroundColor,
+                            minimumSize: const Size(90, 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            shape: const StadiumBorder(),
+                            side: BorderSide(
+                              color: theme.dividerColor,
+                              width: 0.5,
+                            ),
+                          ),
+                          child: Text(
+                            t.article_editor_next,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: state.content.trim().isNotEmpty
+                                  ? theme.primaryColorDark
+                                  : theme.highlightColor,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ],
+          ),
         ),
       );
     }

@@ -19,6 +19,7 @@ class PlansCubit extends Cubit<PlansState> {
   PlansCubit() : super(const PlansState());
 
   Future<void> load() async {
+    final account = currentSigner?.getPublicKey();
     emit(state.copyWith(status: PlansStatus.loading));
     try {
       final pubkey = currentSigner?.getPublicKey() ?? '';
@@ -28,6 +29,8 @@ class PlansCubit extends Cubit<PlansState> {
         HttpFunctionsRepository.yakiProGetProvider(),
         _fetchNostrLightningPlans(pubkey),
       ]);
+
+      if (isClosed || currentSigner?.getPublicKey() != account) return;
 
       final apiPlans = results[0] as List<dynamic>?;
       final providerJson = results[1] as Map<String, dynamic>?;
@@ -50,6 +53,7 @@ class PlansCubit extends Cubit<PlansState> {
         ),
       );
     } catch (e) {
+      if (isClosed || currentSigner?.getPublicKey() != account) return;
       lg.e('PlansCubit.load: $e');
       emit(
         state.copyWith(status: PlansStatus.error, errorMessage: e.toString()),

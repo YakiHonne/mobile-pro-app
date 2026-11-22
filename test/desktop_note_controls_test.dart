@@ -87,8 +87,8 @@ void main() {
         expect(tester.takeException(), isNull);
         await tester.ensureVisible(find.byTooltip(t.note_editor_schedule));
         await tester.tap(find.byTooltip(t.note_editor_schedule));
-        await tester.ensureVisible(find.text(t.note_editor_premium_content));
-        await tester.tap(find.text(t.note_editor_premium_content));
+        await tester.ensureVisible(find.text(t.note_desktop_paid_note));
+        await tester.tap(find.text(t.note_desktop_paid_note));
         expect(tester.takeException(), isNull);
       });
     }

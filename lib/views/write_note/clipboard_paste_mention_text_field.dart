@@ -9,11 +9,14 @@ import '../../common/common_regex.dart';
 import '../../common/functions/diverse_functions.dart';
 import '../../logic/write_note_cubit/write_note_cubit.dart';
 import '../../utils/bot_toast_util.dart';
+import '../../utils/desktop_platform.dart';
 import '../../utils/utils.dart';
+import 'desktop_clipboard_paste.dart';
 
 class ClipboardPasteMentionTextField extends StatefulWidget {
   const ClipboardPasteMentionTextField({
     super.key,
+    this.isCurrent,
     required this.controller,
     required this.onChanged,
     required this.onMention,
@@ -27,6 +30,7 @@ class ClipboardPasteMentionTextField extends StatefulWidget {
     required this.decoration,
   });
 
+  final bool Function()? isCurrent;
   final MentionTagTextEditingController controller;
   final Function(String) onChanged;
   final Function(String?)? onMention;
@@ -108,7 +112,28 @@ class _ClipboardPasteMentionTextFieldState
     );
   }
 
+  bool get _canApply => mounted && (widget.isCurrent?.call() ?? true);
+  int _pasteRequest = 0;
+
   Future<void> _handlePaste() async {
+    if (isDesktopPlatform) {
+      final request = ++_pasteRequest;
+      final result = await pasteDesktopText(
+        controller: widget.controller,
+        readText: () async =>
+            (await Clipboard.getData(Clipboard.kTextPlain))?.text,
+        isCurrent: () => _canApply && request == _pasteRequest,
+        onChanged: widget.onChanged,
+      );
+      if (_canApply && request == _pasteRequest) {
+        if (result == DesktopPasteResult.empty) {
+          BotToastUtils.showError(t.desktop_media_files_unavailable);
+        } else if (result == DesktopPasteResult.failed) {
+          BotToastUtils.showError(t.somethingWentWrong);
+        }
+      }
+      return;
+    }
     late Function() cancel;
 
     final imageUrl = await mediaServersCubit.pasteImage(_pasteText, (status) {
@@ -120,7 +145,7 @@ class _ClipboardPasteMentionTextFieldState
     });
 
     if (imageUrl != null) {
-      if (mounted) {
+      if (mounted && _canApply) {
         context.read<WriteNoteCubit>().addMedia([
           {'url': imageUrl},
         ]);
@@ -133,9 +158,10 @@ class _ClipboardPasteMentionTextFieldState
     }
   }
 
-  Future<void> _pasteText() async {
+  Future<bool> _pasteText() async {
     try {
       final clipboardData = await Clipboard.getData(Clipboard.kTextPlain);
+      if (!_canApply) return false;
       if (clipboardData?.text != null) {
         var text = clipboardData!.text!;
 
@@ -159,10 +185,12 @@ class _ClipboardPasteMentionTextFieldState
           offset: selection.start + text.length,
         );
         widget.onChanged(widget.controller.text);
+        return true;
       }
     } catch (e) {
       lg.i(e);
     }
+    return false;
   }
 
   TextDirection _detectTextDirection(String text) {

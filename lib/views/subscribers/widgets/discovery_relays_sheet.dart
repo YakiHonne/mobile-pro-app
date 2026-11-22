@@ -1,3 +1,4 @@
+import '../../widgets/adaptive_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
@@ -13,7 +14,7 @@ Future<void> showDiscoveryRelaysSheet(
   required List<String> relays,
   required SubscribersCubit subscribersCubit,
 }) {
-  return showModalBottomSheet<void>(
+  return showAdaptiveModal<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -35,14 +36,17 @@ class _DiscoveryRelaysSheet extends StatelessWidget {
     final theme = Theme.of(context);
 
     return DraggableScrollableSheet(
-      initialChildSize: 0.6,
-      minChildSize: 0.35,
-      maxChildSize: 0.95,
+      initialChildSize: DesktopModalSurface.contains(context) ? 1 : 0.6,
+      minChildSize: DesktopModalSurface.contains(context) ? 1 : 0.35,
+      maxChildSize: DesktopModalSurface.contains(context) ? 1 : 0.95,
       expand: false,
       builder: (context, scrollController) => FluidContainer(
-        customBorderRadius: const BorderRadius.vertical(
-          top: Radius.circular(kDefaultPadding),
-        ),
+        showBorder: !DesktopModalSurface.contains(context),
+        customBorderRadius: DesktopModalSurface.contains(context)
+            ? BorderRadius.zero
+            : const BorderRadius.vertical(
+                top: Radius.circular(kDefaultPadding),
+              ),
         sigma: 20,
         backgroundAlpha: 0.55,
         padding: EdgeInsets.zero,

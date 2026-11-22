@@ -1,13 +1,15 @@
+import '../widgets/adaptive_modal.dart';
+import '../../desktop/workspace/desktop_workspace_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../logic/plans_cubit/plans_cubit.dart';
 import '../../models/yakipro_plans_model.dart';
 import '../../utils/bot_toast_util.dart';
 import '../../utils/utils.dart';
+import '../../utils/stripe_handoff.dart';
 import '../main/home_screen.dart';
 import '../pricing/pricing_screen.dart';
 import 'widgets/enable_stripe_sheet.dart';
@@ -72,7 +74,7 @@ class _PlansBodyState extends State<_PlansBody> {
   bool get _isPaid => yakiProAuthCubit.state.user?.isActivePaidSub ?? true;
 
   Future<void> _goPricing() async {
-    await Navigator.of(context).push(PricingScreen.route());
+    await DesktopPaneNavigation.push(context, PricingScreen.route());
     if (!mounted) return;
     final cubit = context.read<PlansCubit>();
     await cubit.load();
@@ -203,42 +205,51 @@ class _PlansBodyState extends State<_PlansBody> {
                             _paywalled(
                               locked: !isPaid,
                               child: PlansGroupCard(
-                              children: [
-                                PlansProviderRow(
-                                  label: context.t.plans_fiat_stripe,
-                                  enabled: state.isSetup ? _enableFiat : false,
-                                  canToggle:
-                                      state.isSetup && (isPaid || _enableFiat),
-                                  onToggle: state.isSetup
-                                      ? (v) => setState(() => _enableFiat = v)
-                                      : null,
-                                ),
-                                if (accountId != null)
-                                  PlansAccountRow(
-                                    accountId: '#$accountId',
-                                    onCopy: () {
-                                      Clipboard.setData(
-                                        ClipboardData(text: accountId),
-                                      );
-                                      BotToastUtils.showSuccess(
-                                        context.t.nwcCopied,
-                                      );
-                                    },
-                                    onManage: provider?.isSetup == true
-                                        ? () async {
-                                            final url = await cubit
-                                                .getProviderLoginUrl();
-                                            if (url != null) {
-                                              launchUrl(
-                                                Uri.parse(url),
-                                                mode: LaunchMode
-                                                    .externalApplication,
-                                              );
-                                            }
-                                          }
+                                children: [
+                                  PlansProviderRow(
+                                    label: context.t.plans_fiat_stripe,
+                                    enabled: state.isSetup
+                                        ? _enableFiat
+                                        : false,
+                                    canToggle:
+                                        state.isSetup &&
+                                        (isPaid || _enableFiat),
+                                    onToggle: state.isSetup
+                                        ? (v) => setState(() => _enableFiat = v)
                                         : null,
-                                    busy: isBusy,
                                   ),
+                                  if (accountId != null)
+                                    PlansAccountRow(
+                                      accountId: '#$accountId',
+                                      onCopy: () {
+                                        Clipboard.setData(
+                                          ClipboardData(text: accountId),
+                                        );
+                                        BotToastUtils.showSuccess(
+                                          context.t.nwcCopied,
+                                        );
+                                      },
+                                      onManage: provider?.isSetup == true
+                                          ? () async {
+                                              final opened =
+                                                  await openStripeHandoff(
+                                                    request: cubit
+                                                        .getProviderLoginUrl,
+                                                    isCurrent: () =>
+                                                        mounted &&
+                                                        !cubit.isClosed,
+                                                  );
+                                              if (context.mounted && !opened) {
+                                                BotToastUtils.showError(
+                                                  context
+                                                      .t
+                                                      .plans_finish_setup_failed,
+                                                );
+                                              }
+                                            }
+                                          : null,
+                                      busy: isBusy,
+                                    ),
                                 ],
                               ),
                             ),
@@ -348,7 +359,7 @@ class _PlansBodyState extends State<_PlansBody> {
   }
 
   void _openEnableStripe(BuildContext context) {
-    showModalBottomSheet(
+    showAdaptiveModal(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

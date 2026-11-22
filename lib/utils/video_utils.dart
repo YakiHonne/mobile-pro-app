@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
 
 import 'utils.dart';
+import 'desktop_platform.dart';
 
 class VideoUtils {
   static final _thumbnailFileCache = <String, String>{};
@@ -51,6 +52,7 @@ class VideoUtils {
     required BuildContext context,
     bool onlyFromCache = false,
   }) async {
+    if (isDesktopPlatform) return null;
     try {
       String? memUrl;
 
@@ -65,15 +67,16 @@ class VideoUtils {
         thumbnailURL,
       ))?.file;
 
-      if (onlyFromCache ||
-          thumbnailImageFile != null && thumbnailImageFile.existsSync()) {
+      if (thumbnailImageFile != null && thumbnailImageFile.existsSync()) {
         putVideoThumbnailImageToMem(
           videoURL: videoURL,
-          memUrl: thumbnailImageFile!.path,
+          memUrl: thumbnailImageFile.path,
         );
 
         return thumbnailImageFile.path;
       }
+
+      if (onlyFromCache) return null;
 
       // New Create
       final file = await imagesCacheManager.store.fileSystem.createFile(

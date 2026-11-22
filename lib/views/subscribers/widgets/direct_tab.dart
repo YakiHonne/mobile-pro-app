@@ -1,3 +1,4 @@
+import '../../widgets/adaptive_modal.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -15,6 +16,7 @@ import '../../pricing/premium_gate.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/profile_picture.dart';
 import '../../widgets/response_snackbar.dart';
+import 'subscriber_card_layout.dart';
 import 'subscriber_tile.dart';
 
 class DirectTab extends StatelessWidget {
@@ -67,10 +69,7 @@ class DirectTab extends StatelessWidget {
             ),
             state.directSubscribers.isEmpty
                 ? SubscribersEmptyState(message: context.t.subs_direct_empty)
-                : ListView.separated(
-                    shrinkWrap: true,
-                    primary: false,
-                    physics: const NeverScrollableScrollPhysics(),
+                : SubscriberCardLayout(
                     padding: const EdgeInsets.fromLTRB(
                       kDefaultPadding,
                       kDefaultPadding / 4,
@@ -78,8 +77,6 @@ class DirectTab extends StatelessWidget {
                       kDefaultPadding,
                     ),
                     itemCount: state.directSubscribers.length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(height: kDefaultPadding / 2),
                     itemBuilder: (context, i) {
                       final sub = state.directSubscribers[i];
                       return SubscriberTile(
@@ -118,7 +115,7 @@ class DirectTab extends StatelessWidget {
     if (!requireSubscription(context)) return;
 
     final cubit = context.read<SubscribersCubit>();
-    showModalBottomSheet(
+    showAdaptiveModal(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

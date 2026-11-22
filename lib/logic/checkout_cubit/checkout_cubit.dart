@@ -15,6 +15,7 @@ import 'package:yaki_pro/logic/subscribers_cubit/subscribers_cubit.dart';
 
 import '../../models/yakipro_pricing_plan_model.dart';
 import '../../repositories/http_functions_repository.dart';
+import '../../utils/desktop_platform.dart';
 import '../../utils/utils.dart';
 
 part 'checkout_state.dart';
@@ -45,6 +46,7 @@ enum IapValidation { valid, otherAccount, anotherActive, invalid }
 /// The transaction is finished either way — an unfinished one blocks every
 /// later purchase of the same product, and a rejected receipt is no exception.
 Future<IapValidation> validateIapPurchase(PurchaseDetails purchase) async {
+  if (!isMobileStorePlatform) return IapValidation.invalid;
   lg.i(
     '[IAP] validating ${purchase.productID} status=${purchase.status.name} '
     'id=${purchase.purchaseID} source=${purchase.verificationData.source} '
@@ -73,6 +75,7 @@ Future<IapValidation> validateIapPurchase(PurchaseDetails purchase) async {
 /// Finishes a transaction with the store. Never throws — a failed
 /// acknowledgement must not take down the flow that called it.
 Future<void> ackIapPurchase(PurchaseDetails purchase) async {
+  if (!isMobileStorePlatform) return;
   try {
     await InAppPurchase.instance.completePurchase(purchase);
   } catch (e) {
@@ -89,12 +92,35 @@ class CheckoutCubit extends Cubit<CheckoutState> {
     required this.plan,
     required this.method,
     PurchaseDetails? activeAndroidPurchase,
-  }) : _androidPurchase = activeAndroidPurchase,
+    Future<String?> Function(String plan)? stripeLink,
+    Future<bool> Function(Uri uri)? stripeLaunch,
+    Future<Map<String, dynamic>?> Function()? stripeStatus,
+    String? Function()? accountKey,
+    Future<void> Function()? stripeRefresh,
+    Future<void> Function()? lightningRefresh,
+    Future<Map<String, dynamic>?> Function(String address)? lightningFetch,
+    Future<String?> Function({
+      required String callback,
+      required int amountSats,
+      required String comment,
+    })?
+    lightningInvoice,
+  }) : _stripeLink = stripeLink ?? _defaultStripeLink,
+       _stripeLaunch = stripeLaunch ?? _defaultStripeLaunch,
+       _stripeStatus =
+           stripeStatus ?? HttpFunctionsRepository.yakiProGetSubscriptionStatus,
+       _accountKey = accountKey ?? _currentAccountKey,
+       _stripeRefresh = stripeRefresh ?? _defaultStripeRefresh,
+       _lightningRefresh = lightningRefresh ?? _defaultLightningRefresh,
+       _lightningFetch = lightningFetch ?? HttpFunctionsRepository.lnurlpFetch,
+       _lightningInvoice =
+           lightningInvoice ?? HttpFunctionsRepository.lnurlpInvoice,
+       _androidPurchase = activeAndroidPurchase,
        super(const CheckoutState()) {
     // Checkout drives its own refreshes; the background resync would emit a
     // pre-purchase user on top of them.
     yakiProAuthCubit.syncPaused = true;
-    if (method == CheckoutMethod.iap) {
+    if (method == CheckoutMethod.iap && isMobileStorePlatform && kIapEnabled) {
       _iapSub = InAppPurchase.instance.purchaseStream.listen(
         _handlePurchaseUpdate,
         onError: (_) {
@@ -106,6 +132,40 @@ class CheckoutCubit extends Cubit<CheckoutState> {
 
   final PricingPlan plan;
   final CheckoutMethod method;
+  final Future<String?> Function(String plan) _stripeLink;
+  final Future<bool> Function(Uri uri) _stripeLaunch;
+  final Future<Map<String, dynamic>?> Function() _stripeStatus;
+  final String? Function() _accountKey;
+  final Future<void> Function() _stripeRefresh;
+  final Future<void> Function() _lightningRefresh;
+  String? _stripeAccount;
+  bool _stripeFinishing = false;
+  final Future<Map<String, dynamic>?> Function(String address) _lightningFetch;
+  final Future<String?> Function({
+    required String callback,
+    required int amountSats,
+    required String comment,
+  })
+  _lightningInvoice;
+
+  static Future<String?> _defaultStripeLink(String plan) =>
+      HttpFunctionsRepository.yakiProGetSubscriptionLink(plan: plan);
+
+  static Future<bool> _defaultStripeLaunch(Uri uri) =>
+      launchUrl(uri, mode: LaunchMode.externalApplication);
+
+  static String? _currentAccountKey() =>
+      currentSigner?.canSign() == true ? currentSigner?.getPublicKey() : null;
+
+  static Future<void> _defaultStripeRefresh() =>
+      yakiProAuthCubit.syncUser(force: true);
+
+  static Future<void> _defaultLightningRefresh() async {
+    await Future.wait([
+      yakiProAuthCubit.refreshSubscriptionStatus(),
+      subscriptionCubit.refreshStatus(),
+    ]);
+  }
 
   StreamSubscription<List<PurchaseDetails>>? _iapSub;
   PurchaseDetails? _androidPurchase;
@@ -133,6 +193,8 @@ class CheckoutCubit extends Cubit<CheckoutState> {
 
   @override
   Future<void> close() async {
+    _closing = true;
+    ++_generation;
     _stuck?.cancel();
     await _iapSub?.cancel();
     // A batch mid-validation still has a transaction to finish with the store;
@@ -175,7 +237,7 @@ class CheckoutCubit extends Cubit<CheckoutState> {
   }
 
   Future<void> start() async {
-    _lightningPaid = false;
+    final generation = ++_generation;
     _emit(
       state.copyWith(
         phase: CheckoutPhase.paying,
@@ -191,10 +253,14 @@ class CheckoutCubit extends Cubit<CheckoutState> {
         case CheckoutMethod.stripe:
           await _startStripe();
         case CheckoutMethod.lightning:
-          await _startLightning();
+          await _startLightning(generation);
       }
     } catch (e) {
-      _fail(e.toString());
+      if (!isClosed &&
+          generation == _generation &&
+          state.phase == CheckoutPhase.paying) {
+        _fail(e.toString());
+      }
     }
   }
 
@@ -204,6 +270,10 @@ class CheckoutCubit extends Cubit<CheckoutState> {
   // -- IAP --
 
   Future<void> _startIap() async {
+    if (!isMobileStorePlatform || !kIapEnabled) {
+      _fail(t.pricing_error_store);
+      return;
+    }
     await yakiProAuthCubit.refreshSubscriptionStatus();
     if (isClosed) return;
 
@@ -512,24 +582,88 @@ class CheckoutCubit extends Cubit<CheckoutState> {
   // -- Stripe --
 
   Future<void> _startStripe() async {
-    final url = await HttpFunctionsRepository.yakiProGetSubscriptionLink(
-      plan: plan.plan,
-    );
+    final account = isDesktopPlatform ? _accountKey() : null;
+    bool sameAccount() =>
+        account != null && account.isNotEmpty && _accountKey() == account;
+    if (isDesktopPlatform) {
+      if (!sameAccount()) {
+        _fail(t.pricing_error_checkout);
+        return;
+      }
+      final status = await _stripeStatus();
+      if (isClosed) return;
+      if (!sameAccount() ||
+          status == null ||
+          status['active'] is! bool ||
+          (status['active'] == true &&
+              status['last_payment_method'] is! String)) {
+        _fail(t.pricing_error_checkout);
+        return;
+      }
+      if (status['active'] == true &&
+          (status['last_payment_method'] == 'iap' ||
+              status['last_payment_method'] == 'stripe')) {
+        _fail(t.pricing_error_other_active);
+        return;
+      }
+    }
+    final url = await _stripeLink(plan.plan);
     if (isClosed) return;
-    if (url == null) {
+    if (url == null || (isDesktopPlatform && !sameAccount())) {
       _fail(t.pricing_error_checkout);
       return;
     }
-    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    final uri = Uri.tryParse(url);
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host.isEmpty ||
+        !await _stripeLaunch(uri)) {
+      _fail(t.pricing_error_checkout);
+      return;
+    }
+    if (isClosed) return;
+    if (isDesktopPlatform && !sameAccount()) {
+      _fail(t.pricing_error_checkout);
+      return;
+    }
+    _stripeAccount = account;
     // Stripe is fire-and-forget — payment completes in the browser and the
     // webhook flips the subscription, so there's nothing here to wait on.
     // Terminal state with an exit rather than a spinner that never resolves.
     _emit(state.copyWith(phase: CheckoutPhase.handedOff));
   }
 
+  /// Refresh on the user's return; this does not itself confirm payment.
+  Future<void> finishStripeHandoff() async {
+    if (isClosed ||
+        _stripeFinishing ||
+        state.phase != CheckoutPhase.handedOff) {
+      return;
+    }
+    if (isDesktopPlatform &&
+        (_stripeAccount == null || _stripeAccount != _accountKey())) {
+      return;
+    }
+    _stripeFinishing = true;
+    try {
+      yakiProAuthCubit.syncPaused = false;
+      await _stripeRefresh();
+    } finally {
+      _stripeFinishing = false;
+    }
+  }
+
   // -- Lightning --
 
-  Future<void> _startLightning() async {
+  int _generation = 0;
+  bool _closing = false;
+
+  Future<void> _startLightning(int generation) async {
+    pubkey = _accountKey() ?? '';
+    if (pubkey.isEmpty) {
+      _fail(t.pricing_error_ln_fetch);
+      return;
+    }
     // Lightning pays an external LNURL address — nothing server-side can block
     // the sats. Warn before a still-renewing subscription is paid for twice.
     final user = yakiProAuthCubit.state.user;
@@ -547,26 +681,40 @@ class CheckoutCubit extends Cubit<CheckoutState> {
       return;
     }
 
-    final lnurlp = await HttpFunctionsRepository.lnurlpFetch(lnAddr);
+    final lnurlp = await _lightningFetch(lnAddr);
     if (isClosed) return;
+    if (generation != _generation || state.phase != CheckoutPhase.paying) {
+      return;
+    }
+    if (!_sameLightningAccount) {
+      _fail(t.pricing_error_ln_fetch);
+      return;
+    }
     final callback = lnurlp?['callback'] as String?;
-    if (callback == null) {
+    final callbackUri = callback == null ? null : Uri.tryParse(callback);
+    if (callbackUri == null ||
+        callbackUri.scheme != 'https' ||
+        callbackUri.host.isEmpty) {
       _fail(
         lnurlp == null ? t.pricing_error_ln_fetch : t.pricing_error_ln_invalid,
       );
       return;
     }
 
-    // Captured once: the sheet must show the same pubkey the LNURL comment
-    // was signed with, even if the account switches while the invoice is open.
-    pubkey = currentSigner?.getPublicKey() ?? '';
-    final invoice = await HttpFunctionsRepository.lnurlpInvoice(
-      callback: callback,
+    final invoice = await _lightningInvoice(
+      callback: callbackUri.toString(),
       amountSats: plan.satsRaw,
       comment: jsonEncode({'plan': plan.plan, 'pubkey': pubkey}),
     );
     if (isClosed) return;
-    if (invoice == null) {
+    if (generation != _generation || state.phase != CheckoutPhase.paying) {
+      return;
+    }
+    if (!_sameLightningAccount) {
+      _fail(t.pricing_error_ln_invoice);
+      return;
+    }
+    if (invoice == null || invoice.trim().isEmpty) {
       _fail(t.pricing_error_ln_invoice);
       return;
     }
@@ -575,25 +723,43 @@ class CheckoutCubit extends Cubit<CheckoutState> {
   }
 
   String pubkey = '';
+  bool get _sameLightningAccount =>
+      pubkey.isNotEmpty && pubkey == _accountKey();
+
+  bool get isLightningSessionCurrent =>
+      !isClosed &&
+      !_closing &&
+      method == CheckoutMethod.lightning &&
+      state.phase == CheckoutPhase.paying &&
+      _sameLightningAccount;
 
   /// Clears the pending invoice once the screen has opened the sheet for it —
   /// otherwise a later phase change re-triggers the listener and reopens it.
   void invoiceShown() => _emit(state.copyWith(clearInvoice: true));
 
-  bool _lightningPaid = false;
-
-  Future<void> lightningPaid() {
-    // Set synchronously: [lightningDismissed] runs before the async refresh in
-    // _succeed() lands, and would otherwise read the still-`paying` phase as
-    // "closed without paying" and pop the screen.
-    _lightningPaid = true;
-    return _succeed();
+  /// Account-scoped events cannot prove which invoice was paid. Refresh the
+  /// account as a hint, without claiming payment or activating onboarding.
+  Future<void> lightningPaymentHint() async {
+    if (isClosed ||
+        _closing ||
+        method != CheckoutMethod.lightning ||
+        state.phase != CheckoutPhase.paying ||
+        !_sameLightningAccount) {
+      return;
+    }
+    try {
+      await _lightningRefresh();
+    } catch (_) {
+      // A hint is not a payment confirmation; status can be checked later.
+    }
   }
 
-  /// Invoice sheet closed without paying — back to the plans.
   void lightningDismissed() {
-    if (!_lightningPaid && state.phase == CheckoutPhase.paying) {
-      _emit(state.copyWith(phase: CheckoutPhase.cancelled));
+    if (!isClosed &&
+        method == CheckoutMethod.lightning &&
+        state.phase == CheckoutPhase.paying) {
+      ++_generation;
+      _emit(state.copyWith(phase: CheckoutPhase.cancelled, clearInvoice: true));
     }
   }
 }

@@ -607,6 +607,8 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String pricing_plan_activated({required Object plan}) => 'Offre ${plan} activée';
 	@override String pricing_renews({required Object date}) => '· renouvellement ${date}';
 	@override String get pricing_refreshing => 'Actualisation de votre session…';
+	@override String get pricing_invoice_session_expired => 'Le compte a changé. Fermez cette facture et recommencez avec le compte souhaité.';
+	@override String get pricing_invoice_update => 'Une mise à jour de paiement a été reçue pour ce compte. Vérifiez votre abonnement ; cela ne confirme pas cette facture.';
 	@override String get pricing_connection_lost => 'Connexion perdue. Actualisez si le paiement a été envoyé.';
 	@override String get pricing_restore_purchases => 'Restaurer les achats';
 	@override String get pricing_restore_nothing => 'Rien à restaurer';
@@ -615,6 +617,9 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_error_iap_already_active => 'Vous avez déjà un abonnement actif sur cette formule.';
 	@override String get pricing_error_iap_manage_in_other_app => 'Votre abonnement a été acheté dans une autre application. Modifiez-le ou annulez-le d\'abord depuis celle-ci.';
 	@override String get pricing_manage_on_store => 'Gérer l\'abonnement';
+	@override String get desktop_file_export_unavailable => 'L’exportation de fichiers n’est pas encore disponible sur ordinateur.';
+	@override String get desktop_media_files_unavailable => 'Les médias et pièces jointes ne sont pas encore disponibles sur ordinateur.';
+	@override String get desktop_payments_unavailable => 'Les achats et la configuration des paiements Stripe ne sont pas disponibles sur ordinateur.';
 	@override String get pricing_web_managed => 'Vous avez un abonnement actif géré sur yakihonne.pro. Rendez-vous là-bas pour modifier ou résilier votre offre.';
 	@override String get sub_managed_via_web => 'Votre abonnement est actif.';
 	@override String get pricing_error_checkout => 'Impossible d\'obtenir le lien de paiement. Veuillez réessayer.';
@@ -660,6 +665,8 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_feature_bar_drilldown => 'Analyse détaillée par clic sur les barres, par note/article';
 	@override String get pricing_feature_storage_100 => '100 Go de stockage média Blossom';
 	@override String get pricing_feature_early_access => 'Accès anticipé aux nouvelles fonctionnalités';
+	@override String get note_desktop_write_something => 'Écrivez quelque chose...';
+	@override String get note_desktop_paid_note => 'Note payante';
 	@override String get note_editor_placeholder => 'À quoi pensez-vous ?';
 	@override String get note_editor_publish => 'Publier';
 	@override String get note_editor_preview => 'Aperçu';
@@ -1005,6 +1012,9 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get desktopGuideExample => 'Exemple de plan';
 	@override String get desktopGuideOutline => 'Introduction · Détails · Conclusion';
 	@override String get desktopGuideViewExample => 'Voir un exemple de plan';
+	@override String get desktopContentMayBeIncomplete => 'Les résultats peuvent être incomplets. Actualisez pour vérifier à nouveau.';
+	@override String get desktopRelayAccepted => 'Un relais a accepté la demande. La livraison finale reste à confirmer ; vérifiez la destination avant de réessayer.';
+	@override String get desktopSendUnconfirmed => 'Impossible de confirmer l’envoi. Le brouillon n’a pas été effacé. Vérifiez la destination avant de réessayer.';
 	@override String get desktopContentLoadError => 'Impossible de charger le contenu.';
 	@override String get desktopCloseMenu => 'Fermer le menu de l’espace de travail';
 	@override String get desktopOpenMenu => 'Ouvrir le menu de l’espace de travail';
@@ -1594,6 +1604,8 @@ extension on TranslationsFr {
 			'pricing_plan_activated' => ({required Object plan}) => 'Offre ${plan} activée',
 			'pricing_renews' => ({required Object date}) => '· renouvellement ${date}',
 			'pricing_refreshing' => 'Actualisation de votre session…',
+			'pricing_invoice_session_expired' => 'Le compte a changé. Fermez cette facture et recommencez avec le compte souhaité.',
+			'pricing_invoice_update' => 'Une mise à jour de paiement a été reçue pour ce compte. Vérifiez votre abonnement ; cela ne confirme pas cette facture.',
 			'pricing_connection_lost' => 'Connexion perdue. Actualisez si le paiement a été envoyé.',
 			'pricing_restore_purchases' => 'Restaurer les achats',
 			'pricing_restore_nothing' => 'Rien à restaurer',
@@ -1602,6 +1614,9 @@ extension on TranslationsFr {
 			'pricing_error_iap_already_active' => 'Vous avez déjà un abonnement actif sur cette formule.',
 			'pricing_error_iap_manage_in_other_app' => 'Votre abonnement a été acheté dans une autre application. Modifiez-le ou annulez-le d\'abord depuis celle-ci.',
 			'pricing_manage_on_store' => 'Gérer l\'abonnement',
+			'desktop_file_export_unavailable' => 'L’exportation de fichiers n’est pas encore disponible sur ordinateur.',
+			'desktop_media_files_unavailable' => 'Les médias et pièces jointes ne sont pas encore disponibles sur ordinateur.',
+			'desktop_payments_unavailable' => 'Les achats et la configuration des paiements Stripe ne sont pas disponibles sur ordinateur.',
 			'pricing_web_managed' => 'Vous avez un abonnement actif géré sur yakihonne.pro. Rendez-vous là-bas pour modifier ou résilier votre offre.',
 			'sub_managed_via_web' => 'Votre abonnement est actif.',
 			'pricing_error_checkout' => 'Impossible d\'obtenir le lien de paiement. Veuillez réessayer.',
@@ -1647,6 +1662,8 @@ extension on TranslationsFr {
 			'pricing_feature_bar_drilldown' => 'Analyse détaillée par clic sur les barres, par note/article',
 			'pricing_feature_storage_100' => '100 Go de stockage média Blossom',
 			'pricing_feature_early_access' => 'Accès anticipé aux nouvelles fonctionnalités',
+			'note_desktop_write_something' => 'Écrivez quelque chose...',
+			'note_desktop_paid_note' => 'Note payante',
 			'note_editor_placeholder' => 'À quoi pensez-vous ?',
 			'note_editor_publish' => 'Publier',
 			'note_editor_preview' => 'Aperçu',
@@ -1992,6 +2009,9 @@ extension on TranslationsFr {
 			'desktopGuideExample' => 'Exemple de plan',
 			'desktopGuideOutline' => 'Introduction · Détails · Conclusion',
 			'desktopGuideViewExample' => 'Voir un exemple de plan',
+			'desktopContentMayBeIncomplete' => 'Les résultats peuvent être incomplets. Actualisez pour vérifier à nouveau.',
+			'desktopRelayAccepted' => 'Un relais a accepté la demande. La livraison finale reste à confirmer ; vérifiez la destination avant de réessayer.',
+			'desktopSendUnconfirmed' => 'Impossible de confirmer l’envoi. Le brouillon n’a pas été effacé. Vérifiez la destination avant de réessayer.',
 			'desktopContentLoadError' => 'Impossible de charger le contenu.',
 			'desktopCloseMenu' => 'Fermer le menu de l’espace de travail',
 			'desktopOpenMenu' => 'Ouvrir le menu de l’espace de travail',

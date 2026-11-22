@@ -58,9 +58,23 @@ String formatContentDate(DateTime dt) {
   return '${months[dt.month - 1]} ${dt.day}, ${dt.year}';
 }
 
-void copyToClipboard(BuildContext context, String text, String toast) {
-  Clipboard.setData(ClipboardData(text: text));
-  BotToastUtils.showSuccess(toast);
+Future<void> copyToClipboard(
+  BuildContext context,
+  String text,
+  String toast,
+) async {
+  if (!isDesktopPlatform) {
+    Clipboard.setData(ClipboardData(text: text));
+    BotToastUtils.showSuccess(toast);
+    return;
+  }
+  final error = context.t.somethingWentWrong;
+  try {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (context.mounted) BotToastUtils.showSuccess(toast);
+  } catch (_) {
+    if (context.mounted) BotToastUtils.showError(error);
+  }
 }
 
 void confirmContentDelete({

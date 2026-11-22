@@ -1,0 +1,12 @@
+# Synthetic build fixture only. Never distribute or launch against services.
+YAKIPRO_API_URL=https://example.invalid
+YAKIPRO_API_KEY=synthetic-placeholder
+YAKIPRO_CHECKER_PUBKEY=synthetic-placeholder
+YAKIPRO_BLOSSOM_SERVER=https://example.invalid
+YAKIPRO_GATEWAY_PUBKEY=synthetic-placeholder
+YAKIPRO_GATEWAY_URL=https://example.invalid
+YAKIPRO_LIGHTNING_ADDR=synthetic@example.invalid
+GIPHY_API_KEY=synthetic-placeholder
+FN_KEY=synthetic-placeholder
+NEXT_PUBLIC_ENC_SECRET=synthetic-placeholder
+GLITCH_TIP_DSN=

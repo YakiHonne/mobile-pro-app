@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
@@ -15,6 +16,7 @@ class NoteToolbar extends StatelessWidget {
     required this.onGif,
     required this.onSchedule,
     required this.onPremium,
+    this.desktopEnergyMapper,
   });
 
   final DateTime? scheduled;
@@ -23,6 +25,7 @@ class NoteToolbar extends StatelessWidget {
   final VoidCallback onGif;
   final VoidCallback onSchedule;
   final VoidCallback onPremium;
+  final Widget? desktopEnergyMapper;
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +44,8 @@ class NoteToolbar extends StatelessWidget {
         onTap: onGif,
         tooltip: t.note_editor_gif,
       ),
+      if (isDesktopPlatform && desktopEnergyMapper != null)
+        desktopEnergyMapper!,
       IconButton(
         onPressed: onSchedule,
         tooltip: t.note_editor_schedule,
@@ -56,40 +61,59 @@ class NoteToolbar extends StatelessWidget {
       _premiumControl(
         Container(
           decoration: BoxDecoration(
-            color: isPremium
-                ? theme.primaryColor.withValues(alpha: 0.08)
-                : theme.cardColor,
+            color: isDesktopPlatform
+                ? theme.cardColor
+                : (isPremium
+                      ? theme.primaryColor.withValues(alpha: 0.08)
+                      : theme.cardColor),
             borderRadius: BorderRadius.circular(kDefaultPadding / 2),
             border: Border.all(
-              color: isPremium
-                  ? theme.primaryColor.withValues(alpha: 0.4)
-                  : theme.dividerColor,
-              width: 0.8,
+              color: isDesktopPlatform
+                  ? theme.dividerColor
+                  : (isPremium
+                        ? theme.primaryColor.withValues(alpha: 0.4)
+                        : theme.dividerColor),
+              width: isDesktopPlatform ? 0.5 : 0.8,
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               const SizedBox(width: kDefaultPadding / 2),
-              AppIcon(
-                FeatureIcons.reward,
-                size: 16,
-                color: isPremium ? theme.primaryColor : theme.highlightColor,
-              ),
+              if (!isDesktopPlatform)
+                AppIcon(
+                  FeatureIcons.reward,
+                  size: 16,
+                  color: isPremium ? theme.primaryColor : theme.highlightColor,
+                ),
               const SizedBox(width: kDefaultPadding / 4),
               _premiumLabel(theme),
-              Transform.scale(
-                scale: 0.7,
-                child: GlassSwitch(
-                  value: isPremium,
-                  onChanged: (_) => onPremium(),
-                  useOwnLayer: true,
-                  settings: GlassSettings.glassSwitch(context),
-                  activeColor: theme.primaryColor.withValues(alpha: 0.4),
-                  width: 65,
-                  height: 32,
+              if (isDesktopPlatform)
+                SizedBox(
+                  width: 40,
+                  height: 30,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: CupertinoSwitch(
+                      value: isPremium,
+                      onChanged: (_) => onPremium(),
+                      activeTrackColor: theme.primaryColor,
+                    ),
+                  ),
+                )
+              else
+                Transform.scale(
+                  scale: 0.7,
+                  child: GlassSwitch(
+                    value: isPremium,
+                    onChanged: (_) => onPremium(),
+                    useOwnLayer: true,
+                    settings: GlassSettings.glassSwitch(context),
+                    activeColor: theme.primaryColor.withValues(alpha: 0.4),
+                    width: 65,
+                    height: 32,
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -105,9 +129,19 @@ class NoteToolbar extends StatelessWidget {
         bottom: bottomPad + kDefaultPadding / 4 - 3,
       ),
       child: isDesktopPlatform
-          ? SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(mainAxisSize: MainAxisSize.min, children: controls),
+          ? LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                  child: IntrinsicWidth(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: controls,
+                    ),
+                  ),
+                ),
+              ),
             )
           : Row(children: controls),
     );
@@ -117,6 +151,8 @@ class NoteToolbar extends StatelessWidget {
       ? Material(
           color: Colors.transparent,
           child: InkWell(
+            highlightColor: Colors.transparent,
+            splashColor: Colors.transparent,
             onTap: onPremium,
             borderRadius: BorderRadius.circular(kDefaultPadding / 2),
             child: child,
@@ -125,11 +161,18 @@ class NoteToolbar extends StatelessWidget {
       : GestureDetector(onTap: onPremium, child: child);
 
   Widget _premiumLabel(ThemeData theme) => Text(
-    t.note_editor_premium_content,
-    style: theme.textTheme.labelMedium?.copyWith(
-      color: isPremium ? theme.primaryColor : theme.highlightColor,
-      fontWeight: FontWeight.w600,
-    ),
+    isDesktopPlatform
+        ? t.note_desktop_paid_note
+        : t.note_editor_premium_content,
+    style: isDesktopPlatform
+        ? theme.textTheme.labelLarge?.copyWith(
+            fontWeight: FontWeight.w500,
+            height: 1,
+          )
+        : theme.textTheme.labelMedium?.copyWith(
+            color: isPremium ? theme.primaryColor : theme.highlightColor,
+            fontWeight: FontWeight.w600,
+          ),
   );
 }
 

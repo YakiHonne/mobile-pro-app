@@ -1964,6 +1964,12 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// en: 'Refreshing your session…'
 	String get pricing_refreshing => 'Refreshing your session…';
 
+	/// en: 'The account changed. Close this invoice and start again with the intended account.'
+	String get pricing_invoice_session_expired => 'The account changed. Close this invoice and start again with the intended account.';
+
+	/// en: 'A payment update was received for this account. Check your subscription status; this does not confirm this invoice.'
+	String get pricing_invoice_update => 'A payment update was received for this account. Check your subscription status; this does not confirm this invoice.';
+
 	/// en: 'Connection lost. Please refresh if payment was sent.'
 	String get pricing_connection_lost => 'Connection lost. Please refresh if payment was sent.';
 
@@ -1987,6 +1993,15 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// en: 'Manage subscription'
 	String get pricing_manage_on_store => 'Manage subscription';
+
+	/// en: 'File export is not available on desktop yet.'
+	String get desktop_file_export_unavailable => 'File export is not available on desktop yet.';
+
+	/// en: 'Media and attachments are not available on desktop yet.'
+	String get desktop_media_files_unavailable => 'Media and attachments are not available on desktop yet.';
+
+	/// en: 'Purchases and Stripe payout setup are unavailable on desktop.'
+	String get desktop_payments_unavailable => 'Purchases and Stripe payout setup are unavailable on desktop.';
 
 	/// en: 'You have an active subscription managed at yakihonne.pro. Visit there to change or cancel your plan.'
 	String get pricing_web_managed => 'You have an active subscription managed at yakihonne.pro. Visit there to change or cancel your plan.';
@@ -2260,6 +2275,12 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// en: 'Early access to new features'
 	String get pricing_feature_early_access => 'Early access to new features';
+
+	/// en: 'Write something...'
+	String get note_desktop_write_something => 'Write something...';
+
+	/// en: 'Paid note'
+	String get note_desktop_paid_note => 'Paid note';
 
 	/// en: 'What's on your mind?'
 	String get note_editor_placeholder => 'What\'s on your mind?';
@@ -2938,6 +2959,15 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// en: 'View example outline'
 	String get desktopGuideViewExample => 'View example outline';
+
+	/// en: 'Results may be incomplete. Refresh to check again.'
+	String get desktopContentMayBeIncomplete => 'Results may be incomplete. Refresh to check again.';
+
+	/// en: 'A relay accepted the request. Final delivery is not confirmed; check the destination before retrying.'
+	String get desktopRelayAccepted => 'A relay accepted the request. Final delivery is not confirmed; check the destination before retrying.';
+
+	/// en: 'Could not confirm the send. The draft was not cleared. Check the destination before trying again.'
+	String get desktopSendUnconfirmed => 'Could not confirm the send. The draft was not cleared. Check the destination before trying again.';
 
 	/// en: 'Could not load content.'
 	String get desktopContentLoadError => 'Could not load content.';
@@ -3618,6 +3648,8 @@ extension on Translations {
 			'pricing_plan_activated' => ({required Object plan}) => '${plan} plan activated',
 			'pricing_renews' => ({required Object date}) => '· renews ${date}',
 			'pricing_refreshing' => 'Refreshing your session…',
+			'pricing_invoice_session_expired' => 'The account changed. Close this invoice and start again with the intended account.',
+			'pricing_invoice_update' => 'A payment update was received for this account. Check your subscription status; this does not confirm this invoice.',
 			'pricing_connection_lost' => 'Connection lost. Please refresh if payment was sent.',
 			'pricing_restore_purchases' => 'Restore purchases',
 			'pricing_restore_nothing' => 'Nothing to restore',
@@ -3626,6 +3658,9 @@ extension on Translations {
 			'pricing_error_iap_already_active' => 'You already have an active subscription on this plan.',
 			'pricing_error_iap_manage_in_other_app' => 'Your subscription was purchased in another app. Change or cancel it there first.',
 			'pricing_manage_on_store' => 'Manage subscription',
+			'desktop_file_export_unavailable' => 'File export is not available on desktop yet.',
+			'desktop_media_files_unavailable' => 'Media and attachments are not available on desktop yet.',
+			'desktop_payments_unavailable' => 'Purchases and Stripe payout setup are unavailable on desktop.',
 			'pricing_web_managed' => 'You have an active subscription managed at yakihonne.pro. Visit there to change or cancel your plan.',
 			'sub_managed_via_web' => 'Your subscription is active.',
 			'pricing_error_checkout' => 'Failed to get checkout link. Please try again.',
@@ -3717,6 +3752,8 @@ extension on Translations {
 			'pricing_feature_bar_drilldown' => 'Click-through bar drill-down per note/article',
 			'pricing_feature_storage_100' => '100 GB Blossom media storage',
 			'pricing_feature_early_access' => 'Early access to new features',
+			'note_desktop_write_something' => 'Write something...',
+			'note_desktop_paid_note' => 'Paid note',
 			'note_editor_placeholder' => 'What\'s on your mind?',
 			'note_editor_publish' => 'Publish',
 			'note_editor_preview' => 'Preview',
@@ -3943,6 +3980,9 @@ extension on Translations {
 			'desktopGuideExample' => 'Example outline',
 			'desktopGuideOutline' => 'Introduction · Details · Conclusion',
 			'desktopGuideViewExample' => 'View example outline',
+			'desktopContentMayBeIncomplete' => 'Results may be incomplete. Refresh to check again.',
+			'desktopRelayAccepted' => 'A relay accepted the request. Final delivery is not confirmed; check the destination before retrying.',
+			'desktopSendUnconfirmed' => 'Could not confirm the send. The draft was not cleared. Check the destination before trying again.',
 			'desktopContentLoadError' => 'Could not load content.',
 			'desktopCloseMenu' => 'Close workspace menu',
 			'desktopOpenMenu' => 'Open workspace menu',

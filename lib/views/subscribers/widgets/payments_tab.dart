@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../logic/subscribers_cubit/subscribers_cubit.dart';
 import '../../../utils/utils.dart';
 import '../../widgets/profile_picture.dart';
+import 'subscriber_card_layout.dart';
 import 'subscriber_payment_sheet.dart';
 import 'subscriber_tile.dart';
 
@@ -20,12 +21,7 @@ class PaymentsTab extends StatelessWidget {
           return SubscribersEmptyState(message: context.t.subs_payments_empty);
         }
 
-        return ListView.separated(
-          shrinkWrap: true,
-          primary: false,
-          physics: const NeverScrollableScrollPhysics(),
-          separatorBuilder: (_, _) =>
-              const SizedBox(height: kDefaultPadding / 2),
+        return SubscriberCardLayout(
           padding: const EdgeInsets.all(kDefaultPadding),
           itemCount: state.payments.length,
           itemBuilder: (context, i) => _PaymentCard(payment: state.payments[i]),

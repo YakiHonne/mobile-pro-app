@@ -5,6 +5,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../common/functions/queue_manager.dart';
 import '../../../utils/utils.dart';
 import '../app_icon.dart';
+import '../desktop_media_unavailable.dart';
+import '../../../utils/desktop_platform.dart';
 import '../common_thumbnail.dart';
 
 class VideoThumbnailCard extends HookWidget {
@@ -23,6 +25,7 @@ class VideoThumbnailCard extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isDesktopPlatform) return const DesktopMediaPlaceholder();
     final memThumbnail = useState<String?>(null);
 
     useMemoized(() {

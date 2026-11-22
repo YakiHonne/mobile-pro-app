@@ -4,9 +4,11 @@ import 'package:flutter_spinkit/flutter_spinkit.dart';
 
 import '../../../logic/metadata_cubit/metadata_cubit.dart';
 import '../../../logic/subscribers_cubit/subscribers_cubit.dart';
+import '../../../utils/desktop_platform.dart';
 import '../../../utils/utils.dart';
 import '../../pricing/premium_gate.dart';
 import '../../widgets/profile_picture.dart';
+import 'subscriber_card_layout.dart';
 import 'subscriber_payment_sheet.dart';
 import 'subscriber_tile.dart';
 
@@ -17,6 +19,33 @@ class DelegatedTab extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<SubscribersCubit, SubscribersState>(
       builder: (context, state) {
+        if (isDesktopPlatform && state.gatewayFollowList.isNotEmpty) {
+          return Column(
+            children: [
+              if (!state.hasAccessEvent)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    kDefaultPadding,
+                    kDefaultPadding,
+                    kDefaultPadding,
+                    0,
+                  ),
+                  child: _PublishAccessCard(isLoading: state.isPublishing),
+                ),
+              SubscriberCardLayout(
+                padding: const EdgeInsets.all(kDefaultPadding),
+                itemCount: state.gatewayFollowList.length,
+                itemBuilder: (context, i) {
+                  final pubkey = state.gatewayFollowList[i];
+                  return _DelegatedTile(
+                    pubkey: pubkey,
+                    summary: state.summaryFor(pubkey),
+                  );
+                },
+              ),
+            ],
+          );
+        }
         return ListView(
           shrinkWrap: true,
           primary: false,

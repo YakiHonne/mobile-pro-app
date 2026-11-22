@@ -40,6 +40,8 @@ class _PreWrapperState extends State<CodeWrapperWidget> {
           child: Container(
             padding: const EdgeInsets.all(15),
             child: InkWell(
+              highlightColor: Colors.transparent,
+              splashColor: Colors.transparent,
               splashFactory: NoSplash.splashFactory,
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 200),

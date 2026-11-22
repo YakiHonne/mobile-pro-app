@@ -9,8 +9,9 @@ import '../../widgets/app_icon.dart';
 import 'media_format.dart';
 
 class MediaSummaryHeader extends StatefulWidget {
-  const MediaSummaryHeader({super.key, required this.state});
+  const MediaSummaryHeader({super.key, required this.state, this.onUpload});
   final BlossomState state;
+  final VoidCallback? onUpload;
 
   @override
   State<MediaSummaryHeader> createState() => _MediaSummaryHeaderState();
@@ -63,38 +64,73 @@ class _MediaSummaryHeaderState extends State<MediaSummaryHeader> {
             ],
           ),
           const SizedBox(height: kDefaultPadding / 4),
-          TextField(
-            controller: _controller,
-            onChanged: context.read<BlossomCubit>().search,
-            style: theme.textTheme.bodyMedium,
-            decoration: InputDecoration(
-              hintText: context.t.media_search_hint,
-              suffixIcon: widget.state.searchQuery.isEmpty
-                  ? null
-                  : GestureDetector(
-                      onTap: () {
-                        _controller.clear();
-                        context.read<BlossomCubit>().search('');
-                      },
-                      child: const AppIcon(LucideIcons.x, size: 16),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final search = TextField(
+                controller: _controller,
+                onChanged: context.read<BlossomCubit>().search,
+                style: theme.textTheme.bodyMedium,
+                decoration: InputDecoration(
+                  hintText: context.t.media_search_hint,
+                  suffixIcon: widget.state.searchQuery.isEmpty
+                      ? null
+                      : GestureDetector(
+                          onTap: () {
+                            _controller.clear();
+                            context.read<BlossomCubit>().search('');
+                          },
+                          child: const AppIcon(LucideIcons.x, size: 16),
+                        ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(kDefaultPadding * 2),
+                    borderSide: BorderSide(
+                      color: theme.dividerColor,
+                      width: 0.5,
                     ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(kDefaultPadding * 2),
-                borderSide: BorderSide(color: theme.dividerColor, width: 0.5),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(kDefaultPadding * 2),
-                borderSide: BorderSide(color: theme.dividerColor, width: 0.5),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(kDefaultPadding * 2),
-                borderSide: BorderSide(color: theme.dividerColor, width: 1),
-              ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: kDefaultPadding / 2 + 4,
-                vertical: kDefaultPadding / 2,
-              ),
-            ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(kDefaultPadding * 2),
+                    borderSide: BorderSide(
+                      color: theme.dividerColor,
+                      width: 0.5,
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(kDefaultPadding * 2),
+                    borderSide: BorderSide(color: theme.dividerColor, width: 1),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: kDefaultPadding / 2 + 4,
+                    vertical: kDefaultPadding / 2,
+                  ),
+                ),
+              );
+              final onUpload = widget.onUpload;
+              if (onUpload == null) return search;
+              return IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: search),
+                    const SizedBox(width: kDefaultPadding / 2),
+                    if (constraints.maxWidth < 320)
+                      Tooltip(
+                        message: context.t.media_upload,
+                        child: IconButton(
+                          onPressed: onUpload,
+                          icon: const Icon(Icons.add),
+                        ),
+                      )
+                    else
+                      TextButton.icon(
+                        onPressed: onUpload,
+                        icon: const Icon(Icons.add),
+                        label: Text(context.t.media_upload),
+                      ),
+                  ],
+                ),
+              );
+            },
           ),
         ],
       ),

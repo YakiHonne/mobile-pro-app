@@ -1,3 +1,4 @@
+import '../../utils/theme/no_hover_theme.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -28,18 +29,27 @@ Widget _dialogAction({
       onPressed: onTap,
       style:
           TextButton.styleFrom(
-            foregroundColor: foreground,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          ).copyWith(
-            backgroundBuilder: (context, states, child) => DecoratedBox(
-              decoration: BoxDecoration(
-                border: states.contains(WidgetState.focused)
-                    ? Border.all(color: foreground, width: 2)
-                    : null,
+                foregroundColor: foreground,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+              )
+              .copyWith(
+                overlayColor: noHoverOverlay(
+                  Theme.of(context).colorScheme.onSurface,
+                ),
+              )
+              .copyWith(
+                backgroundBuilder: (context, states, child) => DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: states.contains(WidgetState.focused)
+                        ? Border.all(color: foreground, width: 2)
+                        : null,
+                  ),
+                  child: child,
+                ),
               ),
-              child: child,
-            ),
-          ),
       child: Text(label, textAlign: TextAlign.center),
     );
   }

@@ -1,3 +1,4 @@
+import '../../widgets/adaptive_modal.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -77,7 +78,7 @@ class _CheckoutBody extends StatelessWidget {
     String invoice,
   ) async {
     cubit.invoiceShown();
-    await showModalBottomSheet<void>(
+    await showAdaptiveModal<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -87,10 +88,8 @@ class _CheckoutBody extends StatelessWidget {
         planName: cubit.plan.name,
         sats: cubit.plan.sats,
         pubkey: cubit.pubkey,
-        onPaid: () {
-          Navigator.of(sheetContext).pop();
-          cubit.lightningPaid();
-        },
+        onPaymentHint: cubit.lightningPaymentHint,
+        isCurrent: () => cubit.isLightningSessionCurrent,
       ),
     );
     cubit.lightningDismissed();
@@ -163,7 +162,10 @@ class _CheckoutBody extends StatelessWidget {
                     CheckoutPhase.handedOff => _HandedOffBody(
                       plan: plan,
                       method: method,
-                      onDone: () => Navigator.of(context).pop(true),
+                      onDone: () async {
+                        await cubit.finishStripeHandoff();
+                        if (context.mounted) Navigator.of(context).pop(true);
+                      },
                     ),
                     CheckoutPhase.failed => _FailedBody(
                       error: state.error,

@@ -18,11 +18,13 @@ import '../../models/picture_model.dart';
 import '../../models/smart_widgets_components.dart';
 import '../../models/video_model.dart';
 import '../../routes/navigator.dart';
+import '../../utils/desktop_platform.dart';
 import '../../utils/utils.dart';
 import '../gallery_view/gallery_view.dart';
 import 'buttons_containers_widgets.dart';
 import 'common_thumbnail.dart';
 import 'data_providers.dart';
+import 'desktop_media_unavailable.dart';
 import 'media_components/article_view.dart';
 import 'media_components/horizontal_video_view.dart';
 import 'media_components/picture_view.dart';
@@ -395,6 +397,7 @@ class YoutubeVideoContainer extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isDesktopPlatform) return const DesktopMediaPlaceholder();
     final image = useState('');
     final title = useState('');
     final description = useState('');
@@ -522,6 +525,7 @@ class YoutubeVideoPlayer extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isDesktopPlatform) return const DesktopMediaPlaceholder();
     final controller = useMemoized(() {
       final id = getYoutubeVideoId(url);
       return YoutubePlayerController(initialVideoId: id);

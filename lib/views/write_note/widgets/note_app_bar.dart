@@ -27,38 +27,63 @@ class NoteAppBar extends StatelessWidget {
     final theme = Theme.of(context);
 
     if (isDesktopPlatform) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: kDefaultPadding / 4),
-        child: SingleChildScrollView(
+      return LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                tooltip: t.energy_mapper_close,
-                icon: const Icon(Icons.close),
-                onPressed: onClose,
-              ),
-              if (isPosting)
-                Padding(
-                  padding: const EdgeInsets.all(kDefaultPadding / 2),
-                  child: SpinKitCircle(color: theme.primaryColor, size: 24),
-                )
-              else ...[
-                TextButton(
-                  onPressed: onPreview,
-                  child: Text(t.note_editor_preview),
-                ),
-                TextButton(
-                  onPressed: onPublish,
-                  child: Text(
-                    scheduled != null
-                        ? t.note_editor_schedule
-                        : t.note_editor_publish,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: constraints.maxWidth),
+            child: IntrinsicWidth(
+              child: SizedBox(
+                height: kToolbarHeight,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: kDefaultPadding / 2,
+                  ),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: t.energy_mapper_close,
+                        onPressed: onClose,
+                        icon: const Icon(Icons.close, size: 25),
+                        style: IconButton.styleFrom(
+                          fixedSize: const Size(44, 44),
+                          backgroundColor: theme.cardColor,
+                          foregroundColor: theme.primaryColorDark,
+                          side: BorderSide(
+                            color: theme.dividerColor,
+                            width: 0.5,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      if (isPosting)
+                        Padding(
+                          padding: const EdgeInsets.all(kDefaultPadding / 2),
+                          child: SpinKitCircle(
+                            color: theme.primaryColor,
+                            size: 24,
+                          ),
+                        )
+                      else ...[
+                        _desktopAction(
+                          context,
+                          t.note_editor_preview,
+                          onPreview,
+                        ),
+                        const SizedBox(width: 5),
+                        _desktopAction(
+                          context,
+                          scheduled != null
+                              ? t.note_editor_schedule
+                              : t.note_editor_publish,
+                          onPublish,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-              ],
-            ],
+              ),
+            ),
           ),
         ),
       );
@@ -108,6 +133,32 @@ class NoteAppBar extends StatelessWidget {
                 ],
               ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _desktopAction(
+    BuildContext context,
+    String label,
+    VoidCallback action,
+  ) {
+    final theme = Theme.of(context);
+    return TextButton(
+      onPressed: action,
+      style: TextButton.styleFrom(
+        foregroundColor: theme.primaryColorDark,
+        backgroundColor: theme.scaffoldBackgroundColor,
+        minimumSize: const Size(108, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        shape: const StadiumBorder(),
+        side: BorderSide(color: theme.dividerColor, width: 0.5),
+      ),
+      child: Text(
+        label,
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: theme.primaryColorDark,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

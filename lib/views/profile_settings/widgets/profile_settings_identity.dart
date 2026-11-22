@@ -1,3 +1,4 @@
+import '../../widgets/adaptive_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -125,7 +126,7 @@ Future<void> showYakiNip05Sheet({
 }) {
   final owned = cubit == null ? ProfileSettingsCubit() : null;
 
-  return showModalBottomSheet<void>(
+  return showAdaptiveModal<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

@@ -17,9 +17,11 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../common/common_regex.dart';
 import '../../common/functions/diverse_functions.dart';
+import '../../common/media_handler/temporary_upload.dart';
 import '../../models/media_manager_data.dart';
 import '../../repositories/nostr_functions_repository.dart';
 import '../../utils/bot_toast_util.dart';
+import '../../utils/desktop_platform.dart';
 import '../../utils/utils.dart';
 
 part 'media_servers_state.dart';
@@ -317,6 +319,10 @@ class MediaServersCubit extends Cubit<MediaServersState> {
     Function() onRegularPaste,
     Function(bool)? onLoading,
   ) async {
+    if (isDesktopPlatform) {
+      await onRegularPaste();
+      return null;
+    }
     try {
       // Check if there's an image in clipboard
       final imageBytes = await Pasteboard.image;
@@ -419,23 +425,26 @@ class MediaServersCubit extends Cubit<MediaServersState> {
     required Uint8List imageData,
     String? extension,
   }) async {
-    final tempDir = await getTemporaryDirectory();
-    final fileName =
-        'clipboard_image_${DateTime.now().millisecondsSinceEpoch}${extension != null ? '.$extension' : ''}';
-    final file = File('${tempDir.path}/$fileName');
-    await file.writeAsBytes(imageData);
-
-    final res = (await uploadMedia(file: file))['url'];
-
-    await file.delete();
-
-    return res;
+    if (isDesktopPlatform) {
+      BotToastUtils.showError(t.desktop_media_files_unavailable);
+      return null;
+    }
+    return withTemporaryUpload(
+      root: await getTemporaryDirectory(),
+      bytes: imageData,
+      extension: extension ?? '',
+      upload: (file) async => (await uploadMedia(file: file))['url'],
+    );
   }
 
   Future<Map<String, String>> uploadMedia({
     required File file,
     Function(int, int)? onSendProgress,
   }) async {
+    if (isDesktopPlatform) {
+      BotToastUtils.showError(t.desktop_media_files_unavailable);
+      return {};
+    }
     try {
       if (state.isBlossomActive && state.activeBlossomServer.isNotEmpty) {
         return await _uploadToBlossom(file, onSendProgress);

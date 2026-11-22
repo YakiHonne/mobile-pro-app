@@ -1,3 +1,4 @@
+import '../../../utils/theme/no_hover_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pull_down_button/pull_down_button.dart';
@@ -103,41 +104,49 @@ class _TabChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     if (isDesktopPlatform) {
-      final foreground = selected
-          ? (theme.primaryColor.computeLuminance() > 0.179
-                ? Colors.black
-                : Colors.white)
-          : theme.primaryColorDark;
+      final foreground = theme.primaryColorDark;
       return Semantics(
         selected: selected,
         child: TextButton(
           onPressed: onTap,
           style:
               TextButton.styleFrom(
-                foregroundColor: foreground,
-                backgroundColor: selected
-                    ? theme.primaryColor
-                    : theme.scaffoldBackgroundColor,
-                side: BorderSide(color: theme.primaryColorDark),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-              ).copyWith(
-                backgroundBuilder: (context, states, child) => DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? theme.primaryColor
+                    foregroundColor: foreground,
+                    backgroundColor: selected
+                        ? theme.cardColor
                         : theme.scaffoldBackgroundColor,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: theme.primaryColorDark,
-                      width: states.contains(WidgetState.focused) ? 3 : 1,
+                    side: BorderSide(color: theme.dividerColor),
+                    minimumSize: const Size(0, 44),
+                    visualDensity: VisualDensity.standard,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    textStyle: theme.textTheme.labelLarge,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                  )
+                  .copyWith(
+                    overlayColor: noHoverOverlay(
+                      Theme.of(context).colorScheme.onSurface,
+                    ),
+                  )
+                  .copyWith(
+                    backgroundBuilder: (context, states, child) => DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? theme.cardColor
+                            : theme.scaffoldBackgroundColor,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: states.contains(WidgetState.focused)
+                              ? theme.primaryColorDark
+                              : theme.dividerColor,
+                          width: states.contains(WidgetState.focused) ? 2 : .5,
+                        ),
+                      ),
+                      child: child,
                     ),
                   ),
-                  child: child,
-                ),
-              ),
           child: Text(label),
         ),
       );
@@ -252,16 +261,30 @@ class _FilterButton extends StatelessWidget {
         onPressed: onTap,
         style:
             OutlinedButton.styleFrom(
-              foregroundColor: theme.primaryColorDark,
-              side: BorderSide(color: theme.primaryColorDark),
-            ).copyWith(
-              side: WidgetStateProperty.resolveWith(
-                (states) => BorderSide(
-                  color: theme.primaryColorDark,
-                  width: states.contains(WidgetState.focused) ? 3 : 1,
+                  foregroundColor: theme.primaryColorDark,
+                  side: BorderSide(color: theme.primaryColorDark),
+                  minimumSize: const Size(0, 44),
+                  visualDensity: VisualDensity.standard,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  textStyle: theme.textTheme.labelLarge,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                )
+                .copyWith(
+                  overlayColor: noHoverOverlay(
+                    Theme.of(context).colorScheme.onSurface,
+                  ),
+                )
+                .copyWith(
+                  side: WidgetStateProperty.resolveWith(
+                    (states) => BorderSide(
+                      color: theme.primaryColorDark,
+                      width: states.contains(WidgetState.focused) ? 3 : 1,
+                    ),
+                  ),
                 ),
-              ),
-            ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

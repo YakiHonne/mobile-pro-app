@@ -4,6 +4,7 @@ import 'package:pull_down_button/pull_down_button.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:yaki_pro/routes/navigator.dart';
 
+import '../../../desktop/workspace/desktop_workspace_shell.dart';
 import '../../../logic/content_cubit/content_cubit.dart';
 import '../../../models/article_model.dart';
 import '../../../utils/bot_toast_util.dart';
@@ -24,8 +25,15 @@ class ArticleCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     void openArticle() {
-      if (isDesktopPlatform && article.isDraft) {
-        Navigator.of(context).push(ArticleEditorScreen.route(article: article));
+      if (isDesktopPlatform) {
+        DesktopPaneNavigation.push(
+          context,
+          article.isDraft
+              ? ArticleEditorScreen.route(article: article)
+              : MaterialPageRoute<void>(
+                  builder: (_) => ArticleView(article: article),
+                ),
+        );
       } else {
         YNavigator.pushPage(
           context,
@@ -40,9 +48,14 @@ class ArticleCard extends StatelessWidget {
           ? const BoxConstraints(minHeight: 110)
           : null,
       decoration: BoxDecoration(
-        color: theme.cardColor,
+        color: isDesktopPlatform
+            ? theme.scaffoldBackgroundColor
+            : theme.cardColor,
         borderRadius: BorderRadius.circular(kDefaultPadding / 2 + 2),
-        border: Border.all(color: theme.dividerColor),
+        border: Border.all(
+          color: theme.dividerColor,
+          width: isDesktopPlatform ? .5 : 1,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: Builder(
@@ -180,6 +193,8 @@ class _DesktopArticleActionState extends State<_DesktopArticleAction> {
   Widget build(BuildContext context) => Material(
     color: Colors.transparent,
     child: InkWell(
+      highlightColor: Colors.transparent,
+      splashColor: Colors.transparent,
       onTap: widget.onTap,
       onFocusChange: (value) => setState(() => focused = value),
       borderRadius: BorderRadius.circular(kDefaultPadding / 2 + 2),

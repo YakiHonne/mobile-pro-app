@@ -60,11 +60,6 @@ class SubscribersCubit extends Cubit<SubscribersState> {
 
       final relays = _premiumRelays();
       lg.i('Subscriber load — pubkey: $pubkey, relays: $relays');
-      lg.i(
-        Nip19.encodePubkey(
-          'ac330d1d2bcdf6a709f24b066e9c44c53944d923b003817280a0d1bd05fa7e36',
-        ),
-      );
 
       final results = await Future.wait([
         // gateway kind-30000 follow list (#d = userPubkey) — relay-only, no cache
@@ -75,6 +70,7 @@ class SubscribersCubit extends Cubit<SubscribersState> {
           relays: relays,
           source: EventsSource.relays,
         ),
+
         // user's kind-1163 events (access grant + direct subscriber grants) — relay-only
         NostrFunctionsRepository.getEventsAsync(
           kinds: [_kGatewayAccess],

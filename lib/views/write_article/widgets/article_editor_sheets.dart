@@ -1,3 +1,4 @@
+import '../../widgets/adaptive_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -15,7 +16,7 @@ import '../../write_note/widgets/mention_suggestion_list.dart';
 Future<String?> showMathEquationSheet(
   BuildContext context, {
   String? initial,
-}) => showModalBottomSheet<String>(
+}) => showAdaptiveModal<String>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
@@ -159,13 +160,19 @@ class _MathEquationSheetState extends State<_MathEquationSheet> {
                 color: theme.highlightColor,
               ),
             )
-          : Math.tex(
-              latex,
-              mathStyle: MathStyle.text,
-              textStyle: TextStyle(fontSize: 16, color: theme.primaryColorDark),
-              onErrorFallback: (_) => Text(
-                t.article_editor_math_invalid,
-                style: theme.textTheme.bodySmall?.copyWith(color: Colors.red),
+          : SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Math.tex(
+                latex,
+                mathStyle: MathStyle.text,
+                textStyle: TextStyle(
+                  fontSize: 16,
+                  color: theme.primaryColorDark,
+                ),
+                onErrorFallback: (_) => Text(
+                  t.article_editor_math_invalid,
+                  style: theme.textTheme.bodySmall?.copyWith(color: Colors.red),
+                ),
               ),
             ),
     );
@@ -179,7 +186,7 @@ class _MathEquationSheetState extends State<_MathEquationSheet> {
 /// the Delete action, which the caller treats as "remove this table".
 /// Pass [initial] to edit an existing table rather than insert a new one.
 Future<String?> showTableSheet(BuildContext context, {String? initial}) =>
-    showModalBottomSheet<String>(
+    showAdaptiveModal<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -516,7 +523,7 @@ class _TableSheetState extends State<_TableSheet> {
 ///
 /// Returns the chosen [Metadata], or null if dismissed.
 Future<Metadata?> showUserPickerSheet(BuildContext context) =>
-    showModalBottomSheet<Metadata>(
+    showAdaptiveModal<Metadata>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

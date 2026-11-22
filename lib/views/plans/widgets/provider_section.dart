@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../logic/plans_cubit/plans_cubit.dart';
 import '../../../models/yakipro_plans_model.dart';
 import '../../../utils/bot_toast_util.dart';
 import '../../../utils/theme/glass_settings.dart';
 import '../../../utils/utils.dart';
+import '../../../utils/stripe_handoff.dart';
 
 class PlansProviderRow extends StatelessWidget {
   const PlansProviderRow({
@@ -119,6 +119,8 @@ class PlansAccountRow extends StatelessWidget {
                 if (onCopy != null) ...[
                   const SizedBox(width: 4),
                   InkWell(
+                    highlightColor: Colors.transparent,
+                    splashColor: Colors.transparent,
                     onTap: onCopy,
                     borderRadius: BorderRadius.circular(6),
                     splashFactory: NoSplash.splashFactory,
@@ -179,11 +181,11 @@ class _PlansStripeActionRowState extends State<PlansStripeActionRow> {
     if (_finishLoading) return;
     setState(() => _finishLoading = true);
     try {
-      final url = await widget.cubit.finishSetup();
-      if (!mounted) return;
-      if (url != null && url.isNotEmpty) {
-        launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-      } else {
+      final opened = await openStripeHandoff(
+        request: widget.cubit.finishSetup,
+        isCurrent: () => mounted && !widget.cubit.isClosed,
+      );
+      if (mounted && !opened) {
         BotToastUtils.showError(context.t.plans_finish_setup_failed);
       }
     } finally {

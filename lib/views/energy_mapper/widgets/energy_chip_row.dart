@@ -45,6 +45,8 @@ class EnergyChipRow extends StatelessWidget {
               right: i < sentences.length - 1 ? chipGap : 0,
             ),
             child: InkWell(
+              highlightColor: Colors.transparent,
+              splashColor: Colors.transparent,
               onTap: () => isActive ? onDeselect(i) : onSelect(i),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 150),

@@ -1,3 +1,4 @@
+import '../widgets/adaptive_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -102,7 +103,7 @@ Future<bool?> _hasNip63Relay() async {
 }
 
 Future<void> _showSetupSheet(BuildContext context, Set<PremiumGap> gaps) {
-  return showModalBottomSheet<void>(
+  return showAdaptiveModal<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

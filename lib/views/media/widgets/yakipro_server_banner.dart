@@ -1,3 +1,5 @@
+import '../../../desktop/workspace/desktop_workspace_shell.dart';
+import '../../../utils/theme/no_hover_theme.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -115,7 +117,7 @@ class _YakiBlossomBannerState extends State<YakiBlossomBanner> {
               isAdding: _isAdding,
               onAdd: _add,
               onUpgrade: () =>
-                  Navigator.of(context).push(PricingScreen.route()),
+                  DesktopPaneNavigation.push(context, PricingScreen.route()),
             );
           },
         );
@@ -257,10 +259,15 @@ class BlossomServerCard extends StatelessWidget {
                           onPressed: isAdding ? null : onAdd,
                           // Secondary next to Upgrade, which keeps the themed
                           // orange fill.
-                          style: TextButton.styleFrom(
-                            backgroundColor: theme.dividerColor,
-                            foregroundColor: theme.primaryColorDark,
-                          ),
+                          style:
+                              TextButton.styleFrom(
+                                backgroundColor: theme.dividerColor,
+                                foregroundColor: theme.primaryColorDark,
+                              ).copyWith(
+                                overlayColor: noHoverOverlay(
+                                  Theme.of(context).colorScheme.onSurface,
+                                ),
+                              ),
                           icon: const AppIcon(LucideIcons.plus, size: 16),
                           label: Text(context.t.media_yakipro_server_action),
                         ),

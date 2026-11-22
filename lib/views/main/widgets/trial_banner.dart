@@ -1,3 +1,4 @@
+import '../../../desktop/workspace/desktop_workspace_shell.dart';
 import 'package:flutter/material.dart';
 
 import '../../../utils/utils.dart';
@@ -58,7 +59,8 @@ class TrialBanner extends StatelessWidget {
           ),
           const SizedBox(width: kDefaultPadding / 2 - 2),
           GestureDetector(
-            onTap: () => Navigator.of(context).push(PricingScreen.route()),
+            onTap: () =>
+                DesktopPaneNavigation.push(context, PricingScreen.route()),
             child: Container(
               padding: const EdgeInsets.symmetric(
                 horizontal: kDefaultPadding / 2,

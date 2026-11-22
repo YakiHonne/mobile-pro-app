@@ -1,3 +1,4 @@
+import '../../widgets/adaptive_modal.dart';
 // ignore_for_file: use_build_context_synchronously
 
 import 'dart:convert';
@@ -23,7 +24,7 @@ import '../../widgets/modal_sheet_container.dart';
 /// out, since a Google account that no longer maps to any central can only
 /// sign back in with the recovered secret key.
 void showGoogleRecoverSheet(BuildContext context) {
-  showModalBottomSheet(
+  showAdaptiveModal(
     context: context,
     isScrollControlled: true,
     backgroundColor: kTransparent,
@@ -35,7 +36,7 @@ void showGoogleUnlinkSheet(
   BuildContext context, {
   required VoidCallback onDisconnect,
 }) {
-  showModalBottomSheet(
+  showAdaptiveModal(
     context: context,
     isScrollControlled: true,
     backgroundColor: kTransparent,

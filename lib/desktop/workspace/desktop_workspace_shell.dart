@@ -1,9 +1,43 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../common/responsive.dart';
 import '../../i18n/translations/translations.g.dart';
+
+/// Opens a page in the workspace side navigator while keeping its stack intact.
+class DesktopPaneController {
+  Future<dynamic> Function(Route<dynamic>)? _push;
+  Future<T?> push<T extends Object?>(Route<T> route) async =>
+      await _push?.call(route) as T?;
+}
+
+class DesktopPaneNavigation extends InheritedWidget {
+  const DesktopPaneNavigation({
+    super.key,
+    required this.controller,
+    required super.child,
+  });
+  final DesktopPaneController controller;
+
+  static Future<T?> push<T extends Object?>(
+    BuildContext context,
+    Route<T> route,
+  ) {
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<DesktopPaneNavigation>();
+    return scope == null
+        ? Navigator.of(context).push(route)
+        : scope.controller.push(route);
+  }
+
+  @override
+  bool updateShouldNotify(DesktopPaneNavigation oldWidget) =>
+      controller != oldWidget.controller;
+}
 
 /// An isolated workspace frame. Pane content and navigation are injected so the
 /// shell can be tested without accounts, networking or production routing.
@@ -13,6 +47,8 @@ class DesktopWorkspaceShell extends StatefulWidget {
     required this.mainBuilder,
     required this.companionBuilder,
     this.railBuilder,
+    this.railFooterBuilder,
+    this.paneController,
     this.onMainBack,
     this.onMainDismissTransient,
     this.canHandleMainBack,
@@ -21,6 +57,8 @@ class DesktopWorkspaceShell extends StatefulWidget {
   final WidgetBuilder mainBuilder;
   final WidgetBuilder companionBuilder;
   final WidgetBuilder? railBuilder;
+  final Widget Function(BuildContext, bool)? railFooterBuilder;
+  final DesktopPaneController? paneController;
   final Future<bool> Function()? onMainBack;
   final Future<bool> Function()? onMainDismissTransient;
   final bool Function()? canHandleMainBack;
@@ -43,20 +81,41 @@ class _DesktopWorkspaceShellState extends State<DesktopWorkspaceShell>
   bool _companionOpen = false;
   bool _companionFocused = false;
   bool _wide = false;
-  double _requestedWidth = 360;
+  double _requestedWidth = 520;
+  double? _requestedFraction;
+  double _splitAvailable = 0;
   bool _changedWidth = false;
   SharedPreferences? _preferences;
   final _dividerFocus = FocusNode();
   static const _widthKey = 'desktop_workspace_companion_width';
+  static const _fractionKey = 'desktop_workspace_companion_fraction';
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (widget.paneController == null) _requestedWidth = 360;
+    widget.paneController?._push = _pushCompanion;
     SharedPreferences.getInstance().then((preferences) {
       _preferences = preferences;
       if (_changedWidth) {
-        preferences.setDouble(_widthKey, _requestedWidth);
+        if (widget.paneController == null) {
+          preferences.setDouble(_widthKey, _requestedWidth);
+        } else if (_requestedFraction != null) {
+          preferences.setDouble(_fractionKey, _requestedFraction!);
+        }
+        return;
+      }
+      if (widget.paneController != null) {
+        final fraction = preferences.get(_fractionKey);
+        if (mounted &&
+            !_changedWidth &&
+            fraction is double &&
+            fraction.isFinite &&
+            fraction > 0 &&
+            fraction < 1) {
+          setState(() => _requestedFraction = fraction);
+        }
         return;
       }
       final saved = preferences.get(_widthKey);
@@ -66,8 +125,15 @@ class _DesktopWorkspaceShellState extends State<DesktopWorkspaceShell>
     });
   }
 
+  Future<dynamic> _pushCompanion(Route<dynamic> route) {
+    if (!_wide) _openGuide();
+    _setPaneFocus(true);
+    return _companionKey.currentState!.push(route);
+  }
+
   @override
   void dispose() {
+    widget.paneController?._push = null;
     WidgetsBinding.instance.removeObserver(this);
     _dividerFocus.dispose();
     _guideFocus.dispose();
@@ -76,7 +142,15 @@ class _DesktopWorkspaceShellState extends State<DesktopWorkspaceShell>
 
   void _routesChanged() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      if (widget.paneController != null &&
+          !_wide &&
+          _companionOpen &&
+          _companionKey.currentState?.canPop() == false) {
+        _closeGuide();
+      } else {
+        setState(() {});
+      }
     });
   }
 
@@ -95,19 +169,34 @@ class _DesktopWorkspaceShellState extends State<DesktopWorkspaceShell>
 
   void _resetWidth() {
     setState(() {
-      _requestedWidth = 360;
+      _requestedWidth = widget.paneController == null ? 360 : 520;
+      _requestedFraction = null;
       _changedWidth = true;
     });
-    _preferences?.setDouble(_widthKey, 360);
+    if (widget.paneController == null) {
+      _preferences?.setDouble(_widthKey, 360);
+    } else {
+      _preferences?.remove(_fractionKey);
+    }
   }
 
   void _resize(double width, double maximum) {
-    final next = width.clamp(320.0, maximum);
+    final next = width.clamp(
+      widget.paneController == null ? 320.0 : 400.0,
+      maximum,
+    );
     setState(() {
       _requestedWidth = next;
+      if (widget.paneController != null && _splitAvailable > 0) {
+        _requestedFraction = next / _splitAvailable;
+      }
       _changedWidth = true;
     });
-    _preferences?.setDouble(_widthKey, next);
+    if (widget.paneController == null) {
+      _preferences?.setDouble(_widthKey, next);
+    } else if (_requestedFraction != null) {
+      _preferences?.setDouble(_fractionKey, _requestedFraction!);
+    }
   }
 
   void _openGuide() {
@@ -148,7 +237,12 @@ class _DesktopWorkspaceShellState extends State<DesktopWorkspaceShell>
   Future<bool> _back({bool escape = false}) async {
     if (await _dismissTransient()) return true;
     if (!_wide && _companionOpen) {
-      _closeGuide();
+      if (widget.paneController != null &&
+          _companionKey.currentState?.canPop() == true) {
+        await _companionKey.currentState!.maybePop();
+      } else {
+        _closeGuide();
+      }
       return true;
     }
     if (escape) return false;
@@ -172,17 +266,33 @@ class _DesktopWorkspaceShellState extends State<DesktopWorkspaceShell>
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 400;
+        final expandedRail = constraints.maxWidth >= 1450;
         final railWidth = constraints.maxWidth.clamp(
           0.0,
-          compact ? 48.0 : 72.0,
+          compact ? 48.0 : (expandedRail ? 294.6667 : 98.6667),
         );
-        final wide = constraints.maxWidth - railWidth >= 800;
+        final workspaceInset = widget.paneController == null ? 0.0 : 20 / 1.5;
+        final workspaceWidth =
+            (constraints.maxWidth - railWidth - workspaceInset).clamp(
+              0.0,
+              double.infinity,
+            );
+        final wide = workspaceWidth >= 800;
         _wide = wide;
-        final maxCompanion = (constraints.maxWidth - railWidth - 408).clamp(
-          320.0,
-          520.0,
+        final dividerWidth = widget.paneController == null ? 8.0 : 2.0;
+        _splitAvailable = (workspaceWidth - dividerWidth).clamp(
+          0.0,
+          double.infinity,
         );
-        final companionWidth = _requestedWidth.clamp(320.0, maxCompanion);
+        final minCompanion = widget.paneController == null ? 320.0 : 400.0;
+        final maxCompanion = widget.paneController == null
+            ? (constraints.maxWidth - railWidth - 408).clamp(320.0, 520.0)
+            : (_splitAvailable - 400).clamp(400.0, double.infinity);
+        final desired =
+            widget.paneController != null && _requestedFraction != null
+            ? _splitAvailable * _requestedFraction!
+            : _requestedWidth;
+        final companionWidth = desired.clamp(minCompanion, maxCompanion);
         final showCompanion = wide || _companionOpen;
         return PopScope(
           canPop: !_canHandleBack,
@@ -227,7 +337,15 @@ class _DesktopWorkspaceShellState extends State<DesktopWorkspaceShell>
                                 ),
                               ),
                               if (widget.railBuilder != null)
-                                Builder(builder: widget.railBuilder!),
+                                _RailScope(
+                                  expanded: true,
+                                  child: Builder(builder: widget.railBuilder!),
+                                ),
+                              if (widget.railFooterBuilder != null)
+                                Builder(
+                                  builder: (context) =>
+                                      widget.railFooterBuilder!(context, true),
+                                ),
                             ],
                           ),
                         ),
@@ -237,178 +355,176 @@ class _DesktopWorkspaceShellState extends State<DesktopWorkspaceShell>
                   children: [
                     SizedBox(
                       width: railWidth,
-                      child: ListView(
-                        children: [
-                          const SizedBox(height: 12),
-                          if (compact)
-                            DesktopLabeledIconButton(
-                              label: context.t.desktopOpenMenu,
-                              icon: Icons.menu,
-                              onPressed: () =>
-                                  _scaffoldKey.currentState?.openDrawer(),
+                      child: compact
+                          ? ListView(
+                              children: [
+                                DesktopLabeledIconButton(
+                                  label: context.t.desktopOpenMenu,
+                                  icon: Icons.menu,
+                                  onPressed: () =>
+                                      _scaffoldKey.currentState?.openDrawer(),
+                                ),
+                                if (!wide && widget.paneController == null)
+                                  DesktopLabeledIconButton(
+                                    onPressed: _companionOpen
+                                        ? _closeGuide
+                                        : _openGuide,
+                                    icon: Icons.menu_book_outlined,
+                                    label: _companionOpen
+                                        ? context.t.desktopCloseGuide
+                                        : context.t.desktopOpenGuide,
+                                  ),
+                              ],
                             )
-                          else
-                            Icon(
-                              Icons.dashboard_customize_outlined,
-                              semanticLabel: context.t.desktopWorkspace,
-                            ),
-                          const SizedBox(height: 20),
-                          if (!compact && widget.railBuilder != null)
-                            Builder(builder: widget.railBuilder!)
-                          else if (!compact)
-                            DesktopLabeledIconButton(
-                              onPressed: () {},
-                              icon: Icons.article_outlined,
-                              label: context.t.nav_content,
-                              selected: true,
-                            ),
-                          if (!wide)
-                            DesktopLabeledIconButton(
-                              onPressed: _companionOpen
-                                  ? _closeGuide
-                                  : _openGuide,
-                              icon: Icons.menu_book_outlined,
-                              label: _companionOpen
-                                  ? context.t.desktopCloseGuide
-                                  : context.t.desktopOpenGuide,
-                            ),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      child: Stack(
-                        children: [
-                          Positioned.fill(
-                            right: wide ? companionWidth + 8 : 0,
-                            child: ExcludeSemantics(
-                              excluding: !wide && showCompanion,
-                              child: ExcludeFocus(
-                                excluding: !wide && showCompanion,
-                                child: Focus(
-                                  onFocusChange: (focused) {
-                                    if (focused) _setPaneFocus(false);
-                                  },
-                                  child: Listener(
-                                    onPointerDown: (_) => _setPaneFocus(false),
-                                    child: Semantics(
-                                      container: true,
-                                      explicitChildNodes: true,
-                                      child: _PaneScope(
-                                        child: Navigator(
-                                          key: _mainKey,
-                                          observers: [_mainRoutes],
-                                          onGenerateRoute: (_) =>
-                                              MaterialPageRoute<void>(
-                                                builder: widget.mainBuilder,
+                          : Padding(
+                              padding: const EdgeInsets.all(20 / 1.5),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(35),
+                                child: BackdropFilter(
+                                  filter: ImageFilter.blur(
+                                    sigmaX: 20,
+                                    sigmaY: 20,
+                                  ),
+                                  child: Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: expandedRail ? 20 / 1.5 : 5,
+                                      vertical: 20 / 1.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(context)
+                                          .scaffoldBackgroundColor
+                                          .withValues(
+                                            alpha:
+                                                Theme.of(context).brightness ==
+                                                    Brightness.dark
+                                                ? .55
+                                                : .75,
+                                          ),
+                                      borderRadius: BorderRadius.circular(35),
+                                      border: Border.all(
+                                        color: Theme.of(context).dividerColor,
+                                        width: .5,
+                                      ),
+                                    ),
+                                    child: _RailScope(
+                                      expanded: expandedRail,
+                                      child: LayoutBuilder(
+                                        builder: (context, railConstraints) {
+                                          final footer = widget
+                                              .railFooterBuilder
+                                              ?.call(context, expandedRail);
+                                          return Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            children: [
+                                              if (railConstraints.maxHeight >=
+                                                  550) ...[
+                                                Padding(
+                                                  padding: EdgeInsets.only(
+                                                    left: expandedRail ? 10 : 0,
+                                                    top: 10,
+                                                  ),
+                                                  child: Align(
+                                                    alignment: expandedRail
+                                                        ? Alignment.centerLeft
+                                                        : Alignment.center,
+                                                    child: SvgPicture.asset(
+                                                      expandedRail
+                                                          ? 'assets/icons/logos/logo-purple.svg'
+                                                          : 'assets/icons/logos/logo-mark-purple.svg',
+                                                      height: 24,
+                                                      colorFilter:
+                                                          ColorFilter.mode(
+                                                            Theme.of(
+                                                              context,
+                                                            ).primaryColorDark,
+                                                            BlendMode.srcIn,
+                                                          ),
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 10),
+                                              ],
+                                              Expanded(
+                                                child: ListView(
+                                                  children: [
+                                                    if (widget.railBuilder !=
+                                                        null)
+                                                      Builder(
+                                                        builder:
+                                                            widget.railBuilder!,
+                                                      )
+                                                    else
+                                                      DesktopLabeledIconButton(
+                                                        onPressed: () {},
+                                                        icon: Icons
+                                                            .article_outlined,
+                                                        label: context
+                                                            .t
+                                                            .nav_content,
+                                                        selected: true,
+                                                      ),
+                                                    if (!wide &&
+                                                        widget.paneController ==
+                                                            null)
+                                                      DesktopLabeledIconButton(
+                                                        onPressed:
+                                                            _companionOpen
+                                                            ? _closeGuide
+                                                            : _openGuide,
+                                                        icon: Icons
+                                                            .menu_book_outlined,
+                                                        label: _companionOpen
+                                                            ? context
+                                                                  .t
+                                                                  .desktopCloseGuide
+                                                            : context
+                                                                  .t
+                                                                  .desktopOpenGuide,
+                                                      ),
+                                                  ],
+                                                ),
                                               ),
-                                        ),
+                                              ?footer,
+                                            ],
+                                          );
+                                        },
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                          if (wide)
-                            Positioned(
-                              right: companionWidth,
-                              top: 0,
-                              bottom: 0,
-                              width: 8,
-                              child: MouseRegion(
-                                cursor: SystemMouseCursors.resizeColumn,
-                                child: FocusableActionDetector(
-                                  focusNode: _dividerFocus,
-                                  shortcuts: const {
-                                    SingleActivator(
-                                      LogicalKeyboardKey.arrowLeft,
-                                    ): _ResizeIntent(
-                                      16,
-                                    ),
-                                    SingleActivator(
-                                      LogicalKeyboardKey.arrowRight,
-                                    ): _ResizeIntent(
-                                      -16,
-                                    ),
-                                    SingleActivator(LogicalKeyboardKey.home):
-                                        _ResetIntent(),
-                                  },
-                                  actions: {
-                                    _ResizeIntent:
-                                        CallbackAction<_ResizeIntent>(
-                                          onInvoke: (intent) {
-                                            _resize(
-                                              companionWidth + intent.delta,
-                                              maxCompanion,
-                                            );
-                                            return null;
-                                          },
-                                        ),
-                                    _ResetIntent: CallbackAction<_ResetIntent>(
-                                      onInvoke: (_) {
-                                        _resetWidth();
-                                        return null;
-                                      },
-                                    ),
-                                  },
-                                  child: Semantics(
-                                    container: true,
-                                    label: context.t.desktopResizePanes,
-                                    value: context.t.desktopPixels(
-                                      count: companionWidth.round(),
-                                    ),
-                                    increasedValue: context.t.desktopPixels(
-                                      count: (companionWidth + 16)
-                                          .clamp(320.0, maxCompanion)
-                                          .round(),
-                                    ),
-                                    decreasedValue: context.t.desktopPixels(
-                                      count: (companionWidth - 16)
-                                          .clamp(320.0, maxCompanion)
-                                          .round(),
-                                    ),
-                                    onIncrease: () => _resize(
-                                      companionWidth + 16,
-                                      maxCompanion,
-                                    ),
-                                    onDecrease: () => _resize(
-                                      companionWidth - 16,
-                                      maxCompanion,
-                                    ),
+                    ),
+                    Expanded(
+                      child: _DesktopWorkspaceSurface(
+                        enabled: widget.paneController != null,
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              right: wide ? companionWidth + dividerWidth : 0,
+                              child: ExcludeSemantics(
+                                excluding: !wide && showCompanion,
+                                child: ExcludeFocus(
+                                  excluding: !wide && showCompanion,
+                                  child: Focus(
+                                    onFocusChange: (focused) {
+                                      if (focused) _setPaneFocus(false);
+                                    },
                                     child: Listener(
                                       onPointerDown: (_) =>
-                                          _dividerFocus.requestFocus(),
-                                      child: GestureDetector(
-                                        key: const ValueKey(
-                                          'workspace-divider',
-                                        ),
-                                        behavior: HitTestBehavior.opaque,
-                                        onTapDown: (_) =>
-                                            _dividerFocus.requestFocus(),
-                                        onHorizontalDragStart: (_) =>
-                                            _dividerFocus.requestFocus(),
-                                        onHorizontalDragUpdate: (details) =>
-                                            _resize(
-                                              companionWidth - details.delta.dx,
-                                              maxCompanion,
-                                            ),
-                                        onDoubleTap: () => _resetWidth(),
-                                        child: AnimatedBuilder(
-                                          animation: _dividerFocus,
-                                          builder: (context, _) => ColoredBox(
-                                            key: const ValueKey(
-                                              'divider-color',
-                                            ),
-                                            color: _dividerFocus.hasFocus
-                                                ? (Theme.of(context)
-                                                              .scaffoldBackgroundColor
-                                                              .computeLuminance() >
-                                                          0.179
-                                                      ? Colors.black
-                                                      : Colors.white)
-                                                : Theme.of(
-                                                    context,
-                                                  ).dividerColor,
+                                          _setPaneFocus(false),
+                                      child: Semantics(
+                                        container: true,
+                                        explicitChildNodes: true,
+                                        child: _PaneScope(
+                                          child: Navigator(
+                                            key: _mainKey,
+                                            observers: [_mainRoutes],
+                                            onGenerateRoute: (_) =>
+                                                MaterialPageRoute<void>(
+                                                  builder: widget.mainBuilder,
+                                                ),
                                           ),
                                         ),
                                       ),
@@ -417,36 +533,39 @@ class _DesktopWorkspaceShellState extends State<DesktopWorkspaceShell>
                                 ),
                               ),
                             ),
-                          Positioned(
-                            top: 0,
-                            right: 0,
-                            bottom: 0,
-                            width: wide
-                                ? companionWidth
-                                : constraints.maxWidth - railWidth,
-                            child: Offstage(
-                              offstage: !showCompanion,
-                              child: ExcludeFocus(
-                                excluding: !showCompanion,
-                                child: Focus(
-                                  focusNode: _guideFocus,
-                                  onFocusChange: (focused) {
-                                    if (focused) _setPaneFocus(true);
-                                  },
-                                  child: Listener(
-                                    onPointerDown: (_) => _setPaneFocus(true),
-                                    child: Semantics(
-                                      container: true,
-                                      explicitChildNodes: true,
-                                      child: _PaneScope(
-                                        child: Navigator(
-                                          key: _companionKey,
-                                          observers: [_companionRoutes],
-                                          onGenerateRoute: (_) =>
-                                              MaterialPageRoute<void>(
-                                                builder:
-                                                    widget.companionBuilder,
-                                              ),
+                            Positioned(
+                              top: 0,
+                              right: 0,
+                              bottom: 0,
+                              width: wide ? companionWidth : workspaceWidth,
+                              child: Offstage(
+                                offstage: !showCompanion,
+                                child: ExcludeFocus(
+                                  excluding: !showCompanion,
+                                  child: Focus(
+                                    focusNode: _guideFocus,
+                                    onFocusChange: (focused) {
+                                      if (focused) _setPaneFocus(true);
+                                    },
+                                    child: Listener(
+                                      onPointerDown: (_) => _setPaneFocus(true),
+                                      child: Semantics(
+                                        container: true,
+                                        explicitChildNodes: true,
+                                        child: _PaneScope(
+                                          child: _DesktopDetailSurface(
+                                            enabled:
+                                                widget.paneController != null,
+                                            child: Navigator(
+                                              key: _companionKey,
+                                              observers: [_companionRoutes],
+                                              onGenerateRoute: (_) =>
+                                                  MaterialPageRoute<void>(
+                                                    builder:
+                                                        widget.companionBuilder,
+                                                  ),
+                                            ),
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -454,8 +573,136 @@ class _DesktopWorkspaceShellState extends State<DesktopWorkspaceShell>
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                            if (wide)
+                              Positioned(
+                                right:
+                                    companionWidth -
+                                    (widget.paneController == null ? 0 : 10),
+                                top: 0,
+                                bottom: 0,
+                                width: widget.paneController == null ? 8 : 22,
+                                child: MouseRegion(
+                                  cursor: SystemMouseCursors.resizeColumn,
+                                  child: FocusableActionDetector(
+                                    focusNode: _dividerFocus,
+                                    shortcuts: const {
+                                      SingleActivator(
+                                        LogicalKeyboardKey.arrowLeft,
+                                      ): _ResizeIntent(
+                                        20,
+                                      ),
+                                      SingleActivator(
+                                        LogicalKeyboardKey.arrowRight,
+                                      ): _ResizeIntent(
+                                        -20,
+                                      ),
+                                      SingleActivator(LogicalKeyboardKey.home):
+                                          _ResetIntent(),
+                                    },
+                                    actions: {
+                                      _ResizeIntent:
+                                          CallbackAction<_ResizeIntent>(
+                                            onInvoke: (intent) {
+                                              _resize(
+                                                companionWidth + intent.delta,
+                                                maxCompanion,
+                                              );
+                                              return null;
+                                            },
+                                          ),
+                                      _ResetIntent:
+                                          CallbackAction<_ResetIntent>(
+                                            onInvoke: (_) {
+                                              _resetWidth();
+                                              return null;
+                                            },
+                                          ),
+                                    },
+                                    child: Semantics(
+                                      container: true,
+                                      label: context.t.desktopResizePanes,
+                                      value: context.t.desktopPixels(
+                                        count: companionWidth.round(),
+                                      ),
+                                      increasedValue: context.t.desktopPixels(
+                                        count: (companionWidth + 20)
+                                            .clamp(minCompanion, maxCompanion)
+                                            .round(),
+                                      ),
+                                      decreasedValue: context.t.desktopPixels(
+                                        count: (companionWidth - 20)
+                                            .clamp(minCompanion, maxCompanion)
+                                            .round(),
+                                      ),
+                                      onIncrease: () => _resize(
+                                        companionWidth + 20,
+                                        maxCompanion,
+                                      ),
+                                      onDecrease: () => _resize(
+                                        companionWidth - 20,
+                                        maxCompanion,
+                                      ),
+                                      child: Listener(
+                                        onPointerDown: (_) =>
+                                            _dividerFocus.requestFocus(),
+                                        child: GestureDetector(
+                                          key: const ValueKey(
+                                            'workspace-divider',
+                                          ),
+                                          behavior: HitTestBehavior.opaque,
+                                          onTapDown: (_) =>
+                                              _dividerFocus.requestFocus(),
+                                          onHorizontalDragStart: (_) =>
+                                              _dividerFocus.requestFocus(),
+                                          onHorizontalDragUpdate: (details) =>
+                                              _resize(
+                                                companionWidth -
+                                                    details.delta.dx,
+                                                maxCompanion,
+                                              ),
+                                          onDoubleTap: () => _resetWidth(),
+                                          child: Center(
+                                            child: SizedBox(
+                                              width:
+                                                  widget.paneController == null
+                                                  ? 1
+                                                  : 2,
+                                              child: AnimatedBuilder(
+                                                animation: _dividerFocus,
+                                                builder: (context, _) => ColoredBox(
+                                                  key: const ValueKey(
+                                                    'divider-color',
+                                                  ),
+                                                  color: _dividerFocus.hasFocus
+                                                      ? (Theme.of(context)
+                                                                    .scaffoldBackgroundColor
+                                                                    .computeLuminance() >
+                                                                0.179
+                                                            ? Colors.black
+                                                            : Colors.white)
+                                                      : Color.alphaBlend(
+                                                          Theme.of(context)
+                                                              .colorScheme
+                                                              .onSurface
+                                                              .withValues(
+                                                                alpha: .32,
+                                                              ),
+                                                          Theme.of(
+                                                            context,
+                                                          ).scaffoldBackgroundColor,
+                                                        ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -465,6 +712,70 @@ class _DesktopWorkspaceShellState extends State<DesktopWorkspaceShell>
           ),
         );
       },
+    );
+  }
+}
+
+/// One inset, rounded surface around both desktop panes.
+class _DesktopWorkspaceSurface extends StatelessWidget {
+  const _DesktopWorkspaceSurface({required this.enabled, required this.child});
+  final bool enabled;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) return child;
+    final theme = Theme.of(context);
+    const radius = BorderRadius.all(Radius.circular(35));
+    return Padding(
+      padding: const EdgeInsets.only(
+        top: 20 / 1.5,
+        bottom: 20 / 1.5,
+        right: 20 / 1.5,
+      ),
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          border: Border.all(color: theme.dividerColor, width: .5),
+        ),
+        child: ClipRRect(
+          borderRadius: radius,
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            child: ColoredBox(
+              color: theme.scaffoldBackgroundColor.withValues(
+                alpha: theme.brightness == Brightness.dark ? .55 : .75,
+              ),
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Matches the sibling's subtly tinted, opaque detail-pane background.
+class _DesktopDetailSurface extends StatelessWidget {
+  const _DesktopDetailSurface({required this.enabled, required this.child});
+  final bool enabled;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) return child;
+    final theme = Theme.of(context);
+    final background = Color.alphaBlend(
+      theme.colorScheme.onSurface.withValues(alpha: .035),
+      theme.scaffoldBackgroundColor,
+    );
+    return Theme(
+      data: theme.copyWith(
+        scaffoldBackgroundColor: background,
+        appBarTheme: theme.appBarTheme.copyWith(scrolledUnderElevation: 0),
+      ),
+      child: ColoredBox(color: background, child: child),
     );
   }
 }
@@ -484,22 +795,97 @@ class DesktopLabeledIconButton extends StatelessWidget {
   final bool? selected;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    button: true,
-    enabled: onPressed != null,
-    selected: selected,
-    label: label,
-    onTap: onPressed,
-    child: ExcludeSemantics(
-      child: IconButton(
-        tooltip: label,
-        icon: Icon(icon),
-        isSelected: selected,
-        onPressed: onPressed,
+  Widget build(BuildContext context) {
+    final rail = context.dependOnInheritedWidgetOfExactType<_RailScope>();
+    if (rail != null) {
+      final expanded = rail.expanded;
+      return Semantics(
+        button: true,
+        selected: selected,
+        enabled: onPressed != null,
+        label: label,
+        onTap: onPressed,
+        child: ExcludeSemantics(
+          child: Tooltip(
+            message: expanded ? '' : label,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                highlightColor: Colors.transparent,
+                splashColor: Colors.transparent,
+                onTap: onPressed,
+                borderRadius: BorderRadius.circular(expanded ? 20 : 50),
+                child: Container(
+                  width: expanded ? null : 44,
+                  height: expanded ? 44 : 48,
+                  margin: const EdgeInsets.symmetric(vertical: 2),
+                  padding: EdgeInsets.symmetric(horizontal: expanded ? 12 : 0),
+                  decoration: BoxDecoration(
+                    color: selected == true
+                        ? Theme.of(context).cardColor.withValues(alpha: .9)
+                        : Colors.transparent,
+                    shape: expanded ? BoxShape.rectangle : BoxShape.circle,
+                    borderRadius: expanded ? BorderRadius.circular(20) : null,
+                    border: selected == true
+                        ? Border.all(
+                            color: Theme.of(context).dividerColor,
+                            width: .5,
+                          )
+                        : null,
+                  ),
+                  child: expanded
+                      ? Row(
+                          children: [
+                            Icon(icon, size: 22),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.labelLarge
+                                    ?.copyWith(
+                                      fontWeight: selected == true
+                                          ? FontWeight.w600
+                                          : FontWeight.w400,
+                                    ),
+                              ),
+                            ),
+                          ],
+                        )
+                      : Icon(icon, size: 22),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: onPressed != null,
+      selected: selected,
+      label: label,
+      onTap: onPressed,
+      child: ExcludeSemantics(
+        child: IconButton(
+          tooltip: label,
+          icon: Icon(icon),
+          isSelected: selected,
+          onPressed: onPressed,
+        ),
       ),
-    ),
-  );
+    );
+  }
+}
+
+class _RailScope extends InheritedWidget {
+  const _RailScope({required this.expanded, required super.child});
+  final bool expanded;
+  @override
+  bool updateShouldNotify(_RailScope oldWidget) =>
+      expanded != oldWidget.expanded;
 }
 
 /// Existing responsive views must see their pane's dimensions, not the window.

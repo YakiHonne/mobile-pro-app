@@ -1,3 +1,4 @@
+import '../widgets/adaptive_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -15,7 +16,7 @@ Future<void> showSecondReader(
   bool Function()? isEditorActive,
   @visibleForTesting SecondReaderCubit Function()? createCubit,
 }) {
-  return showModalBottomSheet<void>(
+  return showAdaptiveModal<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -76,9 +77,9 @@ class _SecondReaderSheetState extends State<_SecondReaderSheet> {
         alignment: Alignment.bottomCenter,
         child: ModalSheetContainer(
           child: DraggableScrollableSheet(
-            initialChildSize: 0.7,
-            minChildSize: 0.4,
-            maxChildSize: 0.95,
+            initialChildSize: DesktopModalSurface.contains(context) ? 1 : 0.7,
+            minChildSize: DesktopModalSurface.contains(context) ? 1 : 0.4,
+            maxChildSize: DesktopModalSurface.contains(context) ? 1 : 0.95,
             expand: false,
             builder: (context, scrollController) =>
                 BlocBuilder<SecondReaderCubit, SecondReaderState>(

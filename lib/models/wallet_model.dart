@@ -79,14 +79,17 @@ List<NwcWalletModel> parseNwcWallets(String raw, String pubkey) {
 /// connection string is dropped first, so re-adding a wallet does not duplicate
 /// it. Other pubkeys' lists are carried through untouched.
 String upsertNwcWallet(String raw, String pubkey, NwcWalletModel wallet) {
-  final all = <String, dynamic>{};
-
+  if (pubkey.isEmpty) throw ArgumentError('Wallet owner is required');
+  final Map<String, dynamic> all;
   try {
-    if (raw.isNotEmpty) {
-      all.addAll(Map<String, dynamic>.from(jsonDecode(raw) as Map));
+    all = raw.isEmpty ? {} : Map<String, dynamic>.from(jsonDecode(raw) as Map);
+    if (all[pubkey] != null && all[pubkey] is! List) {
+      throw const FormatException('Invalid wallet list');
     }
-  } catch (e) {
-    lg.i('Error parsing wallets: $e');
+  } catch (_) {
+    throw const FormatException(
+      'Cannot safely update unreadable wallet storage',
+    );
   }
 
   all[pubkey] = [
@@ -140,13 +143,14 @@ Future<List<NwcWalletModel>> loadNwcWallets() {
 Future<void> saveCreatedWallet({
   required String nwc,
   required String fallbackLud16,
+  String? pubkey,
 }) async {
   final lud16 = lud16FromNwc(nwc).isNotEmpty
       ? lud16FromNwc(nwc)
       : fallbackLud16;
 
   await localDatabaseRepository.addNwcWallet(
-    currentSigner?.getPublicKey() ?? '',
+    pubkey ?? currentSigner?.getPublicKey() ?? '',
     NwcWalletModel(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       lud16: lud16,

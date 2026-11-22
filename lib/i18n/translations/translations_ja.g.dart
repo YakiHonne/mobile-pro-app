@@ -607,6 +607,8 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String pricing_plan_activated({required Object plan}) => '${plan} プランを有効にしました';
 	@override String pricing_renews({required Object date}) => '· ${date} に更新';
 	@override String get pricing_refreshing => 'セッションを更新中…';
+	@override String get pricing_invoice_session_expired => 'アカウントが変更されました。この請求書を閉じ、使用するアカウントでもう一度開始してください。';
+	@override String get pricing_invoice_update => 'このアカウントの支払い情報が更新されました。サブスクリプションの状態を確認してください。この請求書の支払い確認ではありません。';
 	@override String get pricing_connection_lost => '接続が切断されました。支払い済みの場合は再読み込みしてください。';
 	@override String get pricing_restore_purchases => '購入を復元';
 	@override String get pricing_restore_nothing => '復元できる購入はありません';
@@ -615,6 +617,9 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_error_iap_already_active => 'このプランのサブスクリプションはすでに有効です。';
 	@override String get pricing_error_iap_manage_in_other_app => 'お客様のサブスクリプションは別のアプリで購入されています。まずそちらで変更または解約してください。';
 	@override String get pricing_manage_on_store => 'サブスクリプションを管理';
+	@override String get desktop_file_export_unavailable => 'デスクトップでは、ファイルのエクスポートはまだ利用できません。';
+	@override String get desktop_media_files_unavailable => 'デスクトップでは、メディアと添付ファイルはまだ利用できません。';
+	@override String get desktop_payments_unavailable => 'デスクトップでは購入とStripeの支払い設定を利用できません。';
 	@override String get pricing_web_managed => 'yakihonne.pro で管理されている有効なサブスクリプションがあります。プランの変更や解約はそちらから行ってください。';
 	@override String get sub_managed_via_web => 'サブスクリプションは有効です。';
 	@override String get pricing_error_checkout => '決済用リンクを取得できませんでした。もう一度お試しください。';
@@ -660,6 +665,8 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_feature_bar_drilldown => 'ノート・記事ごとの棒グラフドリルダウン';
 	@override String get pricing_feature_storage_100 => 'Blossom メディアストレージ 100 GB';
 	@override String get pricing_feature_early_access => '新機能への早期アクセス';
+	@override String get note_desktop_write_something => '何か書く...';
+	@override String get note_desktop_paid_note => '有料ノート';
 	@override String get note_editor_placeholder => 'いま何を考えていますか？';
 	@override String get note_editor_publish => '公開';
 	@override String get note_editor_preview => 'プレビュー';
@@ -1005,6 +1012,9 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get desktopGuideExample => '構成例';
 	@override String get desktopGuideOutline => '導入 · 詳細 · 結論';
 	@override String get desktopGuideViewExample => '構成例を見る';
+	@override String get desktopContentMayBeIncomplete => '結果が一部不足している可能性があります。更新して再確認してください。';
+	@override String get desktopRelayAccepted => 'リレーがリクエストを受け付けました。最終的な配信は未確認です。再試行前に送信先を確認してください。';
+	@override String get desktopSendUnconfirmed => '送信を確認できませんでした。下書きは消去されていません。再試行する前に送信先を確認してください。';
 	@override String get desktopContentLoadError => 'コンテンツを読み込めませんでした。';
 	@override String get desktopCloseMenu => 'ワークスペースメニューを閉じる';
 	@override String get desktopOpenMenu => 'ワークスペースメニューを開く';
@@ -1594,6 +1604,8 @@ extension on TranslationsJa {
 			'pricing_plan_activated' => ({required Object plan}) => '${plan} プランを有効にしました',
 			'pricing_renews' => ({required Object date}) => '· ${date} に更新',
 			'pricing_refreshing' => 'セッションを更新中…',
+			'pricing_invoice_session_expired' => 'アカウントが変更されました。この請求書を閉じ、使用するアカウントでもう一度開始してください。',
+			'pricing_invoice_update' => 'このアカウントの支払い情報が更新されました。サブスクリプションの状態を確認してください。この請求書の支払い確認ではありません。',
 			'pricing_connection_lost' => '接続が切断されました。支払い済みの場合は再読み込みしてください。',
 			'pricing_restore_purchases' => '購入を復元',
 			'pricing_restore_nothing' => '復元できる購入はありません',
@@ -1602,6 +1614,9 @@ extension on TranslationsJa {
 			'pricing_error_iap_already_active' => 'このプランのサブスクリプションはすでに有効です。',
 			'pricing_error_iap_manage_in_other_app' => 'お客様のサブスクリプションは別のアプリで購入されています。まずそちらで変更または解約してください。',
 			'pricing_manage_on_store' => 'サブスクリプションを管理',
+			'desktop_file_export_unavailable' => 'デスクトップでは、ファイルのエクスポートはまだ利用できません。',
+			'desktop_media_files_unavailable' => 'デスクトップでは、メディアと添付ファイルはまだ利用できません。',
+			'desktop_payments_unavailable' => 'デスクトップでは購入とStripeの支払い設定を利用できません。',
 			'pricing_web_managed' => 'yakihonne.pro で管理されている有効なサブスクリプションがあります。プランの変更や解約はそちらから行ってください。',
 			'sub_managed_via_web' => 'サブスクリプションは有効です。',
 			'pricing_error_checkout' => '決済用リンクを取得できませんでした。もう一度お試しください。',
@@ -1647,6 +1662,8 @@ extension on TranslationsJa {
 			'pricing_feature_bar_drilldown' => 'ノート・記事ごとの棒グラフドリルダウン',
 			'pricing_feature_storage_100' => 'Blossom メディアストレージ 100 GB',
 			'pricing_feature_early_access' => '新機能への早期アクセス',
+			'note_desktop_write_something' => '何か書く...',
+			'note_desktop_paid_note' => '有料ノート',
 			'note_editor_placeholder' => 'いま何を考えていますか？',
 			'note_editor_publish' => '公開',
 			'note_editor_preview' => 'プレビュー',
@@ -1992,6 +2009,9 @@ extension on TranslationsJa {
 			'desktopGuideExample' => '構成例',
 			'desktopGuideOutline' => '導入 · 詳細 · 結論',
 			'desktopGuideViewExample' => '構成例を見る',
+			'desktopContentMayBeIncomplete' => '結果が一部不足している可能性があります。更新して再確認してください。',
+			'desktopRelayAccepted' => 'リレーがリクエストを受け付けました。最終的な配信は未確認です。再試行前に送信先を確認してください。',
+			'desktopSendUnconfirmed' => '送信を確認できませんでした。下書きは消去されていません。再試行する前に送信先を確認してください。',
 			'desktopContentLoadError' => 'コンテンツを読み込めませんでした。',
 			'desktopCloseMenu' => 'ワークスペースメニューを閉じる',
 			'desktopOpenMenu' => 'ワークスペースメニューを開く',

@@ -58,12 +58,17 @@ void main() {
       expect(parseNwcWallets(raw, 'pk1'), [second, wallet]);
     });
 
-    test('unreadable storage reads as no wallets and is overwritten', () {
+    test('unreadable storage is never overwritten', () {
       expect(parseNwcWallets('not json', 'pk1'), isEmpty);
       expect(
-        parseNwcWallets(upsertNwcWallet('not json', 'pk1', wallet), 'pk1'),
-        [wallet],
+        () => upsertNwcWallet('not json', 'pk1', wallet),
+        throwsFormatException,
       );
+      expect(
+        () => upsertNwcWallet('{"pk1":{}}', 'pk1', wallet),
+        throwsFormatException,
+      );
+      expect(() => upsertNwcWallet('', '', wallet), throwsArgumentError);
     });
 
     test('removes by connection string, leaving other pubkeys alone', () {

@@ -1,3 +1,4 @@
+import '../../widgets/adaptive_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -188,7 +189,7 @@ class _RowButton extends StatelessWidget {
 /// The wallet list: one row per wallet, each with a pull-down of what can be
 /// done to it.
 Future<void> showManageWalletsSheet(BuildContext context) =>
-    showModalBottomSheet<void>(
+    showAdaptiveModal<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

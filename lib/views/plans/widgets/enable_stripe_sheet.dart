@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../logic/plans_cubit/plans_cubit.dart';
 import '../../../utils/utils.dart';
+import '../../../utils/bot_toast_util.dart';
+import '../../../utils/stripe_handoff.dart';
 import '../../widgets/modal_sheet_container.dart';
 
 const _kCountries = [
@@ -115,14 +116,17 @@ class _EnableStripeSheetState extends State<EnableStripeSheet> {
 
   Future<void> _connect() async {
     setState(() => _loading = true);
-    final url = await context.read<PlansCubit>().enableStripe(
-      country: _country,
+    final cubit = context.read<PlansCubit>();
+    final opened = await openStripeHandoff(
+      request: () => cubit.enableStripe(country: _country),
+      isCurrent: () => mounted && !cubit.isClosed,
     );
-    if (mounted) {
+    if (!mounted) return;
+    if (opened) {
       Navigator.pop(context);
-      if (url != null) {
-        launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-      }
+    } else {
+      setState(() => _loading = false);
+      BotToastUtils.showError(context.t.plans_finish_setup_failed);
     }
   }
 }
