@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:nostr_core_enhanced/nostr/nostr.dart';
 import 'package:nostr_core_enhanced/utils/utils.dart';
 
+import '../../common/functions/diverse_functions.dart';
 import '../../models/article_model.dart';
 import '../../utils/desktop_platform.dart';
 import '../../repositories/nostr_functions_repository.dart';
@@ -230,6 +231,7 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
       final sentDraft = nostrRepository.userDrafts?.articleDraft;
 
       final tags = <List<String>>[
+        getClientTag(),
         ['d', article?.identifier ?? randomHexString(16)],
         ['title', state.title],
         ['image', state.imageLink],

@@ -91,10 +91,7 @@ class _PricingScreenState extends State<PricingScreen> {
       title: context.t.settings_logout_confirm_title,
       description: context.t.settings_logout_confirm_desc,
       buttonText: context.t.pricing_change_user,
-      onDelete: () {
-        Navigator.pop(context);
-        settingsCubit.onLogoutTap(onPop: () {});
-      },
+      onDelete: () => settingsCubit.onLogoutTap(onPop: () {}),
     );
   }
 
@@ -337,6 +334,8 @@ class _PricingScreenState extends State<PricingScreen> {
                   ),
                 ),
 
+              const SliverToBoxAdapter(child: _PaywallLegalLinks()),
+
               SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(
@@ -357,6 +356,41 @@ class _PricingScreenState extends State<PricingScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Terms of Use and Privacy Policy links, mandatory on any auto-renewable
+/// subscription paywall (App Store guideline 3.1.2).
+class _PaywallLegalLinks extends StatelessWidget {
+  const _PaywallLegalLinks();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.labelSmall?.copyWith(
+      color: theme.highlightColor,
+      decoration: TextDecoration.underline,
+      decorationColor: theme.highlightColor,
+    );
+
+    return Padding(
+      padding: const EdgeInsetsGeometry.only(top: kDefaultPadding / 2),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: kDefaultPadding / 4,
+        children: [
+          TextButton(
+            onPressed: () => openWebPage(url: termsUrl, openInternal: false),
+            child: Text(context.t.termsOfUse, style: style),
+          ),
+
+          TextButton(
+            onPressed: () => openWebPage(url: privacyUrl, openInternal: false),
+            child: Text(context.t.privacyPolicy, style: style),
+          ),
+        ],
       ),
     );
   }

@@ -28,11 +28,14 @@ class PreferencesSection extends StatelessWidget {
   // Autonyms — deliberately not translated (a language list reads best in its
   // own script), so no i18n keys for these.
   static const _languages = {
-    AppLocale.en: 'English',
-    AppLocale.fr: 'Français',
-    AppLocale.es: 'Español',
-    AppLocale.zh: '中文',
-    AppLocale.ja: '日本語',
+    AppLocale.en: '🇬🇧 English',
+    AppLocale.fr: '🇫🇷 Français',
+    AppLocale.es: '🇪🇸 Español',
+    AppLocale.zh: '🇨🇳 中文',
+    AppLocale.ja: '🇯🇵 日本語',
+    AppLocale.pt: '🇵🇹 Português',
+    AppLocale.it: '🇮🇹 Italiano',
+    AppLocale.th: '🇹🇭 ไทย',
   };
 
   Future<void> _selectLanguage(AppLocale locale) async {

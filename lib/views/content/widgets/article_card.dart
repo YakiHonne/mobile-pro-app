@@ -9,12 +9,13 @@ import '../../../logic/content_cubit/content_cubit.dart';
 import '../../../models/article_model.dart';
 import '../../../utils/bot_toast_util.dart';
 import '../../../utils/desktop_platform.dart';
-import '../../write_article/article_editor_screen.dart';
 import '../../../utils/utils.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/common_thumbnail.dart';
 import '../../widgets/media_components/article_view.dart';
+import '../../write_article/article_editor_screen.dart';
 import 'content_helpers.dart';
+import 'premium_container.dart';
 
 class ArticleCard extends StatelessWidget {
   const ArticleCard({super.key, required this.article});
@@ -42,18 +43,27 @@ class ArticleCard extends StatelessWidget {
       }
     }
 
+    final baseColor = isDesktopPlatform
+        ? theme.scaffoldBackgroundColor
+        : theme.cardColor;
+
     final card = Container(
-      height: isDesktopPlatform ? null : 110,
+      height: isDesktopPlatform ? null : 96,
       constraints: isDesktopPlatform
           ? const BoxConstraints(minHeight: 110)
           : null,
       decoration: BoxDecoration(
-        color: isDesktopPlatform
-            ? theme.scaffoldBackgroundColor
-            : theme.cardColor,
+        color: article.isPremium
+            ? Color.alphaBlend(
+                kPremiumColor.withValues(alpha: 0.04),
+                baseColor,
+              )
+            : baseColor,
         borderRadius: BorderRadius.circular(kDefaultPadding / 2 + 2),
         border: Border.all(
-          color: theme.dividerColor,
+          color: article.isPremium
+              ? kPremiumColor.withValues(alpha: 0.3)
+              : theme.dividerColor,
           width: isDesktopPlatform ? .5 : 1,
         ),
       ),
@@ -66,18 +76,22 @@ class ArticleCard extends StatelessWidget {
               CommonThumbnail(
                 image: article.image,
                 width: 80,
-                height: 100,
+                height: isDesktopPlatform ? 100 : 96,
                 fit: BoxFit.cover,
                 isLeftRound: true,
                 radius: kDefaultPadding / 2 + 2,
               ),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
+                  padding: EdgeInsets.fromLTRB(
                     kDefaultPadding / 2,
-                    kDefaultPadding / 2,
+                    isDesktopPlatform
+                        ? kDefaultPadding / 2
+                        : kDefaultPadding / 2 - 2,
                     kDefaultPadding / 4,
-                    kDefaultPadding / 2,
+                    isDesktopPlatform
+                        ? kDefaultPadding / 2
+                        : kDefaultPadding / 2 - 2,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -105,7 +119,7 @@ class ArticleCard extends StatelessWidget {
                         const SizedBox(height: kDefaultPadding / 4),
                         Text(
                           article.summary,
-                          maxLines: 2,
+                          maxLines: isDesktopPlatform ? 2 : 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: isDesktopPlatform
@@ -171,9 +185,12 @@ class ArticleCard extends StatelessWidget {
         },
       ),
     );
+    final styledCard = article.isPremium
+        ? PremiumContainer(child: card)
+        : card;
     return isDesktopPlatform
-        ? _DesktopArticleAction(onTap: openArticle, child: card)
-        : GestureDetector(onTap: openArticle, child: card);
+        ? _DesktopArticleAction(onTap: openArticle, child: styledCard)
+        : GestureDetector(onTap: openArticle, child: styledCard);
   }
 }
 
@@ -235,6 +252,23 @@ class _ArticleMenu extends StatelessWidget {
         backgroundColor: Theme.of(context).cardColor,
       ),
       itemBuilder: (context) => [
+        PullDownMenuItem(
+          title: context.t.edit,
+          onTap: () => isDesktopPlatform
+              ? DesktopPaneNavigation.push(
+                  context,
+                  ArticleEditorScreen.route(article: article),
+                )
+              : YNavigator.pushPage(
+                  context,
+                  (context) => ArticleEditorScreen(article: article),
+                ),
+          iconWidget: AppIcon(
+            FeatureIcons.edit,
+            size: 18,
+            color: Theme.of(context).primaryColorDark,
+          ),
+        ),
         if (!article.isDraft) ...[
           PullDownMenuItem(
             title: context.t.content_copy_id,

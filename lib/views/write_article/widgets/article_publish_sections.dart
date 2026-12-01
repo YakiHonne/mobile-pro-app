@@ -142,13 +142,40 @@ class PublishCoverPicker extends StatelessWidget {
   final VoidCallback onPick;
   final VoidCallback onRemove;
 
+  static const double _height = 140;
+
   @override
   Widget build(BuildContext context) {
     if (url.isEmpty) {
-      return OutlinedButton.icon(
-        onPressed: onPick,
-        icon: const AppIcon(LucideIcons.imagePlus, size: 18),
-        label: Text(t.publish_modal_cover_upload),
+      final theme = Theme.of(context);
+      return GestureDetector(
+        onTap: onPick,
+        child: CustomPaint(
+          painter: _DashedBorderPainter(color: theme.dividerColor),
+          child: SizedBox(
+            width: double.infinity,
+            height: _height,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppIcon(
+                    LucideIcons.imagePlus,
+                    size: 22,
+                    color: theme.highlightColor,
+                  ),
+                  const SizedBox(height: kDefaultPadding / 4),
+                  Text(
+                    t.publish_modal_cover_upload,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.highlightColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       );
     }
 
@@ -159,7 +186,7 @@ class PublishCoverPicker extends StatelessWidget {
           child: ExtendedImage.network(
             url,
             width: double.infinity,
-            height: 140,
+            height: _height,
             fit: BoxFit.cover,
             cache: true,
           ),
@@ -169,7 +196,7 @@ class PublishCoverPicker extends StatelessWidget {
           right: kDefaultPadding / 4,
           child: Row(
             children: [
-              _ActionChip(label: t.publish_modal_cover_upload, onTap: onPick),
+              _ActionChip(label: t.publish_modal_cover_change, onTap: onPick),
               const SizedBox(width: kDefaultPadding / 4),
               _ActionChip(label: t.publish_modal_cover_remove, onTap: onRemove),
             ],
@@ -178,6 +205,44 @@ class PublishCoverPicker extends StatelessWidget {
       ],
     );
   }
+}
+
+class _DashedBorderPainter extends CustomPainter {
+  const _DashedBorderPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = kDefaultPadding / 2;
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(radius),
+    );
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+
+    const dashWidth = 6.0;
+    const dashGap = 4.0;
+    final path = Path()..addRRect(rrect);
+    for (final metric in path.computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        final next = distance + dashWidth;
+        canvas.drawPath(
+          metric.extractPath(distance, next.clamp(0, metric.length)),
+          paint,
+        );
+        distance = next + dashGap;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedBorderPainter oldPainter) =>
+      oldPainter.color != color;
 }
 
 class _ActionChip extends StatelessWidget {

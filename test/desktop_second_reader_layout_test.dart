@@ -28,6 +28,7 @@ class FakeReader extends SecondReaderCubit {
         PersonaReaction(
           paragraphIndex: 0,
           comment: 'Long synthetic feedback. ' * 30,
+          sentiment: ReactionSentiment.negative,
         ),
       ],
     ),

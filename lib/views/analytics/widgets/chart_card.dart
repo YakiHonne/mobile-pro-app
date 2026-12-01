@@ -81,6 +81,8 @@ class AnalyticsChartCard extends StatelessWidget {
     required this.hasFullAccess,
     this.followerRecords,
     this.drilldownBuilder,
+    this.drilldownIcon,
+    this.drilldownMetric,
   });
 
   final String title;
@@ -104,6 +106,13 @@ class AnalyticsChartCard extends StatelessWidget {
   final List<DrilldownItem> Function(DateTime start, DateTime end)?
   drilldownBuilder;
 
+  /// Header icon for the content-drilldown sheet (unused for followers).
+  final IconData? drilldownIcon;
+
+  /// Which footer count the drilldown sheet highlights — null for charts
+  /// (like publishing) with no single driving metric.
+  final DrilldownMetric? drilldownMetric;
+
   @override
   Widget build(BuildContext context) {
     return SliverToBoxAdapter(
@@ -117,6 +126,8 @@ class AnalyticsChartCard extends StatelessWidget {
         hasFullAccess: hasFullAccess,
         followerRecords: followerRecords,
         drilldownBuilder: drilldownBuilder,
+        drilldownIcon: drilldownIcon,
+        drilldownMetric: drilldownMetric,
       ),
     );
   }
@@ -134,6 +145,8 @@ class AnalyticsChartBody extends StatefulWidget {
     required this.hasFullAccess,
     this.followerRecords,
     this.drilldownBuilder,
+    this.drilldownIcon,
+    this.drilldownMetric,
   });
 
   final String title;
@@ -156,6 +169,13 @@ class AnalyticsChartBody extends StatefulWidget {
   /// a bar's date range into the content that drove it (premium-gated).
   final List<DrilldownItem> Function(DateTime start, DateTime end)?
   drilldownBuilder;
+
+  /// Header icon for the content-drilldown sheet (unused for followers).
+  final IconData? drilldownIcon;
+
+  /// Which footer count the drilldown sheet highlights — null for charts
+  /// (like publishing) with no single driving metric.
+  final DrilldownMetric? drilldownMetric;
 
   @override
   State<AnalyticsChartBody> createState() => _AnalyticsChartBodyState();
@@ -294,10 +314,26 @@ class _AnalyticsChartBodyState extends State<AnalyticsChartBody> {
       _showContentDrilldownUpsell(context);
       return;
     }
+    final records = widget.followerRecords!;
+    var subtitle = '';
+    if (records.isNotEmpty) {
+      final sortedAt = records.map((r) => r.followedAt).toList()..sort();
+      final start = DateTime.fromMillisecondsSinceEpoch(
+        sortedAt.first * 1000,
+        isUtc: true,
+      );
+      final endExclusive = DateTime.fromMillisecondsSinceEpoch(
+        sortedAt.last * 1000,
+        isUtc: true,
+      ).add(const Duration(days: 1));
+      subtitle = _fmtRange(start, endExclusive);
+    }
     showFollowersListSheet(
       context,
-      title: context.t.analytics_followers_list_title,
-      records: widget.followerRecords!,
+      title: widget.title,
+      subtitle: subtitle,
+      accentColor: widget.barColor,
+      records: records,
     );
   }
 
@@ -307,6 +343,7 @@ class _AnalyticsChartBodyState extends State<AnalyticsChartBody> {
       return;
     }
     final range = bucketRangeForKey(point.date, _days);
+    final subtitle = _fmtRange(range.start, range.end);
     if (widget.followerRecords != null) {
       final inRange = widget.followerRecords!.where((r) {
         final at = DateTime.fromMillisecondsSinceEpoch(
@@ -317,17 +354,84 @@ class _AnalyticsChartBodyState extends State<AnalyticsChartBody> {
       }).toList();
       showFollowersListSheet(
         context,
-        title: context.t.analytics_followers_on(date: point.date),
+        title: widget.title,
+        subtitle: subtitle,
+        accentColor: widget.barColor,
         records: inRange,
       );
       return;
     }
+    final items = widget.drilldownBuilder!(range.start, range.end);
+    // The bar's own value is authoritative for the header total: some sats
+    // (e.g. zaps sent straight to the profile) aren't tied to any known
+    // content, so summing `items` alone would undercount what was earned.
+    final total = widget.drilldownMetric == null ? items.length : point.value;
     showContentDrilldownSheet(
       context,
-      title: context.t.analytics_content_on(date: point.date),
-      items: widget.drilldownBuilder!(range.start, range.end),
+      title: widget.title,
+      subtitle: subtitle,
+      icon: widget.drilldownIcon ?? LucideIcons.fileText,
+      accentColor: widget.barColor,
+      headerValue: _fmtCount(total),
+      headerValueLabel: widget.valueLabel,
+      metric: widget.drilldownMetric,
+      items: items,
     );
   }
+}
+
+const _kShortMonths = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+const _kFullMonths = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/// [end] is exclusive. Renders a single day as a full date, or a span as a
+/// short "Mon d – Mon d, yyyy" range — matching the drilldown header design.
+String _fmtRange(DateTime start, DateTime end) {
+  final last = end.subtract(const Duration(days: 1));
+  if (last.year == start.year &&
+      last.month == start.month &&
+      last.day == start.day) {
+    return '${_kFullMonths[start.month - 1]} ${start.day}, ${start.year}';
+  }
+  final startLabel = '${_kShortMonths[start.month - 1]} ${start.day}';
+  final endLabel = '${_kShortMonths[last.month - 1]} ${last.day}';
+  return '$startLabel – $endLabel, ${last.year}';
+}
+
+String _fmtCount(num n) {
+  final s = n.toInt().toString();
+  final buf = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) buf.write(',');
+    buf.write(s[i]);
+  }
+  return buf.toString();
 }
 
 class _PeriodPicker extends StatelessWidget {

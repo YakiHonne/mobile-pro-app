@@ -1840,7 +1840,7 @@ class NostrFunctionsRepository {
       relays,
       sendCallBack: (ok, relay, unCompletedRelays) {
         if (ok.status) {
-          relaysProgressCubit.setRelays(
+          relaysProgressCubit?.setRelays(
             requestId: requestId,
             incompleteRelays: unCompletedRelays,
             chosenTotalRelays: relays,

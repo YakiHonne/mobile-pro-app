@@ -18,104 +18,100 @@ class AiDiffSheet extends StatelessWidget {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
     final isDark = theme.brightness == Brightness.dark;
 
-    return BlocListener<AskAiCubit, AskAiState>(
-      listenWhen: (p, c) => !p.applied && c.applied,
-      listener: (ctx, _) => Navigator.of(ctx).pop(),
-      child: BlocBuilder<AskAiCubit, AskAiState>(
-        builder: (ctx, state) {
-          final cubit = ctx.read<AskAiCubit>();
-          final changedHunks = state.hunks.where((h) => h.isChanged).toList();
+    return BlocBuilder<AskAiCubit, AskAiState>(
+      builder: (ctx, state) {
+        final cubit = ctx.read<AskAiCubit>();
+        final changedHunks = state.hunks.where((h) => h.isChanged).toList();
 
-          return aiShell(
-            context: context,
-            theme: theme,
-            children: [
-              // Header
-              Builder(
-                builder: (headerContext) => ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: isDesktopPlatform
-                        ? AiSheetSpace.heightOf(headerContext) * 0.36
-                        : double.infinity,
-                  ),
-                  child: SingleChildScrollView(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        kDefaultPadding,
-                        kDefaultPadding,
-                        kDefaultPadding,
-                        kDefaultPadding / 2,
-                      ),
-                      child: Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: kDefaultPadding / 2,
-                        runSpacing: kDefaultPadding / 2,
-                        children: [
-                          Text(
-                            '✦ ',
-                            style: TextStyle(
-                              color: theme.primaryColor,
-                              fontSize: 13,
-                            ),
+        return aiShell(
+          context: context,
+          theme: theme,
+          children: [
+            // Header
+            Builder(
+              builder: (headerContext) => ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: isDesktopPlatform
+                      ? AiSheetSpace.heightOf(headerContext) * 0.36
+                      : double.infinity,
+                ),
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      kDefaultPadding,
+                      kDefaultPadding,
+                      kDefaultPadding,
+                      kDefaultPadding / 2,
+                    ),
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: kDefaultPadding / 2,
+                      runSpacing: kDefaultPadding / 2,
+                      children: [
+                        Text(
+                          '✦ ',
+                          style: TextStyle(
+                            color: theme.primaryColor,
+                            fontSize: 13,
                           ),
-                          Text(
-                            '${changedHunks.length} ${t.diff_viewer_title.toUpperCase()}',
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: theme.primaryColor,
-                              letterSpacing: 0.4,
-                            ),
+                        ),
+                        Text(
+                          '${changedHunks.length} ${t.diff_viewer_title.toUpperCase()}',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: theme.primaryColor,
+                            letterSpacing: 0.4,
                           ),
-                          _DiffActionBtn(
-                            label: t.diff_viewer_accept_all,
-                            filled: true,
-                            icon: LucideIcons.check,
-                            onTap: () async => cubit.acceptAll(),
-                            theme: theme,
-                          ),
-                          const SizedBox(width: kDefaultPadding / 2),
-                          _DiffActionBtn(
-                            label: t.diff_viewer_reject_all,
-                            filled: false,
-                            icon: LucideIcons.x,
-                            onTap: cubit.rejectAll,
-                            theme: theme,
-                          ),
-                        ],
-                      ),
+                        ),
+                        _DiffActionBtn(
+                          label: t.diff_viewer_accept_all,
+                          filled: true,
+                          icon: LucideIcons.check,
+                          onTap: () async => cubit.acceptAll(),
+                          theme: theme,
+                        ),
+                        const SizedBox(width: kDefaultPadding / 2),
+                        _DiffActionBtn(
+                          label: t.diff_viewer_reject_all,
+                          filled: false,
+                          icon: LucideIcons.x,
+                          onTap: cubit.rejectAll,
+                          theme: theme,
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
-              Divider(height: 1, thickness: 0.5, color: theme.dividerColor),
-              Flexible(
-                child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(
-                    kDefaultPadding,
-                    kDefaultPadding * 0.75,
-                    kDefaultPadding,
-                    kDefaultPadding,
-                  ),
-                  itemCount: changedHunks.length,
-                  separatorBuilder: (_, _) =>
-                      const SizedBox(height: kDefaultPadding / 2),
-                  itemBuilder: (_, i) {
-                    final hunk = changedHunks[i];
-                    final globalIdx = state.hunks.indexOf(hunk);
-                    return DiffHunkCard(
-                      hunk: hunk,
-                      isDark: isDark,
-                      theme: theme,
-                      onToggle: (v) => cubit.toggleHunk(globalIdx, v),
-                    );
-                  },
+            ),
+            Divider(height: 1, thickness: 0.5, color: theme.dividerColor),
+            Flexible(
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(
+                  kDefaultPadding,
+                  kDefaultPadding * 0.75,
+                  kDefaultPadding,
+                  kDefaultPadding,
                 ),
+                itemCount: changedHunks.length,
+                separatorBuilder: (_, _) =>
+                    const SizedBox(height: kDefaultPadding / 2),
+                itemBuilder: (_, i) {
+                  final hunk = changedHunks[i];
+                  final globalIdx = state.hunks.indexOf(hunk);
+                  return DiffHunkCard(
+                    hunk: hunk,
+                    isDark: isDark,
+                    theme: theme,
+                    onToggle: (v) => cubit.toggleHunk(globalIdx, v),
+                  );
+                },
               ),
-              SizedBox(height: bottomPadding),
-            ],
-          );
-        },
-      ),
+            ),
+            SizedBox(height: bottomPadding),
+          ],
+        );
+      },
     );
   }
 }

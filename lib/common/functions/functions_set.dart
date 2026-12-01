@@ -1093,6 +1093,13 @@ String cleanUrl(String url) {
   ).toString();
 }
 
+String normalizeMediaUrl(String url) {
+  if (url.startsWith('http://blossom.yakihonne.com/')) {
+    return url.replaceFirst('http://', 'https://');
+  }
+  return url;
+}
+
 Future<List<String>> getEventSeenOnRelays({
   required String id,
   required bool isReplaceable,

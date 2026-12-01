@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../logic/subscribers_cubit/subscribers_cubit.dart';
 import '../../utils/desktop_platform.dart';
 import '../../utils/utils.dart';
 import '../main/home_screen.dart';
+import '../widgets/custom_icon_buttons.dart';
 import 'widgets/delegated_tab.dart';
 import 'widgets/direct_tab.dart';
+import 'widgets/manage_subs_tour.dart';
 import 'widgets/payments_tab.dart';
 import 'widgets/relays_section.dart';
 import 'widgets/subscribers_tab_bar.dart';
@@ -49,6 +52,7 @@ class _SubscribersBody extends StatefulWidget {
 class _SubscribersBodyState extends State<_SubscribersBody>
     with SingleTickerProviderStateMixin {
   late final TabController _tabs;
+  bool _tourChecked = false;
 
   @override
   void initState() {
@@ -76,6 +80,13 @@ class _SubscribersBodyState extends State<_SubscribersBody>
           );
         }
 
+        if (!_tourChecked) {
+          _tourChecked = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) maybeShowManageSubsTour(context);
+          });
+        }
+
         final insets = HomeNav.maybeOf(context);
         final topInset = widget.topInsetOverride ?? insets?.topInset ?? 0;
 
@@ -95,12 +106,25 @@ class _SubscribersBodyState extends State<_SubscribersBody>
                       kDefaultPadding,
                       0,
                     ),
-                    child: Text(
-                      context.t.nav_subscribers,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: Theme.of(context).primaryColor,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    child: Row(
+                      children: [
+                        Text(
+                          context.t.nav_subscribers,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: Theme.of(context).primaryColor,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                        const Spacer(),
+                        CustomIconButton(
+                          onClicked: () => showManageSubsTour(context),
+                          icon: LucideIcons.circleHelp,
+                          size: 18,
+                          iconColor: Theme.of(context).hintColor,
+                          backgroundColor: Colors.transparent,
+                        ),
+                      ],
                     ),
                   ),
                 ),

@@ -20,6 +20,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../common/markdown/quill_markdown_converters.dart';
 import '../../common/media_handler/media_handler.dart';
 import '../../logic/ask_ai_cubit/ask_ai_cubit.dart';
+import '../../logic/second_reader_cubit/second_reader_cubit.dart';
 import '../../logic/write_article_cubit/write_article_cubit.dart';
 import '../../models/article_model.dart';
 import '../../utils/bot_toast_util.dart';
@@ -511,12 +512,28 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      builder: (_) => BlocProvider.value(
-        value: _cubit,
-        child: ArticlePublishSheet(
-          onPublished: () => Navigator.of(context).pop(),
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(kDefaultPadding),
         ),
+        side: BorderSide(color: Theme.of(context).dividerColor),
       ),
+      builder: (modalContext) {
+        final inDesktopModal = DesktopModalSurface.contains(modalContext);
+        return DraggableScrollableSheet(
+          initialChildSize: inDesktopModal ? 1 : 0.85,
+          minChildSize: inDesktopModal ? 1 : 0.5,
+          maxChildSize: inDesktopModal ? 1 : 0.95,
+          expand: false,
+          builder: (_, scrollController) => BlocProvider.value(
+            value: _cubit,
+            child: ArticlePublishSheet(
+              onPublished: () => Navigator.of(context).pop(),
+              scrollController: scrollController,
+            ),
+          ),
+        );
+      },
     );
     if (mounted && isDesktopPlatform) {
       _titleController.text = _cubit.state.title;
@@ -562,7 +579,7 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
       context: context,
       useRootNavigator: !isDesktopPlatform,
       title: t.content_delete_draft_title,
-      description: t.content_delete_draft_desc,
+      description: t.article_editor_delete_draft_desc,
       buttonText: t.content_delete_draft,
       buttonTextColor: Colors.red,
       onClicked: () {
@@ -570,6 +587,8 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
         // lands after the draft is deleted.
         _setMarkdown('');
         _cubit.deleteDraft();
+        _askAiCubit.clear();
+        SecondReaderCubit.clearAllReactions();
         Navigator.of(context, rootNavigator: !isDesktopPlatform).pop();
       },
     );

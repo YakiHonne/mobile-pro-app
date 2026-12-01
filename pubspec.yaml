@@ -2,7 +2,7 @@ name: yaki_pro
 description: "YakiPro — the creator studio for YakiHonne, built on Nostr."
 publish_to: "none"
 
-version: 1.0.0+10
+version: 1.0.1+14
 
 environment:
   sdk: ^3.11.5

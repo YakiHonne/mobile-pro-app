@@ -256,6 +256,14 @@ class SecondReaderCubit extends Cubit<SecondReaderState> {
     emit(state.copyWith(error: () => null));
   }
 
+  /// Wipes cached reactions for every persona, e.g. when the article they
+  /// were written against is deleted.
+  static void clearAllReactions() {
+    for (final persona in secondReaderPersonas) {
+      prefs.remove('$_kReactionsPrefix${persona.id}');
+    }
+  }
+
   // ── Prefs helpers ─────────────────────────────────────────────────────────
 
   void _persist(String personaId, List<PersonaReaction> reactions) {

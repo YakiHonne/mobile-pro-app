@@ -88,9 +88,6 @@ void confirmContentDelete({
     title: title,
     description: desc,
     buttonText: context.t.delete,
-    onDelete: () {
-      Navigator.of(context, rootNavigator: true).pop();
-      onDelete();
-    },
+    onDelete: onDelete,
   );
 }

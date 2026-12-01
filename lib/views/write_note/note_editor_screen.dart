@@ -282,7 +282,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       'version': 1,
       'text': text,
       'scheduled': _scheduled?.toIso8601String(),
-      'premium': _isPremium,
+      // The toggle is optimistic; never persist it before it is verified.
+      'premium': _isPremium && !_checkingPremium,
       'quoted': _cubit.state.isQuotedContentAvailable,
       'media': _cubit.state.imetas,
     });
@@ -481,7 +482,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   Future<void> _post() async {
-    if (_isPosting || !_isCurrentEditor) return;
+    if (_isPosting || _checkingPremium || !_isCurrentEditor) return;
     final signer = currentSigner;
     if (signer == null) return;
     if (isDesktopPlatform &&
@@ -524,16 +525,21 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       _saveDraft();
       return;
     }
-    setState(() => _checkingPremium = true);
+    setState(() {
+      _isPremium = true;
+      _checkingPremium = true;
+    });
+    var allowed = false;
     try {
-      final allowed =
-          await (widget.checkPremium?.call() ?? canMarkPremium(context));
-      if (_isCurrentEditor && allowed) {
-        setState(() => _isPremium = true);
-        _saveDraft();
-      }
+      allowed = await (widget.checkPremium?.call() ?? canMarkPremium(context));
     } finally {
-      if (mounted) setState(() => _checkingPremium = false);
+      if (mounted) {
+        setState(() {
+          _checkingPremium = false;
+          if (!allowed) _isPremium = false;
+        });
+        if (_isCurrentEditor) _saveDraft();
+      }
     }
   }
 

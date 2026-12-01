@@ -596,6 +596,9 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_most_popular => 'El más popular';
 	@override String get pricing_cta_subscribe => 'Suscribirse';
 	@override String get pricing_footer => 'Cancela cuando quieras desde los ajustes. Facturación mensual.';
+	@override String get legal => 'Legal';
+	@override String get termsOfUse => 'Términos de uso';
+	@override String get privacyPolicy => 'Política de privacidad';
 	@override String get pricing_pay_lightning => 'Pagar con Lightning';
 	@override String get pricing_waiting => 'Esperando el pago…';
 	@override String get pricing_cancel => 'Cancelar';
@@ -1593,6 +1596,9 @@ extension on TranslationsEs {
 			'pricing_most_popular' => 'El más popular',
 			'pricing_cta_subscribe' => 'Suscribirse',
 			'pricing_footer' => 'Cancela cuando quieras desde los ajustes. Facturación mensual.',
+			'legal' => 'Legal',
+			'termsOfUse' => 'Términos de uso',
+			'privacyPolicy' => 'Política de privacidad',
 			'pricing_pay_lightning' => 'Pagar con Lightning',
 			'pricing_waiting' => 'Esperando el pago…',
 			'pricing_cancel' => 'Cancelar',

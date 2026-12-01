@@ -312,7 +312,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Sent by button');
     await tester.tap(
       find.byWidgetPredicate(
-        (w) => w is CustomIconButton && w.icon == LucideIcons.arrowUp,
+        (w) => w is CustomIconButton && w.icon == LucideIcons.sendHorizontal,
       ),
     );
     await tester.pump();

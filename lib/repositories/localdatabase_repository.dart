@@ -171,6 +171,7 @@ class LocalDatabaseRepository {
   static const String _notificationPrompter = 'notification_prompter';
   static const String _showNewSettingPopup = 'show_new_setting_popup';
   static const String _showCachePopup = 'show_cache_popup';
+  static const String _seenManageSubsTour = 'seen_manage_subs_tour';
   static const String _versionNews = 'version_news';
   static const String _pointsSystem = 'points_system';
 
@@ -945,6 +946,15 @@ class LocalDatabaseRepository {
 
   Future<void> setCachePopup(bool enable) async {
     await _setPrefsData(_showCachePopup, enable);
+  }
+
+  bool getSeenManageSubsTour() {
+    return _getPrefsData<bool>(_seenManageSubsTour, defaultValue: false) ??
+        false;
+  }
+
+  Future<void> setSeenManageSubsTour() async {
+    await _setPrefsData(_seenManageSubsTour, true);
   }
 
   /// Version News

@@ -84,26 +84,46 @@ class ContentCubit extends Cubit<ContentState> {
   Future<void> switchNoteFilter(ContentNoteFilter filter) async {
     if (state.noteFilter == filter) return;
 
+    final wasScheduled = state.noteFilter == ContentNoteFilter.scheduled;
+    final isScheduled = filter == ContentNoteFilter.scheduled;
+
+    // live <-> premium read the same underlying notes list; just swap the
+    // client-side view instead of discarding paged-in data.
+    if (!wasScheduled && !isScheduled) {
+      emit(state.copyWith(noteFilter: filter));
+      return;
+    }
+
     emit(
       state.copyWith(
         noteFilter: filter,
         status: ContentStatus.loading,
-        hasMore: filter == ContentNoteFilter.live,
+        hasMore: !isScheduled,
+        notes: [],
       ),
     );
 
-    if (filter == ContentNoteFilter.live) {
-      _notesCursor = null;
-      emit(state.copyWith(notes: [], status: ContentStatus.loading));
+    if (isScheduled) {
       await _fetchCurrentTab();
     } else {
-      emit(state.copyWith(notes: [], status: ContentStatus.loading));
+      _notesCursor = null;
       await _fetchCurrentTab();
     }
   }
 
   Future<void> switchContentArticleFilter(ContentArticleFilter filter) async {
     if (state.articleFilter == filter) return;
+
+    final wasDraft = state.articleFilter == ContentArticleFilter.drafts;
+    final isDraft = filter == ContentArticleFilter.drafts;
+
+    // published <-> premium both read published (non-draft) articles; just
+    // swap the client-side view instead of discarding paged-in data.
+    if (wasDraft == isDraft) {
+      emit(state.copyWith(articleFilter: filter));
+      return;
+    }
+
     _articlesCursor = null;
     emit(
       state.copyWith(

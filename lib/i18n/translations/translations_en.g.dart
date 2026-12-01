@@ -869,8 +869,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// en: 'Recommended'
 	String get relays_featured_badge => 'Recommended';
 
-	/// en: 'Yakihonne Premium Relay'
-	String get relays_featured_title => 'Yakihonne Premium Relay';
+	/// en: 'Yakihonne Premium'
+	String get relays_featured_title => 'Yakihonne Premium';
 
 	/// en: 'Delegate relay access to Yakihonne and your paying subscribers are handled automatically. Your keys stay yours.'
 	String get relays_featured_desc => 'Delegate relay access to Yakihonne and your paying subscribers are handled automatically. Your keys stay yours.';
@@ -907,6 +907,69 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// en: 'Payments'
 	String get subs_tab_payments => 'Payments';
+
+	/// en: 'Skip'
+	String get subs_tour_skip => 'Skip';
+
+	/// en: 'Previous'
+	String get subs_tour_previous => 'Previous';
+
+	/// en: 'Next'
+	String get subs_tour_next => 'Next';
+
+	/// en: 'Got it'
+	String get subs_tour_done => 'Got it';
+
+	/// en: 'Premium posts need a premium relay'
+	String get subs_tour_relay_title => 'Premium posts need a premium relay';
+
+	/// en: 'Only relays with the crown can hold them.'
+	String get subs_tour_relay_subtitle => 'Only relays with the crown can hold them.';
+
+	/// en: 'Most need an invite'
+	String get subs_tour_invite_title => 'Most need an invite';
+
+	/// en: 'Tap Join relay and paste the operator's code.'
+	String get subs_tour_invite_subtitle => 'Tap Join relay and paste the operator\'s code.';
+
+	/// en: 'You're already in ours'
+	String get subs_tour_autojoin_title => 'You\'re already in ours';
+
+	/// en: 'Your plan joins you automatically. Nothing to do.'
+	String get subs_tour_autojoin_subtitle => 'Your plan joins you automatically. Nothing to do.';
+
+	/// en: 'Allow delegation once'
+	String get subs_tour_delegation_title => 'Allow delegation once';
+
+	/// en: 'After that, subscribers are added and removed for you.'
+	String get subs_tour_delegation_subtitle => 'After that, subscribers are added and removed for you.';
+
+	/// en: 'Three views of your subscribers'
+	String get subs_tour_tabs_title => 'Three views of your subscribers';
+
+	/// en: 'Who paid, who you comped, and what you earned.'
+	String get subs_tour_tabs_subtitle => 'Who paid, who you comped, and what you earned.';
+
+	/// en: 'Join relay'
+	String get subs_tour_mock_join_relay => 'Join relay';
+
+	/// en: 'Member'
+	String get subs_tour_mock_member => 'Member';
+
+	/// en: 'Invitation code'
+	String get subs_tour_mock_invitation_code => 'Invitation code';
+
+	/// en: 'Your subscribers'
+	String get subs_tour_mock_your_subscribers => 'Your subscribers';
+
+	/// en: 'added for you'
+	String get subs_tour_mock_added_for_you => 'added for you';
+
+	/// en: 'Active'
+	String get subs_tour_mock_active => 'Active';
+
+	/// en: 'Canceling'
+	String get subs_tour_mock_canceling => 'Canceling';
 
 	/// en: 'No payments yet. Subscriber payments will appear here.'
 	String get subs_payments_empty => 'No payments yet. Subscriber payments will appear here.';
@@ -998,6 +1061,9 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// en: 'Scheduled'
 	String get content_filter_scheduled => 'Scheduled';
 
+	/// en: 'Premium'
+	String get content_filter_premium => 'Premium';
+
 	/// en: 'No notes found'
 	String get content_empty_notes => 'No notes found';
 
@@ -1048,6 +1114,9 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// en: 'This will publish a deletion event. The draft may still appear on some relays.'
 	String get content_delete_draft_desc => 'This will publish a deletion event. The draft may still appear on some relays.';
+
+	/// en: 'This will publish a deletion event and erase the article content, AI discussion, and Second Reader feedback for this draft. The draft may still appear on some relays.'
+	String get article_editor_delete_draft_desc => 'This will publish a deletion event and erase the article content, AI discussion, and Second Reader feedback for this draft. The draft may still appear on some relays.';
 
 	/// en: 'Note deleted'
 	String get content_note_deleted => 'Note deleted';
@@ -1420,6 +1489,24 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// en: 'Size'
 	String get media_meta_size => 'Size';
+
+	/// en: 'Blossom servers'
+	String get media_servers_section => 'Blossom servers';
+
+	/// en: 'My servers'
+	String get media_servers_my_list => 'My servers';
+
+	/// en: 'Main server'
+	String get media_servers_main => 'Main server';
+
+	/// en: 'Server URL (https://...)'
+	String get media_servers_add_hint => 'Server URL (https://...)';
+
+	/// en: 'Select'
+	String get media_servers_select => 'Select';
+
+	/// en: 'No Blossom servers added yet'
+	String get media_servers_none => 'No Blossom servers added yet';
 
 	/// en: 'Account'
 	String get settings_section_account => 'Account';
@@ -1930,6 +2017,24 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// en: 'Cancel anytime from settings. Billed monthly.'
 	String get pricing_footer => 'Cancel anytime from settings. Billed monthly.';
+
+	/// en: 'Legal'
+	String get legal => 'Legal';
+
+	/// en: 'Terms of Use'
+	String get termsOfUse => 'Terms of Use';
+
+	/// en: 'Privacy Policy'
+	String get privacyPolicy => 'Privacy Policy';
+
+	/// en: 'About'
+	String get settings_section_about => 'About';
+
+	/// en: 'What's New'
+	String get whatsNew => 'What\'s New';
+
+	/// en: 'Everything new in Yaki Pro, newest first.'
+	String get whatsNew_intro => 'Everything new in Yaki Pro, newest first.';
 
 	/// en: 'Pay with Lightning'
 	String get pricing_pay_lightning => 'Pay with Lightning';
@@ -2501,6 +2606,9 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// en: 'Upload cover'
 	String get publish_modal_cover_upload => 'Upload cover';
 
+	/// en: 'Change'
+	String get publish_modal_cover_change => 'Change';
+
 	/// en: 'Remove'
 	String get publish_modal_cover_remove => 'Remove';
 
@@ -2626,6 +2734,9 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// en: 'Fix with AI'
 	String get second_reader_fix_with_ai => 'Fix with AI';
+
+	/// en: 'Improve with AI'
+	String get second_reader_improve_with_ai => 'Improve with AI';
 
 	/// en: 'Ignore'
 	String get second_reader_ignore => 'Ignore';
@@ -3281,7 +3392,7 @@ extension on Translations {
 			'relays_remove_confirm' => 'Remove',
 			'relays_remove_failed' => 'Failed to remove relay',
 			'relays_featured_badge' => 'Recommended',
-			'relays_featured_title' => 'Yakihonne Premium Relay',
+			'relays_featured_title' => 'Yakihonne Premium',
 			'relays_featured_desc' => 'Delegate relay access to Yakihonne and your paying subscribers are handled automatically. Your keys stay yours.',
 			'relays_featured_join' => 'Join relay',
 			'relays_featured_joining' => 'Setting up…',
@@ -3294,6 +3405,27 @@ extension on Translations {
 			'subs_tab_delegated' => 'Delegated',
 			'subs_tab_direct' => 'Direct',
 			'subs_tab_payments' => 'Payments',
+			'subs_tour_skip' => 'Skip',
+			'subs_tour_previous' => 'Previous',
+			'subs_tour_next' => 'Next',
+			'subs_tour_done' => 'Got it',
+			'subs_tour_relay_title' => 'Premium posts need a premium relay',
+			'subs_tour_relay_subtitle' => 'Only relays with the crown can hold them.',
+			'subs_tour_invite_title' => 'Most need an invite',
+			'subs_tour_invite_subtitle' => 'Tap Join relay and paste the operator\'s code.',
+			'subs_tour_autojoin_title' => 'You\'re already in ours',
+			'subs_tour_autojoin_subtitle' => 'Your plan joins you automatically. Nothing to do.',
+			'subs_tour_delegation_title' => 'Allow delegation once',
+			'subs_tour_delegation_subtitle' => 'After that, subscribers are added and removed for you.',
+			'subs_tour_tabs_title' => 'Three views of your subscribers',
+			'subs_tour_tabs_subtitle' => 'Who paid, who you comped, and what you earned.',
+			'subs_tour_mock_join_relay' => 'Join relay',
+			'subs_tour_mock_member' => 'Member',
+			'subs_tour_mock_invitation_code' => 'Invitation code',
+			'subs_tour_mock_your_subscribers' => 'Your subscribers',
+			'subs_tour_mock_added_for_you' => 'added for you',
+			'subs_tour_mock_active' => 'Active',
+			'subs_tour_mock_canceling' => 'Canceling',
 			'subs_payments_empty' => 'No payments yet. Subscriber payments will appear here.',
 			'subs_payment_amount' => 'Amount',
 			'subs_payment_subscription' => 'Subscription',
@@ -3324,6 +3456,7 @@ extension on Translations {
 			'content_filter_drafts' => 'Drafts',
 			'content_filter_live' => 'Published',
 			'content_filter_scheduled' => 'Scheduled',
+			'content_filter_premium' => 'Premium',
 			'content_empty_notes' => 'No notes found',
 			'content_empty_articles' => 'No published articles found',
 			'content_empty_drafts' => 'No drafts found',
@@ -3341,6 +3474,7 @@ extension on Translations {
 			'content_delete_note_desc' => 'This will publish a deletion event. The note may still appear on some relays.',
 			'content_delete_article_desc' => 'This will publish a deletion event. The article may still appear on some relays.',
 			'content_delete_draft_desc' => 'This will publish a deletion event. The draft may still appear on some relays.',
+			'article_editor_delete_draft_desc' => 'This will publish a deletion event and erase the article content, AI discussion, and Second Reader feedback for this draft. The draft may still appear on some relays.',
 			'content_note_deleted' => 'Note deleted',
 			'content_article_deleted' => 'Article deleted',
 			'content_draft_deleted' => 'Draft deleted',
@@ -3465,6 +3599,12 @@ extension on Translations {
 			'media_meta_hash' => 'Hash',
 			'media_meta_date' => 'Date',
 			'media_meta_size' => 'Size',
+			'media_servers_section' => 'Blossom servers',
+			'media_servers_my_list' => 'My servers',
+			'media_servers_main' => 'Main server',
+			'media_servers_add_hint' => 'Server URL (https://...)',
+			'media_servers_select' => 'Select',
+			'media_servers_none' => 'No Blossom servers added yet',
 			'settings_section_account' => 'Account',
 			'settings_section_appearance' => 'Appearance',
 			'settings_section_preferences' => 'Preferences',
@@ -3488,6 +3628,8 @@ extension on Translations {
 			'settings_pref_gossip_desc' => 'Connect to relays where your contacts post, for a richer feed.',
 			'settings_pref_link_preview' => 'Link previews',
 			'settings_pref_image_preview' => 'Image previews',
+			_ => null,
+		} ?? switch (path) {
 			'settings_pref_video_preview' => 'Video previews',
 			'settings_section_keys' => 'Keys',
 			'settings_plan_period' => '/ month',
@@ -3517,8 +3659,6 @@ extension on Translations {
 			'sub_action_failed' => 'Action failed. Please try again.',
 			'sub_pending_change' => 'Pending plan change',
 			'sub_change_label' => 'Change',
-			_ => null,
-		} ?? switch (path) {
 			'sub_takes_effect' => 'Takes effect on',
 			'sub_scheduled_on' => 'Scheduled on',
 			'sub_cancel_change' => 'Cancel this change',
@@ -3637,6 +3777,12 @@ extension on Translations {
 			'pricing_most_popular' => 'Most popular',
 			'pricing_cta_subscribe' => 'Subscribe',
 			'pricing_footer' => 'Cancel anytime from settings. Billed monthly.',
+			'legal' => 'Legal',
+			'termsOfUse' => 'Terms of Use',
+			'privacyPolicy' => 'Privacy Policy',
+			'settings_section_about' => 'About',
+			'whatsNew' => 'What\'s New',
+			'whatsNew_intro' => 'Everything new in Yaki Pro, newest first.',
 			'pricing_pay_lightning' => 'Pay with Lightning',
 			'pricing_waiting' => 'Waiting for payment…',
 			'pricing_cancel' => 'Cancel',
@@ -3827,6 +3973,7 @@ extension on Translations {
 			'publish_modal_title' => 'Publish article',
 			'publish_modal_cover' => 'Cover image',
 			'publish_modal_cover_upload' => 'Upload cover',
+			'publish_modal_cover_change' => 'Change',
 			'publish_modal_cover_remove' => 'Remove',
 			'publish_modal_summary' => 'Summary',
 			'publish_modal_summary_placeholder' => 'Short description of your article…',
@@ -3869,6 +4016,7 @@ extension on Translations {
 			'second_reader_analyzing' => 'Analyzing paragraph…',
 			'second_reader_no_reactions' => 'Your reader has no notes yet. Keep writing.',
 			'second_reader_fix_with_ai' => 'Fix with AI',
+			'second_reader_improve_with_ai' => 'Improve with AI',
 			'second_reader_ignore' => 'Ignore',
 			'second_reader_clear' => 'Clear',
 			'second_reader_switch' => 'Switch',

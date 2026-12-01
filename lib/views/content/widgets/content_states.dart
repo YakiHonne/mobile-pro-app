@@ -29,9 +29,9 @@ class ContentEmptyState extends StatelessWidget {
     final theme = Theme.of(context);
     final label = state.tab == ContentTab.notes
         ? context.t.content_empty_notes
-        : state.articleFilter == ContentArticleFilter.published
-        ? context.t.content_empty_articles
-        : context.t.content_empty_drafts;
+        : state.articleFilter == ContentArticleFilter.drafts
+        ? context.t.content_empty_drafts
+        : context.t.content_empty_articles;
 
     return SliverFillRemaining(
       hasScrollBody: !isDesktopPlatform,

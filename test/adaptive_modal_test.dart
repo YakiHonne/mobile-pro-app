@@ -9,7 +9,6 @@ import 'package:yaki_pro/logic/theme_cubit/theme_cubit.dart';
 import 'package:yaki_pro/repositories/localdatabase_repository.dart';
 import 'package:yaki_pro/common/responsive.dart';
 import 'package:yaki_pro/views/analytics/widgets/followers_list_sheet.dart';
-import 'package:yaki_pro/views/widgets/fluid_blur_container.dart';
 import 'package:yaki_pro/views/widgets/modal_sheet_container.dart';
 import 'package:yaki_pro/views/widgets/adaptive_modal.dart';
 
@@ -77,6 +76,8 @@ void main() {
                   onPressed: () => showFollowersListSheet(
                     context,
                     title: 'Followers',
+                    subtitle: 'Jan 1, 2026',
+                    accentColor: Colors.blue,
                     records: [],
                   ),
                   child: const Text('Open'),
@@ -89,17 +90,22 @@ void main() {
     );
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
-    final surfaceFinder = find.byType(FluidContainer);
+    final surfaceFinder = find
+        .descendant(
+          of: find.byType(DraggableScrollableSheet),
+          matching: find.byType(Container),
+        )
+        .first;
     final dialog = tester.getRect(
       find.ancestor(of: surfaceFinder, matching: find.byType(ClipRRect)).first,
     );
     final surface = tester.getRect(surfaceFinder);
     expect(surface.top, dialog.top);
     expect(surface.bottom, dialog.bottom);
-    expect(
-      tester.widget<FluidContainer>(find.byType(FluidContainer)).showBorder,
-      isFalse,
-    );
+    final decoration =
+        tester.widget<Container>(surfaceFinder).decoration! as BoxDecoration;
+    expect(decoration.border, isNull);
+    expect(decoration.borderRadius, BorderRadius.zero);
   });
   testWidgets('desktop modal centers and returns its result', (tester) async {
     tester.view.physicalSize = const Size(1200, 900);

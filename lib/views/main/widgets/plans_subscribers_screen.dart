@@ -33,10 +33,13 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
   final _subscribersController = ScrollController();
   final _subscriptionController = ScrollController();
   final _usageController = ScrollController();
-  final _visited = <bool>[true, true, false, false];
   bool _subscriptionLoaded = false;
 
   int get _selected => _tabs.index;
+
+  // Subscribers mounts on first visit and stays mounted — this also defers
+  // its one-time onboarding tour until the user actually opens the tab.
+  final _visited = <int>{0};
 
   @override
   void initState() {
@@ -61,12 +64,10 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
 
   void _onTabChanged() {
     if (_tabs.indexIsChanging) return;
-    if (isDesktopPlatform && _selected >= 2) {
-      _visited[_selected] = true;
-      if (!_subscriptionLoaded) {
-        _subscriptionLoaded = true;
-        subscriptionCubit.loadViewData();
-      }
+    _visited.add(_selected);
+    if (isDesktopPlatform && _selected >= 2 && !_subscriptionLoaded) {
+      _subscriptionLoaded = true;
+      subscriptionCubit.loadViewData();
     }
     setState(() {});
     final controllers = [
@@ -115,19 +116,22 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
                 scrollController: _plansController,
                 topInsetOverride: contentTopInset,
               ),
-              SubscribersScreen(
-                scrollController: _subscribersController,
-                topInsetOverride: contentTopInset,
-              ),
+              if (_visited.contains(1))
+                SubscribersScreen(
+                  scrollController: _subscribersController,
+                  topInsetOverride: contentTopInset,
+                )
+              else
+                const SizedBox.shrink(),
               if (isDesktopPlatform) ...[
-                _visited[2]
+                _visited.contains(2)
                     ? _desktopSubscriptionSection(
                         usage: false,
                         topInset: contentTopInset,
                         bottomInset: insets?.bottomInset ?? kDefaultPadding * 2,
                       )
                     : const SizedBox.shrink(),
-                _visited[3]
+                _visited.contains(3)
                     ? _desktopSubscriptionSection(
                         usage: true,
                         topInset: contentTopInset,

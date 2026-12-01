@@ -300,7 +300,7 @@ void main() {
     selectBar();
     await tester.pumpAndSettle();
     expect(resolutions, 1);
-    expect(find.textContaining('2026-11-16'), findsWidgets);
+    expect(find.textContaining('November 16, 2026'), findsWidgets);
     expect(find.text('Content Drill-Down'), findsNothing);
     expect(tester.takeException(), isNull);
   });

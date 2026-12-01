@@ -136,6 +136,7 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
     }
 
     final tags = [
+      getClientTag(),
       if (qTag != null) ['q', qTag],
       if (pTags.isNotEmpty) ...pTags.map((p) => ['p', p, '', 'mention']),
       if (hashtags.isNotEmpty) ...hashtags.map((t) => ['t', t.split('#')[1]]),

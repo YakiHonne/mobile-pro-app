@@ -363,21 +363,29 @@ class ReactionCard extends StatelessWidget {
                           spacing: kDefaultPadding / 2,
                           runSpacing: kDefaultPadding / 4,
                           children: [
-                            // "Fix with AI" spends the Ask AI quota, so it
-                            // gates on that key rather than second-reader's.
-                            UsageGate(
-                              builder: (_) => isUsageBlocked(kUsageKeyAskAi)
-                                  ? CardActionButton(
-                                      label: t.usage_limit_reached_short,
-                                      color: theme.highlightColor,
-                                      onTap: () {},
-                                    )
-                                  : CardActionButton(
-                                      label: t.second_reader_fix_with_ai,
-                                      color: theme.primaryColor,
-                                      onTap: onFix,
-                                    ),
-                            ),
+                            // "Fix/Improve with AI" spends the Ask AI quota,
+                            // so it gates on that key rather than
+                            // second-reader's. Positive feedback has nothing
+                            // to fix, so it skips the button entirely.
+                            if (reaction.sentiment !=
+                                ReactionSentiment.positive)
+                              UsageGate(
+                                builder: (_) => isUsageBlocked(kUsageKeyAskAi)
+                                    ? CardActionButton(
+                                        label: t.usage_limit_reached_short,
+                                        color: theme.highlightColor,
+                                        onTap: () {},
+                                      )
+                                    : CardActionButton(
+                                        label:
+                                            reaction.sentiment ==
+                                                ReactionSentiment.negative
+                                            ? t.second_reader_fix_with_ai
+                                            : t.second_reader_improve_with_ai,
+                                        color: theme.primaryColor,
+                                        onTap: onFix,
+                                      ),
+                              ),
                             CardActionButton(
                               label: t.second_reader_ignore,
                               color: theme.highlightColor,

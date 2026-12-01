@@ -10,6 +10,7 @@ import '../../../utils/desktop_platform.dart';
 import '../../../utils/utils.dart';
 import '../../widgets/app_icon.dart';
 import 'content_helpers.dart';
+import 'premium_container.dart';
 
 class NoteCard extends StatelessWidget {
   const NoteCard({super.key, required this.note});
@@ -19,14 +20,23 @@ class NoteCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Container(
+    final baseColor = isDesktopPlatform
+        ? theme.scaffoldBackgroundColor
+        : theme.cardColor;
+
+    final card = Container(
       decoration: BoxDecoration(
-        color: isDesktopPlatform
-            ? theme.scaffoldBackgroundColor
-            : theme.cardColor,
+        color: note.isPaid
+            ? Color.alphaBlend(
+                kPremiumColor.withValues(alpha: 0.04),
+                baseColor,
+              )
+            : baseColor,
         borderRadius: BorderRadius.circular(kDefaultPadding / 2 + 2),
         border: Border.all(
-          color: theme.dividerColor,
+          color: note.isPaid
+              ? kPremiumColor.withValues(alpha: 0.3)
+              : theme.dividerColor,
           width: isDesktopPlatform ? .5 : 1,
         ),
       ),
@@ -80,6 +90,8 @@ class NoteCard extends StatelessWidget {
         ],
       ),
     );
+
+    return note.isPaid ? PremiumContainer(child: card) : card;
   }
 }
 

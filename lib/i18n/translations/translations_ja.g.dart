@@ -596,6 +596,9 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_most_popular => '人気No.1';
 	@override String get pricing_cta_subscribe => '登録する';
 	@override String get pricing_footer => '設定からいつでも解約できます。月額課金です。';
+	@override String get legal => '法的事項';
+	@override String get termsOfUse => '利用規約';
+	@override String get privacyPolicy => 'プライバシーポリシー';
 	@override String get pricing_pay_lightning => 'Lightning で支払う';
 	@override String get pricing_waiting => '支払いを待っています…';
 	@override String get pricing_cancel => 'キャンセル';
@@ -1593,6 +1596,9 @@ extension on TranslationsJa {
 			'pricing_most_popular' => '人気No.1',
 			'pricing_cta_subscribe' => '登録する',
 			'pricing_footer' => '設定からいつでも解約できます。月額課金です。',
+			'legal' => '法的事項',
+			'termsOfUse' => '利用規約',
+			'privacyPolicy' => 'プライバシーポリシー',
 			'pricing_pay_lightning' => 'Lightning で支払う',
 			'pricing_waiting' => '支払いを待っています…',
 			'pricing_cancel' => 'キャンセル',

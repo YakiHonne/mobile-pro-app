@@ -14,9 +14,14 @@ import '../pricing/premium_gate.dart';
 import 'widgets/article_publish_sections.dart';
 
 class ArticlePublishSheet extends StatefulWidget {
-  const ArticlePublishSheet({super.key, required this.onPublished});
+  const ArticlePublishSheet({
+    super.key,
+    required this.onPublished,
+    this.scrollController,
+  });
 
   final VoidCallback onPublished;
+  final ScrollController? scrollController;
 
   @override
   State<ArticlePublishSheet> createState() => _ArticlePublishSheetState();
@@ -28,18 +33,17 @@ class _ArticlePublishSheetState extends State<ArticlePublishSheet> {
   Future<void> _togglePremium(bool isPremium) async {
     if (_checkingPremium) return;
     final cubit = context.read<WriteArticleCubit>();
-    if (isPremium) {
-      cubit.togglePremium();
-      return;
-    }
+    cubit.togglePremium();
+    if (isPremium) return;
     setState(() => _checkingPremium = true);
+    var allowed = false;
     try {
-      if (await canMarkPremium(context) &&
-          mounted &&
-          cubit.canApplyEditorResult) {
+      allowed = await canMarkPremium(context);
+    } finally {
+      // The toggle is optimistic, so revert even if the sheet was dismissed.
+      if (!allowed && cubit.canApplyEditorResult && cubit.state.isPremium) {
         cubit.togglePremium();
       }
-    } finally {
       if (mounted) setState(() => _checkingPremium = false);
     }
   }
@@ -87,7 +91,7 @@ class _ArticlePublishSheetState extends State<ArticlePublishSheet> {
   }
 
   Future<void> _publish(bool isDraft) async {
-    if (_publishing) return;
+    if (_publishing || (_checkingPremium && !isDraft)) return;
     if (context.read<WriteArticleCubit>().state.title.trim().isEmpty ||
         context.read<WriteArticleCubit>().state.content.trim().isEmpty) {
       BotToastUtils.showError(t.article_editor_empty_error);
@@ -117,174 +121,197 @@ class _ArticlePublishSheetState extends State<ArticlePublishSheet> {
     return BlocBuilder<WriteArticleCubit, WriteArticleState>(
       builder: (context, state) {
         return SafeArea(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.only(
-              left: kDefaultPadding,
-              right: kDefaultPadding,
-              top: kDefaultPadding,
-              bottom:
-                  MediaQuery.of(context).viewInsets.bottom + kDefaultPadding,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Handle
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: theme.dividerColor.withValues(alpha: 0.4),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: SingleChildScrollView(
+                  controller: widget.scrollController,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: kDefaultPadding,
+                    vertical: kDefaultPadding,
                   ),
-                ),
-                const SizedBox(height: kDefaultPadding),
-
-                Text(
-                  t.publish_modal_title,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: kDefaultPadding),
-
-                if (isDesktopPlatform)
-                  PublishSection(
-                    label: t.article_editor_title_placeholder,
-                    child: TextField(
-                      controller: _titleController,
-                      onChanged: context.read<WriteArticleCubit>().setTitle,
-                      decoration: publishInputDecoration(
-                        context,
-                        t.article_editor_title_placeholder,
-                      ),
-                    ),
-                  ),
-                PublishSection(
-                  label: t.publish_modal_cover,
-                  child: PublishCoverPicker(
-                    url: state.imageLink,
-                    onPick: _pickCover,
-                    onRemove: () =>
-                        context.read<WriteArticleCubit>().clearImage(),
-                  ),
-                ),
-                PublishSection(
-                  label: t.publish_modal_summary,
-                  child: TextField(
-                    controller: _summaryController,
-                    onChanged: context.read<WriteArticleCubit>().setExcerpt,
-                    maxLines: 3,
-                    decoration: publishInputDecoration(
-                      context,
-                      t.publish_modal_summary_placeholder,
-                    ),
-                  ),
-                ),
-                PublishSection(
-                  label: t.publish_modal_tags,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _tagController,
-                              decoration: publishInputDecoration(
-                                context,
-                                t.publish_modal_tags_placeholder,
-                                isDense: true,
-                              ),
-                              onSubmitted: (v) => _addTag(context, v),
+                      // Handle
+                      Center(
+                        child: Container(
+                          width: 36,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: theme.dividerColor.withValues(alpha: 0.4),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: kDefaultPadding),
+
+                      Text(
+                        t.publish_modal_title,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: kDefaultPadding),
+
+                      if (isDesktopPlatform)
+                        PublishSection(
+                          label: t.article_editor_title_placeholder,
+                          child: TextField(
+                            controller: _titleController,
+                            onChanged: context
+                                .read<WriteArticleCubit>()
+                                .setTitle,
+                            decoration: publishInputDecoration(
+                              context,
+                              t.article_editor_title_placeholder,
                             ),
                           ),
-                          const SizedBox(width: kDefaultPadding / 2),
-                          TextButton(
-                            onPressed: () =>
-                                _addTag(context, _tagController.text),
-                            child: Text(t.publish_modal_tag_add),
+                        ),
+                      PublishSection(
+                        label: t.publish_modal_cover,
+                        child: PublishCoverPicker(
+                          url: state.imageLink,
+                          onPick: _pickCover,
+                          onRemove: () =>
+                              context.read<WriteArticleCubit>().clearImage(),
+                        ),
+                      ),
+                      PublishSection(
+                        label: t.publish_modal_summary,
+                        child: TextField(
+                          controller: _summaryController,
+                          onChanged: context
+                              .read<WriteArticleCubit>()
+                              .setExcerpt,
+                          maxLines: 3,
+                          decoration: publishInputDecoration(
+                            context,
+                            t.publish_modal_summary_placeholder,
+                          ),
+                        ),
+                      ),
+                      PublishSection(
+                        label: t.publish_modal_tags,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: _tagController,
+                                    decoration: publishInputDecoration(
+                                      context,
+                                      t.publish_modal_tags_placeholder,
+                                      isDense: true,
+                                    ),
+                                    onSubmitted: (v) => _addTag(context, v),
+                                  ),
+                                ),
+                                const SizedBox(width: kDefaultPadding / 2),
+                                TextButton(
+                                  onPressed: () =>
+                                      _addTag(context, _tagController.text),
+                                  child: Text(t.publish_modal_tag_add),
+                                ),
+                              ],
+                            ),
+                            if (state.keywords.isNotEmpty) ...[
+                              const SizedBox(height: kDefaultPadding / 2),
+                              Wrap(
+                                spacing: kDefaultPadding / 4,
+                                runSpacing: kDefaultPadding / 4,
+                                children: state.keywords
+                                    .map(
+                                      (kw) => Chip(
+                                        label: Text(kw),
+                                        onDeleted: () => context
+                                            .read<WriteArticleCubit>()
+                                            .removeKeyword(kw),
+                                        padding: EdgeInsets.zero,
+                                        labelPadding:
+                                            const EdgeInsets.symmetric(
+                                              horizontal: kDefaultPadding / 4,
+                                            ),
+                                      ),
+                                    )
+                                    .toList(),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      PublishOptionsCard(
+                        children: [
+                          PublishToggleRow(
+                            title: t.publish_modal_sensitive,
+                            subtitle: t.publish_modal_sensitive_desc,
+                            value: state.isSensitive,
+                            onChanged: context
+                                .read<WriteArticleCubit>()
+                                .toggleSensitive,
+                          ),
+                          PublishToggleRow(
+                            title: t.note_editor_premium_content,
+                            value: state.isPremium,
+                            onChanged: () => _togglePremium(state.isPremium),
                           ),
                         ],
                       ),
-                      if (state.keywords.isNotEmpty) ...[
-                        const SizedBox(height: kDefaultPadding / 2),
-                        Wrap(
-                          spacing: kDefaultPadding / 4,
-                          runSpacing: kDefaultPadding / 4,
-                          children: state.keywords
-                              .map(
-                                (kw) => Chip(
-                                  label: Text(kw),
-                                  onDeleted: () => context
-                                      .read<WriteArticleCubit>()
-                                      .removeKeyword(kw),
-                                  materialTapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                  padding: EdgeInsets.zero,
-                                  labelPadding: const EdgeInsets.symmetric(
-                                    horizontal: kDefaultPadding / 4,
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                        ),
-                      ],
                     ],
                   ),
                 ),
-                PublishOptionsCard(
-                  children: [
-                    PublishToggleRow(
-                      title: t.publish_modal_sensitive,
-                      subtitle: t.publish_modal_sensitive_desc,
-                      value: state.isSensitive,
-                      onChanged: context
-                          .read<WriteArticleCubit>()
-                          .toggleSensitive,
-                    ),
-                    PublishToggleRow(
-                      title: t.note_editor_premium_content,
-                      value: state.isPremium,
-                      onChanged: () => _togglePremium(state.isPremium),
-                    ),
-                  ],
+              ),
+              Container(
+                padding: EdgeInsets.only(
+                  left: kDefaultPadding,
+                  right: kDefaultPadding,
+                  top: kDefaultPadding / 2,
+                  bottom:
+                      MediaQuery.of(context).viewInsets.bottom +
+                      kDefaultPadding / 2,
                 ),
-                const SizedBox(height: kDefaultPadding),
-
-                if (_publishing)
-                  Center(
-                    child: SpinKitCircle(color: theme.primaryColor, size: 32),
-                  )
-                else
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      TextButton(
-                        onPressed: () => _publish(false),
-                        style: TbuttonsTheme.solidTextButtonStyle(
-                          theme.primaryColor,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: kDefaultPadding / 2,
+                decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: theme.dividerColor)),
+                ),
+                child: _publishing
+                    ? Center(
+                        child: SpinKitCircle(
+                          color: theme.primaryColor,
+                          size: 32,
+                        ),
+                      )
+                    : Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => _publish(true),
+                              child: Text(t.publish_modal_save_draft),
+                            ),
                           ),
-                        ),
-                        child: Text(
-                          t.publish_modal_publish,
-                          style: const TextStyle(color: Colors.white),
-                        ),
+                          const SizedBox(width: kDefaultPadding / 2),
+                          Expanded(
+                            child: TextButton(
+                              onPressed: () => _publish(false),
+                              style: TbuttonsTheme.solidTextButtonStyle(
+                                theme.primaryColor,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: kDefaultPadding / 2,
+                                ),
+                              ),
+                              child: Text(
+                                t.publish_modal_publish,
+                                style: const TextStyle(color: Colors.white),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: kDefaultPadding / 2),
-                      OutlinedButton(
-                        onPressed: () => _publish(true),
-                        child: Text(t.publish_modal_save_draft),
-                      ),
-                    ],
-                  ),
-                const SizedBox(height: kDefaultPadding / 2),
-              ],
-            ),
+              ),
+            ],
           ),
         );
       },

@@ -23,13 +23,7 @@ void main() {
           TranslationProvider(
             child: MaterialApp(
               localizationsDelegates: GlobalMaterialLocalizations.delegates,
-              supportedLocales: const [
-                Locale('en'),
-                Locale('es'),
-                Locale('fr'),
-                Locale('ja'),
-                Locale('zh'),
-              ],
+              supportedLocales: AppLocaleUtils.supportedLocales,
               locale: Locale(locale.languageCode),
               builder: (context, child) => MediaQuery(
                 data: MediaQuery.of(

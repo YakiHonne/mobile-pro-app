@@ -81,10 +81,19 @@ class ContentFilterRow extends StatelessWidget {
     else
       GestureDetector(
         onTap: () => cubit.refresh(),
-        child: AppIcon(
-          FeatureIcons.refresh,
-          size: 18,
-          color: theme.highlightColor,
+        child: Container(
+          height: 32,
+          width: 32,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(kDefaultPadding),
+            border: Border.all(color: theme.dividerColor),
+          ),
+          child: AppIcon(
+            FeatureIcons.refresh,
+            size: 18,
+            color: theme.highlightColor,
+          ),
         ),
       ),
   ];
@@ -155,9 +164,10 @@ class _TabChip extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
+        height: 32,
+        alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(
           horizontal: kDefaultPadding / 2 + 2,
-          vertical: kDefaultPadding / 4,
         ),
         decoration: BoxDecoration(
           color: selected ? theme.primaryColor : Colors.transparent,
@@ -186,26 +196,33 @@ class _NoteFilterChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cubit = context.read<ContentCubit>();
-    final isScheduled = state.noteFilter == ContentNoteFilter.scheduled;
+    final filter = state.noteFilter;
 
     return PullDownButton(
       routeTheme: PullDownMenuRouteTheme(backgroundColor: theme.cardColor),
       itemBuilder: (_) => [
         PullDownMenuItem.selectable(
           title: context.t.content_filter_live,
-          selected: !isScheduled,
+          selected: filter == ContentNoteFilter.live,
           onTap: () => cubit.switchNoteFilter(ContentNoteFilter.live),
         ),
         PullDownMenuItem.selectable(
           title: context.t.content_filter_scheduled,
-          selected: isScheduled,
+          selected: filter == ContentNoteFilter.scheduled,
           onTap: () => cubit.switchNoteFilter(ContentNoteFilter.scheduled),
+        ),
+        PullDownMenuItem.selectable(
+          title: context.t.content_filter_premium,
+          selected: filter == ContentNoteFilter.premium,
+          onTap: () => cubit.switchNoteFilter(ContentNoteFilter.premium),
         ),
       ],
       buttonBuilder: (_, showMenu) => _FilterButton(
-        label: isScheduled
-            ? context.t.content_filter_scheduled
-            : context.t.content_filter_live,
+        label: switch (filter) {
+          ContentNoteFilter.scheduled => context.t.content_filter_scheduled,
+          ContentNoteFilter.premium => context.t.content_filter_premium,
+          ContentNoteFilter.live => context.t.content_filter_live,
+        },
         onTap: showMenu,
       ),
     );
@@ -220,28 +237,36 @@ class _ArticleFilterChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cubit = context.read<ContentCubit>();
-    final isDrafts = state.articleFilter == ContentArticleFilter.drafts;
+    final filter = state.articleFilter;
 
     return PullDownButton(
       routeTheme: PullDownMenuRouteTheme(backgroundColor: theme.cardColor),
       itemBuilder: (_) => [
         PullDownMenuItem.selectable(
           title: context.t.content_filter_published,
-          selected: !isDrafts,
+          selected: filter == ContentArticleFilter.published,
           onTap: () =>
               cubit.switchContentArticleFilter(ContentArticleFilter.published),
         ),
         PullDownMenuItem.selectable(
           title: context.t.content_filter_drafts,
-          selected: isDrafts,
+          selected: filter == ContentArticleFilter.drafts,
           onTap: () =>
               cubit.switchContentArticleFilter(ContentArticleFilter.drafts),
         ),
+        PullDownMenuItem.selectable(
+          title: context.t.content_filter_premium,
+          selected: filter == ContentArticleFilter.premium,
+          onTap: () =>
+              cubit.switchContentArticleFilter(ContentArticleFilter.premium),
+        ),
       ],
       buttonBuilder: (_, showMenu) => _FilterButton(
-        label: isDrafts
-            ? context.t.content_filter_drafts
-            : context.t.content_filter_published,
+        label: switch (filter) {
+          ContentArticleFilter.drafts => context.t.content_filter_drafts,
+          ContentArticleFilter.premium => context.t.content_filter_premium,
+          ContentArticleFilter.published => context.t.content_filter_published,
+        },
         onTap: showMenu,
       ),
     );
@@ -302,10 +327,9 @@ class _FilterButton extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: kDefaultPadding / 2,
-          vertical: kDefaultPadding / 4,
-        ),
+        height: 32,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: kDefaultPadding / 2),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(kDefaultPadding),
           border: Border.all(color: theme.dividerColor),

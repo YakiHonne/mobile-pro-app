@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../../desktop/desktop_route_dropper.dart';
+import '../../i18n/translations/translations.g.dart';
 import '../../logic/settings_cubit/identity_storage_failure.dart';
 import '../../utils/desktop_platform.dart';
 import '../../utils/desktop_window_inset.dart';
@@ -43,13 +44,7 @@ class IdentityStorageFailureApp extends StatelessWidget {
         rootBuilder: (_) => body,
       ),
       routes: isDesktopPlatform ? {'/': (_) => body} : {},
-      supportedLocales: const [
-        Locale('en'),
-        Locale('es'),
-        Locale('fr'),
-        Locale('ja'),
-        Locale('zh'),
-      ],
+      supportedLocales: AppLocaleUtils.supportedLocales,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: isDesktopPlatform ? null : body,
     );

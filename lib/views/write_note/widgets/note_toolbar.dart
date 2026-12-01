@@ -82,7 +82,7 @@ class NoteToolbar extends StatelessWidget {
               const SizedBox(width: kDefaultPadding / 2),
               if (!isDesktopPlatform)
                 AppIcon(
-                  FeatureIcons.reward,
+                  FeatureIcons.crown,
                   size: 16,
                   color: isPremium ? theme.primaryColor : theme.highlightColor,
                 ),

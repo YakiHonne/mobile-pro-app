@@ -9,6 +9,7 @@ import 'package:image_gallery_saver_plus/image_gallery_saver_plus.dart';
 import 'package:nostr_core_enhanced/models/models.dart';
 import 'package:nostr_core_enhanced/nostr/nostr.dart';
 import 'package:nostr_core_enhanced/utils/utils.dart';
+import 'package:yaki_pro/models/app_client_model.dart';
 import 'package:yaki_pro/models/article_model.dart';
 import 'package:yaki_pro/models/curation_model.dart';
 import 'package:yaki_pro/models/picture_model.dart';
@@ -547,9 +548,16 @@ String sanitizeContent(String content) {
 }
 
 List<String> getClientTag() {
-  final appClients = settingsCubit.state.appClients.values
-      .where((element) => element.pubkey == yakihonneHex)
-      .toList();
+  List<AppClientModel> appClients;
+
+  try {
+    appClients = settingsCubit.state.appClients.values
+        .where((element) => element.pubkey == yakihonneHex)
+        .toList();
+  } catch (_) {
+    // settingsCubit is late and stays unset when a cubit is tested in isolation.
+    appClients = [];
+  }
 
   return [
     'client',

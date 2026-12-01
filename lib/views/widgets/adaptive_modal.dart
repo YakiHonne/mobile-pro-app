@@ -14,6 +14,7 @@ Future<T?> showAdaptiveModal<T>({
   bool enableDrag = true,
   Color? backgroundColor,
   double? elevation,
+  ShapeBorder? shape,
   double dialogWidth = 560,
   double? dialogHeight,
 }) {
@@ -28,6 +29,7 @@ Future<T?> showAdaptiveModal<T>({
       enableDrag: enableDrag,
       backgroundColor: backgroundColor,
       elevation: elevation,
+      shape: shape,
     );
   }
 
