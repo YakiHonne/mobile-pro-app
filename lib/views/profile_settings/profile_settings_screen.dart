@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../logic/profile_settings_cubit/profile_settings_cubit.dart';
 import '../../utils/bot_toast_util.dart';
+import '../../utils/desktop_platform.dart';
 import '../../utils/utils.dart';
 import '../pricing/premium_gate.dart';
 import '../widgets/app_icon.dart';
@@ -37,54 +38,81 @@ class ProfileSettingsScreen extends HookWidget {
     return BlocProvider(
       create: (context) => ProfileSettingsCubit(),
       child: YakiGlassScaffold(
-        appBar: YakiGlassNavAppBar(title: context.t.editProfile),
+        appBar: isDesktopPlatform
+            ? null
+            : YakiGlassNavAppBar(title: context.t.editProfile),
         body: SafeArea(
           top: false,
-          child: ReadableColumn(
-            maxWidth: 600,
-            child: Column(
-              children: [
-                Expanded(
-                  child: CustomScrollView(
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: SizedBox(
-                          height: yakiGlassScaffoldTopInset(context),
-                        ),
-                      ),
-                      const SliverToBoxAdapter(child: ProfileSettingsMedia()),
-                      SliverPadding(
-                        padding: const EdgeInsets.all(kDefaultPadding / 2),
-                        sliver: SliverToBoxAdapter(
-                          child: ProfileSettingsMetadata(
-                            description: description,
-                            name: name,
-                            displayName: displayName,
-                            website: website,
-                            nip05: nip05,
-                            lud16: lud16,
-                            cover: cover,
-                            picture: picture,
+          child: Stack(
+            children: [
+              ReadableColumn(
+                maxWidth: 600,
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: CustomScrollView(
+                        slivers: [
+                          SliverToBoxAdapter(
+                            child: SizedBox(
+                              height: isDesktopPlatform
+                                  ? 0
+                                  : yakiGlassScaffoldTopInset(context),
+                            ),
                           ),
-                        ),
+                          const SliverToBoxAdapter(
+                            child: ProfileSettingsMedia(),
+                          ),
+                          SliverPadding(
+                            padding: const EdgeInsets.all(kDefaultPadding / 2),
+                            sliver: SliverToBoxAdapter(
+                              child: ProfileSettingsMetadata(
+                                description: description,
+                                name: name,
+                                displayName: displayName,
+                                website: website,
+                                nip05: nip05,
+                                lud16: lud16,
+                                cover: cover,
+                                picture: picture,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
+                    _UpdateButton(
+                      fields: {
+                        'about': description,
+                        'displayName': displayName,
+                        'name': name,
+                        'website': website,
+                        'nip05': nip05,
+                        'lud16': lud16,
+                        'picture': picture,
+                        'banner': cover,
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              if (isDesktopPlatform)
+                Positioned(
+                  left: kDefaultPadding / 2,
+                  top: kDefaultPadding / 2,
+                  child: IconButton(
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).backButtonTooltip,
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: const Icon(LucideIcons.chevronLeft),
+                    style: IconButton.styleFrom(
+                      backgroundColor: Theme.of(
+                        context,
+                      ).scaffoldBackgroundColor.withValues(alpha: 0.8),
+                    ),
                   ),
                 ),
-                _UpdateButton(
-                  fields: {
-                    'about': description,
-                    'displayName': displayName,
-                    'name': name,
-                    'website': website,
-                    'nip05': nip05,
-                    'lud16': lud16,
-                    'picture': picture,
-                    'banner': cover,
-                  },
-                ),
-              ],
-            ),
+            ],
           ),
         ),
       ),

@@ -80,7 +80,6 @@ class _SubscribersBodyState extends State<_SubscribersBody>
         final topInset = widget.topInsetOverride ?? insets?.topInset ?? 0;
 
         return ReadableColumn(
-          maxWidth: isDesktopPlatform ? 1200 : 720,
           child: RefreshIndicator(
             onRefresh: () => context.read<SubscribersCubit>().load(),
             child: CustomScrollView(

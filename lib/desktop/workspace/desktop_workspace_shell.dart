@@ -180,11 +180,8 @@ class _DesktopWorkspaceShellState extends State<DesktopWorkspaceShell>
     }
   }
 
-  void _resize(double width, double maximum) {
-    final next = width.clamp(
-      widget.paneController == null ? 320.0 : 400.0,
-      maximum,
-    );
+  void _resize(double width, double minimum, double maximum) {
+    final next = width.clamp(minimum, maximum);
     setState(() {
       _requestedWidth = next;
       if (widget.paneController != null && _splitAvailable > 0) {
@@ -284,10 +281,14 @@ class _DesktopWorkspaceShellState extends State<DesktopWorkspaceShell>
           0.0,
           double.infinity,
         );
-        final minCompanion = widget.paneController == null ? 320.0 : 400.0;
         final maxCompanion = widget.paneController == null
             ? (constraints.maxWidth - railWidth - 408).clamp(320.0, 520.0)
-            : (_splitAvailable - 400).clamp(400.0, double.infinity);
+            : ((_splitAvailable - 1) / 2).clamp(0.0, 600.0);
+        // Near the split breakpoint, allow the companion to dip just below
+        // 400 so the main pane remains strictly wider.
+        final minCompanion = widget.paneController == null
+            ? 320.0
+            : maxCompanion.clamp(0.0, 400.0);
         final desired =
             widget.paneController != null && _requestedFraction != null
             ? _splitAvailable * _requestedFraction!
@@ -605,6 +606,7 @@ class _DesktopWorkspaceShellState extends State<DesktopWorkspaceShell>
                                             onInvoke: (intent) {
                                               _resize(
                                                 companionWidth + intent.delta,
+                                                minCompanion,
                                                 maxCompanion,
                                               );
                                               return null;
@@ -636,10 +638,12 @@ class _DesktopWorkspaceShellState extends State<DesktopWorkspaceShell>
                                       ),
                                       onIncrease: () => _resize(
                                         companionWidth + 20,
+                                        minCompanion,
                                         maxCompanion,
                                       ),
                                       onDecrease: () => _resize(
                                         companionWidth - 20,
+                                        minCompanion,
                                         maxCompanion,
                                       ),
                                       child: Listener(
@@ -658,6 +662,7 @@ class _DesktopWorkspaceShellState extends State<DesktopWorkspaceShell>
                                               _resize(
                                                 companionWidth -
                                                     details.delta.dx,
+                                                minCompanion,
                                                 maxCompanion,
                                               ),
                                           onDoubleTap: () => _resetWidth(),

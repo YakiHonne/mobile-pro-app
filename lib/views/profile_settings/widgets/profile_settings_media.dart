@@ -39,23 +39,25 @@ class ProfileSettingsMedia extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      TextButton(
-                        onPressed: () => context
-                            .read<ProfileSettingsCubit>()
-                            .setMetadataMedia(false),
-                        style: TextButton.styleFrom(
-                          backgroundBuilder: (_, _, child) => child!,
-                          backgroundColor: Theme.of(
-                            context,
-                          ).scaffoldBackgroundColor.withValues(alpha: 0.8),
-                        ),
-                        child: Text(
-                          state.bannerLink.isEmpty
-                              ? context.t.addCover.capitalizeFirst()
-                              : context.t.editCover.capitalizeFirst(),
-                          style: Theme.of(
-                            context,
-                          ).textTheme.labelMedium!.copyWith(height: 1),
+                      Flexible(
+                        child: TextButton(
+                          onPressed: () => context
+                              .read<ProfileSettingsCubit>()
+                              .setMetadataMedia(false),
+                          style: TextButton.styleFrom(
+                            backgroundBuilder: (_, _, child) => child!,
+                            backgroundColor: Theme.of(
+                              context,
+                            ).scaffoldBackgroundColor.withValues(alpha: 0.8),
+                          ),
+                          child: Text(
+                            state.bannerLink.isEmpty
+                                ? context.t.addCover.capitalizeFirst()
+                                : context.t.editCover.capitalizeFirst(),
+                            style: Theme.of(
+                              context,
+                            ).textTheme.labelMedium!.copyWith(height: 1),
+                          ),
                         ),
                       ),
                       if (state.bannerLink.isNotEmpty) _bannerButton(context),
