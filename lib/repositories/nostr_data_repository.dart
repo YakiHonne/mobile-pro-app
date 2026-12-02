@@ -140,39 +140,55 @@ class NostrDataRepository {
   }
 
   Future<void> loadRemoteSigners() async {
-    final signers = await localDatabaseRepository.getRemoteSigners();
-    if (signers != null) {
-      final decoded = List<String>.from(jsonDecode(signers));
-
-      final signersObjects = decoded
-          .map(
-            (e) => RemoteEventSigner.fromJson(
-              jsonString: e,
-              nc: nc,
-              onAuth: (url, isAuthOpen) {
-                launchRemoteSignerAuth(
-                  url: url,
-                  onDismissed: () {
-                    isAuthOpen = false;
-                  },
-                );
-              },
-            ),
-          )
-          .toList();
-
-      remoteSigners = {for (final s in signersObjects) s.publicKey: s};
+    final List<String> decoded;
+    try {
+      final signers = await localDatabaseRepository.getRemoteSigners();
+      if (signers == null) return;
+      decoded = List<String>.from(jsonDecode(signers));
+    } catch (e) {
+      lg.i(e);
+      return;
     }
+
+    final loaded = <String, RemoteEventSigner>{};
+    for (final entry in decoded) {
+      try {
+        final signer = RemoteEventSigner.fromJson(
+          jsonString: entry,
+          nc: nc,
+          onAuth: (url, isAuthOpen) {
+            launchRemoteSignerAuth(
+              url: url,
+              onDismissed: () {
+                isAuthOpen = false;
+              },
+            );
+          },
+        );
+        loaded[signer.publicKey] = signer;
+      } catch (e) {
+        lg.i(e);
+      }
+    }
+    remoteSigners = loaded;
   }
 
   Future<void> addRemoteSigner(RemoteEventSigner signer) async {
     remoteSigners[signer.publicKey] = signer;
-    final signers = remoteSigners.values.toList();
-
-    localDatabaseRepository.setRemoteSigners(
-      jsonEncode(signers.map((e) => e.toJson()).toList()),
-    );
+    await _persistRemoteSigners();
   }
+
+  /// Drops the signer's bunker credentials from memory and secure storage so a
+  /// logged-out account's secret doesn't outlive its session.
+  Future<void> removeRemoteSigner(String pubkey) async {
+    if (remoteSigners.remove(pubkey) == null) return;
+    await _persistRemoteSigners();
+  }
+
+  Future<void> _persistRemoteSigners() => localDatabaseRepository
+      .setRemoteSigners(
+        jsonEncode(remoteSigners.values.map((e) => e.toJson()).toList()),
+      );
 
   CommonFeedTypes getCommonFeedType(String type) {
     return CommonFeedTypes.values.firstWhere(

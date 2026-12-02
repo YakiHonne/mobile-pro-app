@@ -6,6 +6,7 @@ import 'package:equatable/equatable.dart';
 import 'package:nostr_core_enhanced/nostr/nostr.dart';
 import 'package:nostr_core_enhanced/utils/utils.dart';
 import 'package:yaki_pro/models/base_model.dart';
+import 'package:yaki_pro/models/tag_parsing.dart';
 
 import '../utils/utils.dart';
 
@@ -72,6 +73,8 @@ class Article extends Equatable implements BaseEventModel {
     final List<String> pTags = [];
 
     for (final tag in event.tags) {
+      if (tag.isEmpty) continue;
+
       if (tag.first == 'd' && tag.length > 1 && identifier.isEmpty) {
         identifier = tag[1].trim();
       } else if (tag.first == 't' && tag.length > 1) {
@@ -96,16 +99,8 @@ class Article extends Equatable implements BaseEventModel {
         isSensitive = true;
       } else if (tag.first == 'nip63') {
         isPremium = true;
-      } else if (tag.first == 'published_at') {
-        final time = tag[1];
-
-        if (time.isNotEmpty) {
-          final t = num.tryParse(time)?.toInt() ?? event.createdAt;
-
-          publishedAt = DateTime.fromMillisecondsSinceEpoch(
-            time.length <= 10 ? t * 1000 : t,
-          );
-        }
+      } else if (tag.first == 'published_at' && tag.length > 1) {
+        publishedAt = parseTagTimestamp(tag[1]) ?? publishedAt;
       }
     }
 
@@ -129,6 +124,37 @@ class Article extends Equatable implements BaseEventModel {
       stringifiedEvent: event.toJsonString(),
       relays: relay != null ? {relay} : {},
     );
+  }
+
+  String get address => '${EventKind.LONG_FORM}:$pubkey:$identifier';
+
+  List<List<String>> get goalTags {
+    try {
+      final event = Event.fromJson(
+        jsonDecode(stringifiedEvent) as Map<String, dynamic>,
+      );
+      return event.tags
+          .where((tag) => tag.length >= 2 && tag.first == 'goal')
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  List<String>? goalTagForVersion(Event? publishedVersion) {
+    final timestamp = createdAt.millisecondsSinceEpoch ~/ 1000;
+    if (publishedVersion != null &&
+        publishedVersion.kind == EventKind.LONG_FORM &&
+        publishedVersion.pubkey == pubkey &&
+        publishedVersion.dTag == identifier &&
+        (publishedVersion.createdAt > timestamp ||
+            (publishedVersion.createdAt == timestamp &&
+                publishedVersion.id.compareTo(id) <= 0))) {
+      return publishedVersion.tags
+          .where((tag) => tag.length >= 2 && tag.first == 'goal')
+          .firstOrNull;
+    }
+    return goalTags.firstOrNull;
   }
 
   String getNaddr() {
@@ -178,15 +204,33 @@ class Article extends Equatable implements BaseEventModel {
       'isPremium': isPremium,
       'isDraft': isDraft,
       'pTags': pTags,
+      'zapSplits': zapsSplits.map((e) => e.toMap()).toList(),
       'stringifiedEvent': stringifiedEvent,
     };
+  }
+
+  static List<ZapSplit> _zapSplitsFromMap(Object? raw) {
+    if (raw is! List) return const [];
+    final splits = <ZapSplit>[];
+    for (final item in raw) {
+      if (item is ZapSplit) {
+        splits.add(item);
+      } else if (item is Map) {
+        final pubkey = item['pubkey'];
+        final percentage = item['percentage'];
+        if (pubkey is String && percentage is num) {
+          splits.add(ZapSplit(pubkey: pubkey, percentage: percentage.toInt()));
+        }
+      }
+    }
+    return splits;
   }
 
   factory Article.fromMap(Map<String, dynamic> map) {
     return Article(
       id: map['articleId'] as String,
       identifier: map['identifier'] as String,
-      zapsSplits: List<ZapSplit>.from(map['zapSplits'] as List? ?? []),
+      zapsSplits: _zapSplitsFromMap(map['zapSplits']),
       pubkey: map['pubKey'] as String,
       title: map['title'] as String,
       summary: map['summary'] as String,

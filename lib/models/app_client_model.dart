@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import 'package:nostr_core_enhanced/nostr/nostr.dart';
 
 import '../utils/enums.dart';
+import 'tag_parsing.dart';
 
 class AppClientModel extends Equatable {
   final String identifier;
@@ -39,6 +40,7 @@ class AppClientModel extends Equatable {
 
     for (final tag in event.tags) {
       final tagLength = tag.length;
+      if (tagLength == 0) continue;
 
       if (tag.first == 'd' && tagLength > 1 && identifier.isEmpty) {
         identifier = tag[1];
@@ -55,14 +57,8 @@ class AppClientModel extends Equatable {
         if (kind != null) {
           supportedKinds.add(kind);
         }
-      } else if (tag.first == 'published_at') {
-        final time = tag[1];
-
-        publishedAt = DateTime.fromMillisecondsSinceEpoch(
-          time.length <= 10
-              ? num.parse(time).toInt() * 1000
-              : num.parse(time).toInt(),
-        );
+      } else if (tag.first == 'published_at' && tagLength > 1) {
+        publishedAt = parseTagTimestamp(tag[1]) ?? publishedAt;
       } else if ((tag.first == 'web' ||
               tag.first == 'ios' ||
               tag.first == 'android' ||

@@ -16,6 +16,7 @@ class EnergyMapperCubit extends Cubit<EnergyMapperState> {
   }
 
   Future<void> analyze(String content) async {
+    if (state.isLoading) return;
     if (content.trim().isEmpty) {
       emit(const EnergyMapperState());
       return;
@@ -36,7 +37,12 @@ class EnergyMapperCubit extends Cubit<EnergyMapperState> {
       );
 
       if (data == null) {
-        emit(state.copyWith(isLoading: false, error: () => 'Failed'));
+        emit(
+          state.copyWith(
+            isLoading: false,
+            error: () => t.energy_mapper_error,
+          ),
+        );
         await _warnIfLimitReached();
         return;
       }
@@ -66,7 +72,9 @@ class EnergyMapperCubit extends Cubit<EnergyMapperState> {
       refreshUsageAfterCall();
     } catch (e) {
       lg.i(e);
-      emit(state.copyWith(isLoading: false, error: () => e.toString()));
+      emit(
+        state.copyWith(isLoading: false, error: () => t.energy_mapper_error),
+      );
       await _warnIfLimitReached();
     }
   }

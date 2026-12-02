@@ -43,7 +43,14 @@ class MediaServersCubit extends Cubit<MediaServersState> {
         ),
       );
 
-  final dio = Dio();
+  // Uploads stream a whole file, so send gets far more room than connect.
+  final dio = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 30),
+      sendTimeout: const Duration(minutes: 2),
+    ),
+  );
   final blurredImages = <String, String>{};
 
   static const Map<MediaServer, ServerConfig> _serverConfigs = {
@@ -69,7 +76,12 @@ class MediaServersCubit extends Cubit<MediaServersState> {
     await Future.wait([loadMediaManager(), fetchBlossomServers()]);
   }
 
+  /// Bumped by [reset] so a relay fetch started for a previous account can
+  /// tell it is stale.
+  int _generation = 0;
+
   void reset() {
+    _generation++;
     _updateState(
       activeBlossomServer: '',
       activeRegularServer: '',
@@ -141,12 +153,18 @@ class MediaServersCubit extends Cubit<MediaServersState> {
     final success = await _updateBlossomServersOnNostr(servers);
 
     if (success) {
+      // The active server is always the head of the list.
+      final activeBlossomServer = servers.isEmpty
+          ? ''
+          : index == 0
+          ? servers.first
+          : state.activeBlossomServer;
       _updateState(
-        activeBlossomServer: index == 0 && servers.isNotEmpty
-            ? servers.first
-            : null,
+        activeBlossomServer: activeBlossomServer,
         blossomServers: servers,
+        isBlossomActive: servers.isEmpty ? false : null,
       );
+      if (servers.isEmpty) updateMediaManager(isBlossomActive: false);
     } else {
       _showError(gc.t.errorDeleteBlossom);
     }
@@ -160,6 +178,7 @@ class MediaServersCubit extends Cubit<MediaServersState> {
     }
 
     final pubkey = currentSigner!.getPublicKey();
+    final generation = _generation;
 
     final event = await NostrFunctionsRepository.getEventById(
       isIdentifier: false,
@@ -167,6 +186,12 @@ class MediaServersCubit extends Cubit<MediaServersState> {
       kinds: [EventKind.BLOSSOM_SET],
       source: EventsSource.relays,
     );
+
+    // The account changed or logged out while the relays answered; the list
+    // belongs to the previous one.
+    if (generation != _generation || currentSigner?.getPublicKey() != pubkey) {
+      return;
+    }
 
     if (event != null) {
       nc.db.saveEvent(event);
@@ -927,6 +952,9 @@ class MediaServersCubit extends Cubit<MediaServersState> {
     final dio = Dio(
       BaseOptions(
         contentType: 'multipart/form-data',
+        connectTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(minutes: 1),
+        sendTimeout: const Duration(minutes: 2),
         baseUrl: config.baseUrl,
         headers: {'Authorization': 'Nostr $base64Str'},
       ),

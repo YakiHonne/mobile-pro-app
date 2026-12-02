@@ -7,7 +7,7 @@ Where the YakiHonne mobile app is the reader's side of the network, YakiPro is
 the writer's side: a long-form editor, a paid-subscription business, and the
 analytics to run it — all keyed to a Nostr identity you own outright.
 
-**Current version:** 1.0.0+10 · Android and iOS
+**Current version:** 1.0.2+15 · Android and iOS
 
 ## Why it exists
 

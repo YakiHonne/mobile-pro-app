@@ -6,6 +6,7 @@ import 'package:equatable/equatable.dart';
 import 'package:nostr_core_enhanced/nostr/nostr.dart';
 import 'package:nostr_core_enhanced/utils/utils.dart';
 import 'package:yaki_pro/models/base_model.dart';
+import 'package:yaki_pro/models/tag_parsing.dart';
 import 'package:yaki_pro/models/zap_split_model.dart';
 
 import '../utils/utils.dart';
@@ -73,6 +74,8 @@ class Curation extends Equatable implements BaseEventModel {
     final List<String> tags = [];
 
     for (final tag in event.tags) {
+      if (tag.isEmpty) continue;
+
       if (tag.first == 'd' && tag.length > 1 && identifier.isEmpty) {
         identifier = tag[1];
       } else if (tag.first == 'title' && tag.length > 1) {
@@ -90,7 +93,7 @@ class Curation extends Equatable implements BaseEventModel {
         if (c != null) {
           eventsIds.add(c);
         }
-      } else if (tag.first == 'zap' && tag.length > 1) {
+      } else if (tag.first == 'zap' && tag.length > 3) {
         zaps.add(
           ZapSplit(pubkey: tag[1], percentage: int.tryParse(tag[3]) ?? 0),
         );
@@ -98,16 +101,8 @@ class Curation extends Equatable implements BaseEventModel {
           tag.length > 1 &&
           tag[1] == 'content-warning') {
         isSensitive = true;
-      } else if (tag.first == 'published_at') {
-        final time = tag[1];
-
-        if (time.isNotEmpty) {
-          publishedAt = DateTime.fromMillisecondsSinceEpoch(
-            time.length <= 10
-                ? num.parse(time).toInt() * 1000
-                : num.parse(time).toInt(),
-          );
-        }
+      } else if (tag.first == 'published_at' && tag.length > 1) {
+        publishedAt = parseTagTimestamp(tag[1]) ?? publishedAt;
       }
     }
 

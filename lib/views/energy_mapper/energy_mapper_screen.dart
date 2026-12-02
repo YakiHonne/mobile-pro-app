@@ -99,8 +99,10 @@ class _EnergyMapperSheetState extends State<_EnergyMapperSheet> {
                   const Divider(height: 1),
                   if (state.isLoading)
                     _buildSkeleton(theme)
+                  else if (state.error != null)
+                    _buildMessage(theme, state.error!)
                   else if (state.sentences.isEmpty)
-                    _buildEmpty(theme)
+                    _buildMessage(theme, t.energy_mapper_empty)
                   else ...[
                     EnergyLineChart(
                       sentences: state.sentences,
@@ -206,7 +208,7 @@ class _EnergyMapperSheetState extends State<_EnergyMapperSheet> {
     );
   }
 
-  Widget _buildEmpty(ThemeData theme) {
+  Widget _buildMessage(ThemeData theme, String message) {
     return Padding(
       padding: const EdgeInsets.symmetric(
         vertical: kDefaultPadding * 1.5,
@@ -214,7 +216,7 @@ class _EnergyMapperSheetState extends State<_EnergyMapperSheet> {
       ),
       child: Center(
         child: Text(
-          t.energy_mapper_empty,
+          message,
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 14, color: theme.highlightColor),
         ),

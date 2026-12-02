@@ -217,6 +217,8 @@ class PictureModel extends Equatable implements BaseEventModel {
     String languageCode = '';
 
     for (final tag in e.tags) {
+      if (tag.isEmpty) continue;
+
       if (tag.first == 'title' && tag.length > 1) {
         title = tag[1];
       } else if (tag.first == 'imeta') {
