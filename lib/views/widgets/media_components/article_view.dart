@@ -16,6 +16,7 @@ import '../glass/yaki_glass_nav_app_bar.dart';
 import '../glass/yaki_glass_scaffold.dart';
 import '../mark_down_widget.dart';
 import '../profile_picture.dart';
+import '../zap_goal_view.dart';
 
 // Reading measure for the article column: on a phone the screen is narrower
 // than this so it's a no-op; it only kicks in on larger screens (tablets).
@@ -202,6 +203,12 @@ class _ArticleBody extends StatelessWidget {
             ),
           ],
         ),
+        if (!article.isDraft)
+          MetadataProvider(
+            pubkey: article.pubkey,
+            child: (metadata, _) =>
+                ZapGoalView(owner: metadata, article: article),
+          ),
 
         // Summary
         if (article.summary.trim().isNotEmpty) ...[

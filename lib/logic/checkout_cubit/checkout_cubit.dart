@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -106,6 +107,10 @@ class CheckoutCubit extends Cubit<CheckoutState> {
 
   final PricingPlan plan;
   final CheckoutMethod method;
+
+  /// Covers the LNURL metadata and invoice requests together.
+  @visibleForTesting
+  static const lightningSetupTimeout = Duration(seconds: 40);
 
   StreamSubscription<List<PurchaseDetails>>? _iapSub;
   PurchaseDetails? _androidPurchase;
@@ -547,8 +552,17 @@ class CheckoutCubit extends Cubit<CheckoutState> {
       return;
     }
 
+    // The paying phase is unpoppable; a stalled LNURL host must not trap the
+    // user. Cancelled once the invoice is handed to the sheet.
+    _stuck?.cancel();
+    _stuck = Timer(CheckoutCubit.lightningSetupTimeout, () {
+      if (state.phase == CheckoutPhase.paying) {
+        _fail(t.pricing_error_ln_fetch);
+      }
+    });
+
     final lnurlp = await HttpFunctionsRepository.lnurlpFetch(lnAddr);
-    if (isClosed) return;
+    if (isClosed || state.phase != CheckoutPhase.paying) return;
     final callback = lnurlp?['callback'] as String?;
     if (callback == null) {
       _fail(
@@ -565,11 +579,12 @@ class CheckoutCubit extends Cubit<CheckoutState> {
       amountSats: plan.satsRaw,
       comment: jsonEncode({'plan': plan.plan, 'pubkey': pubkey}),
     );
-    if (isClosed) return;
+    if (isClosed || state.phase != CheckoutPhase.paying) return;
     if (invoice == null) {
       _fail(t.pricing_error_ln_invoice);
       return;
     }
+    _stuck?.cancel();
     // The screen listens for this and opens the invoice sheet.
     _emit(state.copyWith(invoice: invoice));
   }

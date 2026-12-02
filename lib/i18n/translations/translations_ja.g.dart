@@ -996,6 +996,28 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get manage => '管理';
 	@override String get exportAllWallets => 'すべてのウォレットをエクスポート';
 	@override String get deleteWalletLocalOnly => '削除されるのはこのデバイスからのみです。接続文字列は再発行できないため、先にエクスポートしてください。';
+	@override String get addZapGoal => 'Zap目標を追加';
+	@override String get zapGoalLabel => 'Zap目標';
+	@override String get zapGoalHelp => 'sats単位で目標を設定し、Zapで支援してもらいましょう。';
+	@override String get zapGoalAmount => '目標額';
+	@override String get zapGoalDescription => 'この目標は何のためですか？';
+	@override String get zapGoalEndDate => '終了日を追加（任意）';
+	@override String get zapGoalUpgrade => '1,000,000 satsを超える目標を設定するには、BasicまたはPremiumにアップグレードしてください。';
+	@override String get zapGoalWalletRequired => '目標を作成するには、NostrのZapに対応したLightningアドレスを追加してください。';
+	@override String get invalidZapGoal => '正の金額と説明を入力してください。終了日を指定する場合は未来の日付にしてください。';
+	@override String get replaceZapGoal => '置き換える';
+	@override String get keepZapGoal => '目標を維持';
+	@override String get zapGoalWillRemove => '公開時にこの目標は削除されます。すでに受け取ったsatsはウォレットに残ります。';
+	@override String get zapGoalWillReplace => '公開時に、新しい目標がこの目標を置き換えます。';
+	@override String get zapGoalReached => '目標達成';
+	@override String get zapGoalUnverified => '進捗を確認できません';
+	@override String zapGoalEnds({required Object date}) => '${date}に終了';
+	@override String zapGoalTally({required Object received, required Object target}) => '${received} / ${target} sats';
+	@override String get contributeZapGoal => '支援する';
+	@override String get sats => 'sats';
+	@override String get zappers => 'Zapした人';
+	@override String get clearDate => '日付をクリア';
+	@override String get relaysNotReached => 'リレーに接続できませんでした';
 }
 
 /// The flat map containing all translations for locale <ja>.
@@ -1965,6 +1987,28 @@ extension on TranslationsJa {
 			'manage' => '管理',
 			'exportAllWallets' => 'すべてのウォレットをエクスポート',
 			'deleteWalletLocalOnly' => '削除されるのはこのデバイスからのみです。接続文字列は再発行できないため、先にエクスポートしてください。',
+			'addZapGoal' => 'Zap目標を追加',
+			'zapGoalLabel' => 'Zap目標',
+			'zapGoalHelp' => 'sats単位で目標を設定し、Zapで支援してもらいましょう。',
+			'zapGoalAmount' => '目標額',
+			'zapGoalDescription' => 'この目標は何のためですか？',
+			'zapGoalEndDate' => '終了日を追加（任意）',
+			'zapGoalUpgrade' => '1,000,000 satsを超える目標を設定するには、BasicまたはPremiumにアップグレードしてください。',
+			'zapGoalWalletRequired' => '目標を作成するには、NostrのZapに対応したLightningアドレスを追加してください。',
+			'invalidZapGoal' => '正の金額と説明を入力してください。終了日を指定する場合は未来の日付にしてください。',
+			'replaceZapGoal' => '置き換える',
+			'keepZapGoal' => '目標を維持',
+			'zapGoalWillRemove' => '公開時にこの目標は削除されます。すでに受け取ったsatsはウォレットに残ります。',
+			'zapGoalWillReplace' => '公開時に、新しい目標がこの目標を置き換えます。',
+			'zapGoalReached' => '目標達成',
+			'zapGoalUnverified' => '進捗を確認できません',
+			'zapGoalEnds' => ({required Object date}) => '${date}に終了',
+			'zapGoalTally' => ({required Object received, required Object target}) => '${received} / ${target} sats',
+			'contributeZapGoal' => '支援する',
+			'sats' => 'sats',
+			'zappers' => 'Zapした人',
+			'clearDate' => '日付をクリア',
+			'relaysNotReached' => 'リレーに接続できませんでした',
 			_ => null,
 		};
 	}

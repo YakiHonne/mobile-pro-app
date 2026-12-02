@@ -8,6 +8,7 @@ import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../../common/functions/payment_stream_parser.dart';
 import '../../../repositories/http_functions_repository.dart';
 import '../../../utils/bot_toast_util.dart';
 import '../../../utils/utils.dart';
@@ -48,24 +49,22 @@ class _LightningInvoiceSheetState extends State<LightningInvoiceSheet> {
         .listen(
           (data) {
             if (data['status'] == 'paid') {
-              final nextSub = data['next_subscription'];
-              _renewsAt = nextSub != null
-                  ? DateTime.fromMillisecondsSinceEpoch(
-                      (nextSub as num).toInt() * 1000,
-                    )
-                  : null;
+              _renewsAt = parseNextSubscription(data['next_subscription']);
               setState(() => _status = LnPayStatus.paid);
               Future.delayed(const Duration(seconds: 2), () {
                 if (mounted) widget.onPaid();
               });
             }
           },
-          onError: (_) {
-            if (_status != LnPayStatus.paid && mounted) {
-              setState(() => _status = LnPayStatus.error);
-            }
-          },
+          onError: (_) => _markStreamLost(),
+          onDone: _markStreamLost,
         );
+  }
+
+  void _markStreamLost() {
+    if (_status != LnPayStatus.paid && mounted) {
+      setState(() => _status = LnPayStatus.error);
+    }
   }
 
   @override

@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.0.2] - 2026-12-02
+
+### Added
+
+- Article Zap Goals (NIP-75): create, replace, or remove funding goals when publishing articles, with live verified progress and supporters in the article reader.
+
+### Fixed
+
+- Startup crashes when the remote cache is slow or offline.
+- Failed offline retries being dropped from the unsent queue.
+- Google and Bunker accounts switching to Amber on Android restart.
+- HTTP client initialization races, cookie conflicts, and header leaks.
+- Publishing stalling on unreachable relays or skipping retry on timeout.
+- Crashes from malformed Nostr event tags and lost article zap splits.
+- AI tools: Second Reader now shows errors and quota limits, and its cache no longer leaks between accounts or content; Energy Mapper shows errors and ignores double taps.
+- Lightning checkout: requests time out, stuck payments are guarded, and the live payment stream recovers reliably.
+- Switching accounts or resetting no longer shows stale Subscription, Content, Analytics, or Media Servers data.
+- Logging out now clears remote signer credentials, survives corrupt saved entries on startup, and always dismisses the loading overlay.
+- Video controller leaks and stuck spinners in shared and fallback players.
+- Blossom requests time out, and deleting the active media server cleans up correctly.
+- Profile settings accept `lud06` Lightning URLs and report signing failures.
+- Creator Plans save and delete errors are now shown.
+- Login, Amber, and Nostr Connect failures now give clear feedback.
+- Spinner contrast in light mode and dialog controller disposal.
+
 ## [1.0.1] - 2026-08-31
 
 ### Added

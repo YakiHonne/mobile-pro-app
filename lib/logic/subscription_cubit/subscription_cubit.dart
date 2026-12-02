@@ -30,38 +30,74 @@ enum RestoreOutcome {
 enum CodeRequestBlock { notLoggedIn, insufficientPoints, limitReached }
 
 class SubscriptionCubit extends Cubit<SubscriptionState> {
-  SubscriptionCubit() : super(const SubscriptionState());
+  SubscriptionCubit({
+    Future<Map<String, dynamic>?> Function()? fetchStatus,
+    Future<YakiProUsageData?> Function()? fetchUsage,
+    String? Function()? signerPubkey,
+  }) : _fetchStatus =
+           fetchStatus ?? HttpFunctionsRepository.yakiProGetSubscriptionStatus,
+       _fetchUsage = fetchUsage ?? HttpFunctionsRepository.yakiProGetUsage,
+       _signerPubkey = signerPubkey ?? (() => currentSigner?.getPublicKey()),
+       super(const SubscriptionState());
+
+  final Future<Map<String, dynamic>?> Function() _fetchStatus;
+  final Future<YakiProUsageData?> Function() _fetchUsage;
+  final String? Function() _signerPubkey;
+
+  /// Bumped by [reset]. A response that finished after the account changed
+  /// carries the previous account's data and is dropped.
+  int _generation = 0;
+
+  @override
+  void emit(SubscriptionState state) {
+    if (!isClosed) super.emit(state);
+  }
+
+  /// Captures the account a request is made for; the returned check reports
+  /// whether the cubit still belongs to it.
+  bool Function() _requestScope() {
+    final generation = _generation;
+    final pubkey = _signerPubkey();
+    return () => generation == _generation && pubkey == _signerPubkey();
+  }
 
   /// Loads both the subscription status and usage data in parallel. Called
   /// when the Subscription screen opens.
   Future<void> loadViewData() async {
+    final isCurrent = _requestScope();
     emit(state.copyWith(refreshing: true, usageRefreshing: true));
-    final results = await Future.wait([
-      HttpFunctionsRepository.yakiProGetSubscriptionStatus(),
-      HttpFunctionsRepository.yakiProGetUsage(),
-    ]);
+    try {
+      final results = await Future.wait([_fetchStatus(), _fetchUsage()]);
+      if (!isCurrent()) return;
 
-    final statusJson = results[0] as Map<String, dynamic>?;
-    final usageData = results[1] as YakiProUsageData?;
+      final statusJson = results[0] as Map<String, dynamic>?;
+      final usageData = results[1] as YakiProUsageData?;
 
-    emit(
-      state.copyWith(
-        subscriptionStatus: statusJson != null
-            ? YakiProSubscriptionStatus.fromJson(statusJson)
-            : state.subscriptionStatus,
-        usageData: usageData,
-        refreshing: false,
-        usageRefreshing: false,
-      ),
-    );
+      emit(
+        state.copyWith(
+          subscriptionStatus: statusJson != null
+              ? YakiProSubscriptionStatus.fromJson(statusJson)
+              : state.subscriptionStatus,
+          usageData: usageData,
+        ),
+      );
+    } catch (e) {
+      lg.i('SubscriptionCubit.loadViewData: $e');
+    } finally {
+      if (isCurrent()) {
+        emit(state.copyWith(refreshing: false, usageRefreshing: false));
+      }
+    }
   }
 
   /// Refetches the subscription status after an action (cancel, resume, plan
   /// change, restore purchases…).
   Future<void> refreshStatus() async {
+    final isCurrent = _requestScope();
     emit(state.copyWith(refreshing: true));
     try {
-      final data = await HttpFunctionsRepository.yakiProGetSubscriptionStatus();
+      final data = await _fetchStatus();
+      if (!isCurrent()) return;
       emit(
         state.copyWith(
           subscriptionStatus: data != null
@@ -72,7 +108,7 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
       );
     } catch (e) {
       lg.i('SubscriptionCubit.refreshStatus: $e');
-      emit(state.copyWith(refreshing: false));
+      if (isCurrent()) emit(state.copyWith(refreshing: false));
     }
   }
 
@@ -83,13 +119,15 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
 
   /// Refetches usage data on demand.
   Future<void> refreshUsage() async {
+    final isCurrent = _requestScope();
     emit(state.copyWith(usageRefreshing: true));
     try {
-      final data = await HttpFunctionsRepository.yakiProGetUsage();
+      final data = await _fetchUsage();
+      if (!isCurrent()) return;
       emit(state.copyWith(usageData: data, usageRefreshing: false));
     } catch (e) {
       lg.i('SubscriptionCubit.refreshUsage: $e');
-      emit(state.copyWith(usageRefreshing: false));
+      if (isCurrent()) emit(state.copyWith(usageRefreshing: false));
     }
   }
 
@@ -364,6 +402,7 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
       (e.response?.data as Map<String, dynamic>?)?['message'] as String?;
 
   void reset() {
+    _generation++;
     emit(const SubscriptionState());
   }
 }

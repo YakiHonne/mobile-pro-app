@@ -125,13 +125,13 @@ class DetailedNoteModel extends Equatable implements BaseEventModel {
           root = false;
           isOriginEtag = false;
           originEventId = tag[1];
-        } else if (tag.first == 'K') {
+        } else if (tag.first == 'K' && tag.length > 1) {
           rootKind = int.tryParse(tag[1]);
-        } else if (tag.first == 'P') {
+        } else if (tag.first == 'P' && tag.length > 1) {
           rootPubkey = tag[1];
-        } else if (tag.first == 'A') {
+        } else if (tag.first == 'A' && tag.length > 1) {
           rootAddress = tag[1];
-        } else if (tag.first == 'E') {
+        } else if (tag.first == 'E' && tag.length > 1) {
           rootId = tag[1];
           if (tag.length > 3) {
             rootPubkey = tag[3];

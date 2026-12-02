@@ -23,7 +23,14 @@ Future<Event?> blossomAuthEvent(String type, {String? hash}) {
 }
 
 class BlossomRepository {
-  final Dio _dio = Dio();
+  // Uploads stream a whole file, so send gets far more room than connect.
+  final Dio _dio = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 30),
+      sendTimeout: const Duration(minutes: 2),
+    ),
+  );
 
   Future<List<BlossomMedia>> fetchMediaList({
     required String serverUrl,

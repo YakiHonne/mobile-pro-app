@@ -17,6 +17,7 @@ import 'package:yaki_pro/logic/contact_list_cubit/contact_list_cubit.dart';
 import 'package:yaki_pro/logic/unsent_events_cubit/unsent_events_cubit.dart';
 import 'package:yaki_pro/logic/video_controller_manager_cubit/video_controller_manager_cubit.dart';
 
+import 'common/functions/signer_selection.dart';
 import 'common/notifications/local_notification_manager.dart';
 import 'common/tracker/umami_tracker.dart';
 import 'logic/analytics_cubit/analytics_cubit.dart';
@@ -83,14 +84,22 @@ class AppInitializer {
   static Future<void> _initializeNostrCore() async {
     nc = NostrCore(loadRemoteCache: false);
     await Future.wait([
-      _initRemoteCache().timeout(const Duration(seconds: 2)),
+      _initRemoteCache().timeout(const Duration(seconds: 2), onTimeout: () {}),
       nc.db.init(),
     ]);
   }
 
+  /// Nothing needs the cache connected before runApp: a slow or offline cache
+  /// finishes connecting in the background.
   static Future<void> _initRemoteCache() async {
-    await nc.initRemoteCache();
-    nc.remoteCacheService.connectCache();
+    try {
+      await nc.initRemoteCache();
+      nc.remoteCacheService.connectCache();
+    } catch (e) {
+      if (kDebugMode) {
+        print('Remote cache init failed: $e');
+      }
+    }
   }
 
   /// Setup all cubits and global state
@@ -166,7 +175,11 @@ class AppInitializer {
 
     nostrRepository = NostrDataRepository();
 
-    await nostrRepository.loadRemoteSigners();
+    try {
+      await nostrRepository.loadRemoteSigners();
+    } catch (e) {
+      lg.i(e);
+    }
   }
 
   /// Initialize all cubits
@@ -210,16 +223,21 @@ class AppInitializer {
         final isExternal = settingsCubit.isExternalSignerKey;
         final publicKey = !isExternal ? Keychain.getPublicKey(key!) : key!;
 
-        if (isExternal && isExternalSignerInstalled) {
-          currentSigner = AmberEventSigner(publicKey);
-        } else if (isExternal &&
-            nostrRepository.remoteSigners[publicKey] != null) {
-          currentSigner = nostrRepository.remoteSigners[publicKey];
-        } else if (!settingsCubit.isExternalSignerKey) {
-          currentSigner = Bip340EventSigner(
-            !isExternal ? key : null,
-            publicKey,
-          );
+        final remoteSigner = nostrRepository.remoteSigners[publicKey];
+        switch (selectRestoredSigner(
+          isExternal: isExternal,
+          isAmberAccount: settingsCubit.isExternalSignerAmber,
+          amberInstalled: isExternalSignerInstalled,
+          hasRemoteSigner: remoteSigner != null,
+        )) {
+          case RestoredSignerKind.amber:
+            currentSigner = AmberEventSigner(publicKey);
+          case RestoredSignerKind.remote:
+            currentSigner = remoteSigner;
+          case RestoredSignerKind.local:
+            currentSigner = Bip340EventSigner(key, publicKey);
+          case RestoredSignerKind.none:
+            break;
         }
 
         nc.setSigner(currentSigner);

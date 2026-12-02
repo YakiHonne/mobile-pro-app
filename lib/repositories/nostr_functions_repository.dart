@@ -1699,6 +1699,55 @@ class NostrFunctionsRepository {
     return true;
   }
 
+  static Future<void> queryEvents(
+    List<Filter> filters,
+    List<String> relays, {
+    int timeOut = 5,
+    int? startingTimeout,
+    bool includeExpired = true,
+    bool closeRelaysOnFinish = true,
+    Duration? connectTimeout,
+    EventsSource source = EventsSource.cacheFirst,
+    NostrCore? core,
+    void Function(Event, String)? eventCallBack,
+    void Function(String, OKEvent, String, List<String>)? eoseCallBack,
+  }) async {
+    final targetRelays = relays.map((e) => Relay.clean(e) ?? e).toList();
+    final client = core ?? nc;
+    final missingRelays = client.missingRelays(targetRelays);
+
+    if (missingRelays.isNotEmpty) {
+      final connectFuture = client.connectRelays(
+        missingRelays,
+        waitForAuth: true,
+      );
+      if (connectTimeout != null) {
+        await connectFuture.timeout(connectTimeout, onTimeout: () {});
+      } else {
+        await connectFuture;
+      }
+    }
+
+    try {
+      await client.doQuery(
+        filters,
+        targetRelays,
+        timeOut: timeOut,
+        startingTimeout: startingTimeout,
+        includeExpired: includeExpired,
+        source: source,
+        eventCallBack: eventCallBack,
+        eoseCallBack: eoseCallBack,
+      );
+    } catch (e) {
+      lg.e('Error querying events: $e');
+    } finally {
+      if (closeRelaysOnFinish && missingRelays.isNotEmpty) {
+        unawaited(client.closeConnect(missingRelays));
+      }
+    }
+  }
+
   // =============================================================================
   // EVENT MANAGEMENT
   // =============================================================================
@@ -1713,15 +1762,14 @@ class NostrFunctionsRepository {
     required Function(bool success) onComplete,
     bool relyOnUnsentEvents = true,
     String? destinationPubkey,
+    void Function(String)? onAccepted,
   }) async {
     final completer = Completer<bool>();
     bool isSuccessful = false;
 
     final missingRelays = nc.missingRelays(relays);
 
-    if (missingRelays.isNotEmpty) {
-      await nc.connectRelays(missingRelays);
-    }
+    await _connectMissingRelays(missingRelays);
 
     nc.sendEvent(
       event,
@@ -1729,6 +1777,7 @@ class NostrFunctionsRepository {
       sendCallBack: (ok, relay, unCompletedRelays) {
         if (ok.status && !isSuccessful) {
           isSuccessful = true;
+          onAccepted?.call(relay);
         }
       },
     );
@@ -1775,6 +1824,22 @@ class NostrFunctionsRepository {
     return completer.future;
   }
 
+  static Future<String?> sendEventToRelay({
+    required Event event,
+    required List<String> relays,
+  }) async {
+    String? acceptedRelay;
+    await _handleEventOperation(
+      event: event,
+      relays: relays.map((url) => Relay.clean(url) ?? url).toSet().toList(),
+      timeout: timerTicks,
+      onComplete: (_) {},
+      relyOnUnsentEvents: false,
+      onAccepted: (relay) => acceptedRelay = relay,
+    );
+    return acceptedRelay;
+  }
+
   /// Sends an event to the specified relays and tracks its progress
   ///
   /// Returns a Future<bool> that completes when the event is successfully sent
@@ -1817,6 +1882,19 @@ class NostrFunctionsRepository {
     }
   }
 
+  /// An unreachable relay must not hold the publish spinner past the send
+  /// timeout, so connecting is capped and failures fall through to the send.
+  static Future<void> _connectMissingRelays(List<String> missingRelays) async {
+    if (missingRelays.isEmpty) return;
+    try {
+      await nc
+          .connectRelays(missingRelays)
+          .timeout(const Duration(seconds: 3), onTimeout: () {});
+    } catch (e) {
+      lg.i('connectRelays failed: $e');
+    }
+  }
+
   /// Sends event with progress tracking
   static Future<bool> _sendEventWithProgress({
     required Event event,
@@ -1831,9 +1909,7 @@ class NostrFunctionsRepository {
 
     final missingRelays = nc.missingRelays(relays);
 
-    if (missingRelays.isNotEmpty) {
-      await nc.connectRelays(missingRelays);
-    }
+    await _connectMissingRelays(missingRelays);
 
     nc.sendEvent(
       event,
@@ -1880,6 +1956,12 @@ class NostrFunctionsRepository {
             unsentEventsCubit.removeUnsentEvent(event.id);
           }
 
+          nc.db.saveEvent(event);
+        } else if (relyOnUnsentEvents) {
+          unsentEventsCubit.addUnsentEvent(
+            event,
+            pubkey: destinationPubkey,
+          );
           nc.db.saveEvent(event);
         }
 

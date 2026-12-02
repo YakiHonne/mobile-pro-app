@@ -996,6 +996,28 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get manage => 'Gestionar';
 	@override String get exportAllWallets => 'Exportar todos los monederos';
 	@override String get deleteWalletLocalOnly => 'Esto solo lo elimina de este dispositivo. La cadena de conexión no se puede volver a emitir, así que expórtala primero.';
+	@override String get addZapGoal => 'Añadir una meta de zaps';
+	@override String get zapGoalLabel => 'Meta de zaps';
+	@override String get zapGoalHelp => 'Fija un objetivo en sats y deja que otros lo financien con zaps.';
+	@override String get zapGoalAmount => 'Importe de la meta';
+	@override String get zapGoalDescription => '¿Para qué es esta meta?';
+	@override String get zapGoalEndDate => 'Añadir una fecha de fin (opcional)';
+	@override String get zapGoalUpgrade => 'Pásate a Basic o Premium para fijar una meta superior a 1.000.000 de sats.';
+	@override String get zapGoalWalletRequired => 'Añade una dirección Lightning compatible con zaps de Nostr para crear una meta.';
+	@override String get invalidZapGoal => 'Introduce un importe positivo, una descripción y, si hace falta, una fecha de fin futura.';
+	@override String get replaceZapGoal => 'Reemplazar';
+	@override String get keepZapGoal => 'Mantener meta';
+	@override String get zapGoalWillRemove => 'Esta meta se eliminará al publicar. Los sats que ya recibiste permanecen en tu monedero.';
+	@override String get zapGoalWillReplace => 'La nueva meta reemplazará a esta al publicar.';
+	@override String get zapGoalReached => 'Meta alcanzada';
+	@override String get zapGoalUnverified => 'No se puede verificar el progreso';
+	@override String zapGoalEnds({required Object date}) => 'Termina el ${date}';
+	@override String zapGoalTally({required Object received, required Object target}) => '${received} de ${target} sats';
+	@override String get contributeZapGoal => 'Contribuir';
+	@override String get sats => 'sats';
+	@override String get zappers => 'Zappers';
+	@override String get clearDate => 'Limpiar fecha';
+	@override String get relaysNotReached => 'No se pudo contactar con los relays';
 }
 
 /// The flat map containing all translations for locale <es>.
@@ -1965,6 +1987,28 @@ extension on TranslationsEs {
 			'manage' => 'Gestionar',
 			'exportAllWallets' => 'Exportar todos los monederos',
 			'deleteWalletLocalOnly' => 'Esto solo lo elimina de este dispositivo. La cadena de conexión no se puede volver a emitir, así que expórtala primero.',
+			'addZapGoal' => 'Añadir una meta de zaps',
+			'zapGoalLabel' => 'Meta de zaps',
+			'zapGoalHelp' => 'Fija un objetivo en sats y deja que otros lo financien con zaps.',
+			'zapGoalAmount' => 'Importe de la meta',
+			'zapGoalDescription' => '¿Para qué es esta meta?',
+			'zapGoalEndDate' => 'Añadir una fecha de fin (opcional)',
+			'zapGoalUpgrade' => 'Pásate a Basic o Premium para fijar una meta superior a 1.000.000 de sats.',
+			'zapGoalWalletRequired' => 'Añade una dirección Lightning compatible con zaps de Nostr para crear una meta.',
+			'invalidZapGoal' => 'Introduce un importe positivo, una descripción y, si hace falta, una fecha de fin futura.',
+			'replaceZapGoal' => 'Reemplazar',
+			'keepZapGoal' => 'Mantener meta',
+			'zapGoalWillRemove' => 'Esta meta se eliminará al publicar. Los sats que ya recibiste permanecen en tu monedero.',
+			'zapGoalWillReplace' => 'La nueva meta reemplazará a esta al publicar.',
+			'zapGoalReached' => 'Meta alcanzada',
+			'zapGoalUnverified' => 'No se puede verificar el progreso',
+			'zapGoalEnds' => ({required Object date}) => 'Termina el ${date}',
+			'zapGoalTally' => ({required Object received, required Object target}) => '${received} de ${target} sats',
+			'contributeZapGoal' => 'Contribuir',
+			'sats' => 'sats',
+			'zappers' => 'Zappers',
+			'clearDate' => 'Limpiar fecha',
+			'relaysNotReached' => 'No se pudo contactar con los relays',
 			_ => null,
 		};
 	}

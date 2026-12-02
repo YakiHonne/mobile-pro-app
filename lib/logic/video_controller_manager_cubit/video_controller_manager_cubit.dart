@@ -31,11 +31,22 @@ class VideoControllerManagerCubit extends Cubit<VideoControllerManagerState> {
   final _inProcessUrls = <String>{};
   final _toBeAdded = <String>{};
 
-  // ── Public getters (unchanged API) ────────────────────────────────────────
-  VideoPlayerController? getVideoController(String url) =>
-      _videoControllers[url];
+  // requested url → url whose controller actually serves it (fallback case)
+  final _fallbackOf = <String, String>{};
 
-  ChewieController? getChewieController(String url) => _chewieControllers[url];
+  // urls whose initialisation failed, so listeners can stop showing a spinner
+  final _failedUrls = <String>{};
+
+  // ── Public getters ────────────────────────────────────────────────────────
+  String _resolve(String url) => _fallbackOf[url] ?? url;
+
+  VideoPlayerController? getVideoController(String url) =>
+      _videoControllers[_resolve(url)];
+
+  ChewieController? getChewieController(String url) =>
+      _chewieControllers[_resolve(url)];
+
+  bool hasFailed(String url) => _failedUrls.contains(url);
 
   /// Returns a stream that emits whenever [url]'s controller changes.
   /// Each widget subscribes only to its own URL — no cross-video rebuilds.
@@ -47,6 +58,22 @@ class VideoControllerManagerCubit extends Cubit<VideoControllerManagerState> {
 
   void _notifyUrl(String url) {
     _urlStreams[url]?.add(null);
+    final used = _fallbackOf[url];
+    if (used != null) _urlStreams[used]?.add(null);
+  }
+
+  bool _hasOwners(String url) => _urlOwners[url]?.isNotEmpty ?? false;
+
+  /// A controller key stays alive while an owner holds it directly or through
+  /// a fallback that resolved to it.
+  bool _isInUse(String key) =>
+      _hasOwners(key) ||
+      _fallbackOf.entries.any((e) => e.value == key && _hasOwners(e.key));
+
+  void _markFailed(String url) {
+    _failedUrls.add(url);
+    _inProcessUrls.remove(url);
+    _notifyUrl(url);
   }
 
   // ── Acquire ───────────────────────────────────────────────────────────────
@@ -68,7 +95,7 @@ class VideoControllerManagerCubit extends Cubit<VideoControllerManagerState> {
     _urlOwners.putIfAbsent(url, () => {}).add(id);
 
     // Already loaded or loading — notify widget so it can render the controller
-    if (_videoControllers[url] != null || _inProcessUrls.contains(url)) {
+    if (getVideoController(url) != null || _inProcessUrls.contains(url)) {
       _notifyUrl(url);
       return;
     }
@@ -81,7 +108,7 @@ class VideoControllerManagerCubit extends Cubit<VideoControllerManagerState> {
     }
 
     // Double-check after delay
-    if (_videoControllers[url] != null || _inProcessUrls.contains(url)) {
+    if (getVideoController(url) != null || _inProcessUrls.contains(url)) {
       _notifyUrl(url);
       return;
     }
@@ -90,6 +117,16 @@ class VideoControllerManagerCubit extends Cubit<VideoControllerManagerState> {
       VideoPlayerController? videoController;
       String usedUrl = url;
       _inProcessUrls.add(url);
+      _failedUrls.remove(url);
+
+      // Other widgets may have joined this URL while it initialised, so the
+      // result is only discarded once nobody is left to render it.
+      Future<bool> abandoned(VideoPlayerController? controller) async {
+        if (_hasOwners(url)) return false;
+        await controller?.dispose();
+        _inProcessUrls.remove(url);
+        return true;
+      }
 
       if (isNetwork) {
         videoController = await _initNetworkVideo(
@@ -97,11 +134,7 @@ class VideoControllerManagerCubit extends Cubit<VideoControllerManagerState> {
           enableSound: enableSound,
         );
 
-        if (!_toBeAdded.contains(id)) {
-          await videoController?.dispose();
-          _inProcessUrls.remove(url);
-          return;
-        }
+        if (await abandoned(videoController)) return;
 
         if (videoController == null && fallbackUrls != null) {
           for (final fallbackUrl in fallbackUrls) {
@@ -110,11 +143,7 @@ class VideoControllerManagerCubit extends Cubit<VideoControllerManagerState> {
               enableSound: enableSound,
             );
 
-            if (!_toBeAdded.contains(id)) {
-              await videoController?.dispose();
-              _inProcessUrls.remove(url);
-              return;
-            }
+            if (await abandoned(videoController)) return;
 
             if (videoController != null) {
               usedUrl = fallbackUrl;
@@ -133,16 +162,13 @@ class VideoControllerManagerCubit extends Cubit<VideoControllerManagerState> {
               );
         await videoController.initialize();
 
-        if (!_toBeAdded.contains(id)) {
-          await videoController.dispose();
-          _inProcessUrls.remove(url);
-          return;
-        }
+        if (await abandoned(videoController)) return;
       }
 
       _inProcessUrls.remove(url);
 
       if (videoController == null) {
+        _markFailed(url);
         return;
       }
 
@@ -179,16 +205,17 @@ class VideoControllerManagerCubit extends Cubit<VideoControllerManagerState> {
       _videoControllers[usedUrl] = videoController;
       _chewieControllers[usedUrl] = chewieController;
 
-      // Update owner registration to the resolved URL (may differ via fallback)
+      // Owners stay registered under the requested URL; the alias lets every
+      // one of them (not just the widget that triggered the fallback) resolve
+      // and later release the fallback's controller.
       if (usedUrl != url) {
-        _urlOwners.putIfAbsent(usedUrl, () => {}).add(id);
+        _fallbackOf[url] = usedUrl;
       }
 
-      // Notify only this URL's subscriber — zero impact on other videos
-      _notifyUrl(usedUrl);
+      _notifyUrl(url);
     } catch (e) {
       lg.i(e);
-      _inProcessUrls.remove(url);
+      _markFailed(url);
     }
   }
 
@@ -209,18 +236,24 @@ class VideoControllerManagerCubit extends Cubit<VideoControllerManagerState> {
     }
 
     _urlOwners.remove(url);
-    _chewieControllers.remove(url)?.dispose();
-    _videoControllers.remove(url)?.dispose();
+    _failedUrls.remove(url);
+    final used = _fallbackOf.remove(url);
 
-    // Notify before closing so the widget can show the loading placeholder
-    _notifyUrl(url);
+    for (final key in {url, ?used}) {
+      if (_isInUse(key)) continue;
+      _chewieControllers.remove(key)?.dispose();
+      _videoControllers.remove(key)?.dispose();
 
-    // Close and remove the per-URL stream — no more listeners needed
-    _urlStreams.remove(url)?.close();
+      // Notify before closing so the widget can show the loading placeholder
+      _urlStreams[key]?.add(null);
+
+      // Close and remove the per-URL stream — no more listeners needed
+      _urlStreams.remove(key)?.close();
+    }
   }
 
   // ── Playback helpers ──────────────────────────────────────────────────────
-  void pauseVideo(String url) => _videoControllers[url]?.pause();
+  void pauseVideo(String url) => getVideoController(url)?.pause();
 
   Future<void> downloadVideo(String url, Function(double) onProgress) async {
     await MediaHandler.saveNetworkVideo(

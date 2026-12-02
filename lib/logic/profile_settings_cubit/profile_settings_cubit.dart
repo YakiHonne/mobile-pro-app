@@ -314,6 +314,7 @@ class ProfileSettingsCubit extends Cubit<ProfileSettingsState> {
             cancel.call();
             return;
           }
+          lud06 = lud16;
           lud16 = l16;
         } else {
           onFailure.call(t.submitValidLud.capitalizeFirst());
@@ -343,6 +344,7 @@ class ProfileSettingsCubit extends Cubit<ProfileSettingsState> {
 
       if (kind0Event == null) {
         cancel.call();
+        onFailure.call(t.errorUpdatingData.capitalizeFirst());
         return;
       }
 

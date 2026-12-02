@@ -17,6 +17,7 @@ import '../../repositories/http_functions_repository.dart';
 import '../../repositories/nostr_functions_repository.dart';
 import '../../utils/bot_toast_util.dart';
 import '../../utils/utils.dart';
+import '../second_reader_cubit/second_reader_cubit.dart';
 
 part 'settings_state.dart';
 
@@ -236,32 +237,37 @@ class SettingsCubit extends Cubit<SettingsState> {
 
     final c = BotToastUtils.showLoading();
 
-    _key = null;
-    _isExternalSigner = false;
-    _externalKeyType = null;
-    _pomegranateSetup = null;
-    currentSigner = null;
-    nc.setSigner(currentSigner);
-    nostrRepository.setCurrentSignerState(null);
-
-    await localDatabaseRepository.deleteNostrKey();
-    await localDatabaseRepository.setNostrKeyIsExternal(false);
-    await localDatabaseRepository.deleteNostrKeyExternalType();
-    await localDatabaseRepository.deletePomegranateSetup();
-
-    saveAndUpdate();
-
-    // ponytail: best-effort network cleanup, must not block the logout
-    // itself if a relay/dio call fails or times out
     try {
-      await nostrRepository.clearData();
-      await HttpFunctionsRepository.yakiProResetDio();
-      await _resetUserData();
-    } catch (e) {
-      lg.i(e);
-    }
+      final loggedOutPubkey = _currentPubkey;
 
-    c.call();
+      _key = null;
+      _isExternalSigner = false;
+      _externalKeyType = null;
+      _pomegranateSetup = null;
+      currentSigner = null;
+      nc.setSigner(currentSigner);
+      nostrRepository.setCurrentSignerState(null);
+
+      await localDatabaseRepository.deleteNostrKey();
+      await localDatabaseRepository.setNostrKeyIsExternal(false);
+      await localDatabaseRepository.deleteNostrKeyExternalType();
+      await localDatabaseRepository.deletePomegranateSetup();
+
+      saveAndUpdate();
+
+      // Best-effort cleanup: each step runs even if an earlier one fails, so
+      // a relay or network error can't leave the previous account's data.
+      await _bestEffort(nostrRepository.clearData);
+      await _bestEffort(HttpFunctionsRepository.yakiProResetDio);
+      await _bestEffort(_resetUserData);
+      if (loggedOutPubkey != null) {
+        await _bestEffort(
+          () => nostrRepository.removeRemoteSigner(loggedOutPubkey),
+        );
+      }
+    } finally {
+      c.call();
+    }
 
     if (routerBack) {
       onPop.call();
@@ -303,9 +309,29 @@ class SettingsCubit extends Cubit<SettingsState> {
     c.call();
   }
 
+  String? get _currentPubkey {
+    final k = _key;
+    if (k == null) return null;
+    try {
+      return _publicKeyFromKey(k);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _bestEffort(Future<void> Function() step) async {
+    try {
+      await step();
+    } catch (e) {
+      lg.i(e);
+    }
+  }
+
   Future<void> onAllLogout() async {
     BotToastUtils.showWarning(t.disconnecting.capitalizeFirst());
     final c = BotToastUtils.showLoading();
+
+    final loggedOutPubkey = _currentPubkey;
 
     _key = null;
     _isExternalSigner = false;
@@ -320,6 +346,11 @@ class SettingsCubit extends Cubit<SettingsState> {
     await nostrRepository.clearData();
     await HttpFunctionsRepository.yakiProResetDio();
     await _resetUserData();
+    if (loggedOutPubkey != null) {
+      await _bestEffort(
+        () => nostrRepository.removeRemoteSigner(loggedOutPubkey),
+      );
+    }
 
     currentSigner = null;
     nc.setSigner(currentSigner);
@@ -347,6 +378,7 @@ class SettingsCubit extends Cubit<SettingsState> {
     subscriptionCubit.reset();
     analyticsCubit.reset();
     mediaServersCubit.reset();
+    await SecondReaderCubit.clearAllReactions();
   }
 
   Future<void> addAndChangeKey(
@@ -359,9 +391,17 @@ class SettingsCubit extends Cubit<SettingsState> {
   }) async {
     // Switching accounts must tear down the previous one as thoroughly as a
     // logout does: relays, caches, drafts and the backend session.
+    final previousPubkey = _currentPubkey;
+
     await nostrRepository.clearData();
     await HttpFunctionsRepository.yakiProResetDio();
     await _resetUserData();
+
+    if (previousPubkey != null && previousPubkey != _publicKeyFromKey(key)) {
+      await _bestEffort(
+        () => nostrRepository.removeRemoteSigner(previousPubkey),
+      );
+    }
 
     _key = key;
     _isExternalSigner = isExternalSigner;
