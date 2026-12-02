@@ -2,6 +2,10 @@
 cmake_minimum_required(VERSION 3.14)
 project(yaki_pro LANGUAGES CXX)
 
+# Newer MSVC hard-errors on the experimental coroutine headers some plugins
+# still include. Must precede the add_subdirectory calls that build them.
+add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
+
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
 set(BINARY_NAME "yaki_pro")
