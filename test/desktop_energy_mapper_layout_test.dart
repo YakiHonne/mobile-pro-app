@@ -28,7 +28,8 @@ class FakeEnergyMapper extends EnergyMapperCubit {
     ),
   );
 
-  void showError() => emit(const EnergyMapperState(error: 'synthetic'));
+  void showError() =>
+      emit(EnergyMapperState(error: t.energy_mapper_error));
   void showEmpty() => emit(const EnergyMapperState());
 }
 

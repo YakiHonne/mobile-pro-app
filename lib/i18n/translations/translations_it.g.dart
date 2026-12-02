@@ -1021,6 +1021,28 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get manage => 'Gestisci';
 	@override String get exportAllWallets => 'Esporta tutti i portafogli';
 	@override String get deleteWalletLocalOnly => 'Questo lo rimuove solo da questo dispositivo. La stringa di connessione non può essere riemessa, quindi esportala prima.';
+	@override String get addZapGoal => 'Aggiungi un obiettivo di zap';
+	@override String get zapGoalLabel => 'Obiettivo di zap';
+	@override String get zapGoalHelp => 'Imposta un traguardo in sats e lascia che gli altri lo finanzino con gli zap.';
+	@override String get zapGoalAmount => 'Importo dell\'obiettivo';
+	@override String get zapGoalDescription => 'A cosa serve questo obiettivo?';
+	@override String get zapGoalEndDate => 'Aggiungi una data di fine (facoltativo)';
+	@override String get zapGoalUpgrade => 'Passa a Basic o Premium per impostare un obiettivo superiore a 1.000.000 di sats.';
+	@override String get zapGoalWalletRequired => 'Aggiungi un indirizzo Lightning che supporti gli zap Nostr per creare un obiettivo.';
+	@override String get invalidZapGoal => 'Inserisci un importo positivo, una descrizione e, se serve, una data di fine futura.';
+	@override String get replaceZapGoal => 'Sostituisci';
+	@override String get keepZapGoal => 'Mantieni obiettivo';
+	@override String get zapGoalWillRemove => 'Questo obiettivo verrà rimosso alla pubblicazione. I sats già ricevuti restano nel tuo portafoglio.';
+	@override String get zapGoalWillReplace => 'Il nuovo obiettivo sostituirà questo alla pubblicazione.';
+	@override String get zapGoalReached => 'Obiettivo raggiunto';
+	@override String get zapGoalUnverified => 'Impossibile verificare i progressi';
+	@override String zapGoalEnds({required Object date}) => 'Termina il ${date}';
+	@override String zapGoalTally({required Object received, required Object target}) => '${received} di ${target} sats';
+	@override String get contributeZapGoal => 'Contribuisci';
+	@override String get sats => 'sats';
+	@override String get zappers => 'Zappers';
+	@override String get clearDate => 'Cancella data';
+	@override String get relaysNotReached => 'Impossibile raggiungere i relay';
 }
 
 /// The flat map containing all translations for locale <it>.
@@ -2015,6 +2037,28 @@ extension on TranslationsIt {
 			'manage' => 'Gestisci',
 			'exportAllWallets' => 'Esporta tutti i portafogli',
 			'deleteWalletLocalOnly' => 'Questo lo rimuove solo da questo dispositivo. La stringa di connessione non può essere riemessa, quindi esportala prima.',
+			'addZapGoal' => 'Aggiungi un obiettivo di zap',
+			'zapGoalLabel' => 'Obiettivo di zap',
+			'zapGoalHelp' => 'Imposta un traguardo in sats e lascia che gli altri lo finanzino con gli zap.',
+			'zapGoalAmount' => 'Importo dell\'obiettivo',
+			'zapGoalDescription' => 'A cosa serve questo obiettivo?',
+			'zapGoalEndDate' => 'Aggiungi una data di fine (facoltativo)',
+			'zapGoalUpgrade' => 'Passa a Basic o Premium per impostare un obiettivo superiore a 1.000.000 di sats.',
+			'zapGoalWalletRequired' => 'Aggiungi un indirizzo Lightning che supporti gli zap Nostr per creare un obiettivo.',
+			'invalidZapGoal' => 'Inserisci un importo positivo, una descrizione e, se serve, una data di fine futura.',
+			'replaceZapGoal' => 'Sostituisci',
+			'keepZapGoal' => 'Mantieni obiettivo',
+			'zapGoalWillRemove' => 'Questo obiettivo verrà rimosso alla pubblicazione. I sats già ricevuti restano nel tuo portafoglio.',
+			'zapGoalWillReplace' => 'Il nuovo obiettivo sostituirà questo alla pubblicazione.',
+			'zapGoalReached' => 'Obiettivo raggiunto',
+			'zapGoalUnverified' => 'Impossibile verificare i progressi',
+			'zapGoalEnds' => ({required Object date}) => 'Termina il ${date}',
+			'zapGoalTally' => ({required Object received, required Object target}) => '${received} di ${target} sats',
+			'contributeZapGoal' => 'Contribuisci',
+			'sats' => 'sats',
+			'zappers' => 'Zappers',
+			'clearDate' => 'Cancella data',
+			'relaysNotReached' => 'Impossibile raggiungere i relay',
 			_ => null,
 		};
 	}

@@ -64,6 +64,16 @@ double bandPct(double bandStart, double bandEnd, int pages) {
   );
 }
 
+typedef AnalyticsPageFetcher =
+    Future<List<Event>> Function({
+      required List<int> kinds,
+      List<String>? authors,
+      List<String>? pTags,
+      required int until,
+      int? since,
+      required int limit,
+    });
+
 /// One data type = one pass. Loaded one after the other, never in parallel, so
 /// a slow relay on one type can't starve another and the user always knows
 /// exactly what is being loaded.
@@ -115,15 +125,38 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
     String? Function()? pubkeyProvider,
     Future<void> Function()? relayWait,
     Future<void> Function()? beforeFetch,
+    AnalyticsPageFetcher? fetchPage,
   }) : _pubkeyProvider =
            pubkeyProvider ?? (() => currentSigner?.getPublicKey()),
        _relayWait = relayWait,
        _beforeFetch = beforeFetch,
+       _fetchPageFn = fetchPage ?? _defaultFetchPage,
        super(const AnalyticsState());
 
   final String? Function() _pubkeyProvider;
   final Future<void> Function()? _relayWait;
   final Future<void> Function()? _beforeFetch;
+  final AnalyticsPageFetcher _fetchPageFn;
+
+  static Future<List<Event>> _defaultFetchPage({
+    required List<int> kinds,
+    List<String>? authors,
+    List<String>? pTags,
+    required int until,
+    int? since,
+    required int limit,
+  }) {
+    return NostrFunctionsRepository.getEventsAsync(
+      kinds: kinds,
+      pubkeys: authors,
+      pTags: pTags,
+      until: until,
+      since: since,
+      limit: limit,
+      source: EventsSource.all,
+      timeout: _kFetchTimeoutSec,
+    );
+  }
 
   int _generation = 0;
   bool _isCurrent(int generation) =>
@@ -442,15 +475,13 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
     int? since,
     int limit = _kBatchSize,
   }) {
-    return NostrFunctionsRepository.getEventsAsync(
+    return _fetchPageFn(
       kinds: kinds,
-      pubkeys: authors,
+      authors: authors,
       pTags: pTags,
       until: until,
       since: since,
       limit: limit,
-      source: EventsSource.all,
-      timeout: _kFetchTimeoutSec,
     );
   }
 

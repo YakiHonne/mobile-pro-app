@@ -54,6 +54,7 @@ app.*.map.json
 *.md
 !CHANGELOG.md
 !README.md
+!.github/RELEASING.md
 
 # Editors
 .vscode/
@@ -72,3 +73,6 @@ key.properties
 
 # Golden test failure artifacts
 test/failures/
+
+.token-savior-cache.json
+.puro.json

@@ -32,6 +32,7 @@ class EnergyMapperCubit extends Cubit<EnergyMapperState> {
   static void _defaultShowLimit(UsageLimit limit) =>
       BotToastUtils.showError(limit.message);
   int _generation = 0;
+  String? _content;
   bool _current(int generation) => !isClosed && generation == _generation;
 
   @override
@@ -46,6 +47,10 @@ class EnergyMapperCubit extends Cubit<EnergyMapperState> {
   }
 
   Future<void> analyze(String content) async {
+    // A repeat of the in-flight text would spend quota twice; new text
+    // supersedes it.
+    if (state.isLoading && content == _content) return;
+    _content = content;
     final generation = ++_generation;
     if (content.trim().isEmpty) {
       emit(const EnergyMapperState());
@@ -66,7 +71,9 @@ class EnergyMapperCubit extends Cubit<EnergyMapperState> {
       if (!_current(generation)) return;
 
       if (data == null) {
-        emit(state.copyWith(isLoading: false, error: () => 'Failed'));
+        emit(
+          state.copyWith(isLoading: false, error: () => t.energy_mapper_error),
+        );
         await _warnIfLimitReached(generation);
         return;
       }
@@ -97,7 +104,9 @@ class EnergyMapperCubit extends Cubit<EnergyMapperState> {
     } catch (e) {
       if (!_current(generation)) return;
       lg.i(e);
-      emit(state.copyWith(isLoading: false, error: () => e.toString()));
+      emit(
+        state.copyWith(isLoading: false, error: () => t.energy_mapper_error),
+      );
       await _warnIfLimitReached(generation);
     }
   }

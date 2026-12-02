@@ -24,6 +24,7 @@ import 'package:yaki_pro/utils/utils.dart' show FeatureIcons;
 import 'package:flutter/services.dart';
 import 'package:yaki_pro/logic/content_cubit/content_cubit.dart';
 import 'package:yaki_pro/logic/ask_ai_cubit/ask_ai_cubit.dart';
+import 'package:yaki_pro/logic/metadata_cubit/metadata_cubit.dart';
 import 'package:yaki_pro/models/article_model.dart';
 import 'package:yaki_pro/models/detailed_note_model.dart';
 import 'package:yaki_pro/models/dvm_pending_pages_result.dart';
@@ -126,12 +127,18 @@ class FixtureContentCubit extends ContentCubit {
   }
 }
 
+class OfflineMetadataCubit extends MetadataCubit {
+  @override
+  void requestMetadata(String pubkey) {}
+}
+
 void main() {
   testWidgets('desktop article body opens without a title field', (
     tester,
   ) async {
     currentSigner = FixtureSigner();
     nostrRepository = FixtureDraftRepository();
+    metadataCubit = OfflineMetadataCubit();
     addTearDown(() => currentSigner = null);
     await tester.pumpWidget(
       TranslationProvider(

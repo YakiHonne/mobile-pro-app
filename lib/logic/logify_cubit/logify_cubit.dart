@@ -77,6 +77,8 @@ class LogifyCubit extends Cubit<LogifyState> {
     'h308e7fzkjff',
   ];
 
+  /// Whether the account actually ended up logged in — callers announce
+  /// success from this, not from the call returning.
   Future<bool> login({
     required String key,
     required bool newKey,
@@ -239,7 +241,7 @@ class LogifyCubit extends Cubit<LogifyState> {
       }
 
       if (val == null) {
-        BotToastUtils.showSuccess(t.errorAmber.capitalizeFirst());
+        BotToastUtils.showError(t.errorAmber.capitalizeFirst());
 
         return;
       }
@@ -267,7 +269,7 @@ class LogifyCubit extends Cubit<LogifyState> {
           externalKeyType: ExternalKeyType.Amber,
         );
 
-        if (loggedIn || !isDesktopPlatform) {
+        if (loggedIn) {
           BotToastUtils.showSuccess(t.loggedIn.capitalizeFirst());
         }
       } else {
@@ -289,7 +291,19 @@ class LogifyCubit extends Cubit<LogifyState> {
       onSuccess: onSuccess,
       context: context,
       onConnectionUrlReady: (url) {
-        completer.complete(url);
+        if (!completer.isCompleted) completer.complete(url);
+      },
+    ).then(
+      (_) {
+        if (!completer.isCompleted) {
+          completer.completeError(
+            StateError('Nostr Connect ended without a connection URL'),
+          );
+        }
+      },
+      onError: (Object e, StackTrace stack) {
+        lg.i(e);
+        if (!completer.isCompleted) completer.completeError(e, stack);
       },
     );
 
@@ -434,7 +448,7 @@ class LogifyCubit extends Cubit<LogifyState> {
         attemptSigner: remoteSigner,
       );
 
-      if (loggedIn || !isDesktopPlatform) {
+      if (loggedIn) {
         BotToastUtils.showSuccess(t.loggedIn.capitalizeFirst());
       }
     }

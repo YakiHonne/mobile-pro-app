@@ -54,7 +54,12 @@ Future<UsageLimit?> checkUsageLimit(
   String key, {
   bool Function()? isCurrent,
 }) async {
-  final data = await HttpFunctionsRepository.yakiProGetUsage();
+  final YakiProUsageData? data;
+  try {
+    data = await HttpFunctionsRepository.yakiProGetUsage();
+  } catch (_) {
+    return null;
+  }
   if (data == null || (isCurrent != null && !isCurrent())) return null;
   subscriptionCubit.setUsageData(data);
   return classifyUsage(data.items.where((i) => i.key == key).firstOrNull);

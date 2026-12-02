@@ -3106,6 +3106,72 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// en: 'Refresh content'
 	String get desktopRefreshContent => 'Refresh content';
+
+	/// en: 'Add a zap goal'
+	String get addZapGoal => 'Add a zap goal';
+
+	/// en: 'Zap goal'
+	String get zapGoalLabel => 'Zap goal';
+
+	/// en: 'Set a target in sats and let people fund it with zaps.'
+	String get zapGoalHelp => 'Set a target in sats and let people fund it with zaps.';
+
+	/// en: 'Goal amount'
+	String get zapGoalAmount => 'Goal amount';
+
+	/// en: 'What is this goal for?'
+	String get zapGoalDescription => 'What is this goal for?';
+
+	/// en: 'Add an end date (optional)'
+	String get zapGoalEndDate => 'Add an end date (optional)';
+
+	/// en: 'Upgrade to Basic or Premium to set a goal above 1,000,000 sats.'
+	String get zapGoalUpgrade => 'Upgrade to Basic or Premium to set a goal above 1,000,000 sats.';
+
+	/// en: 'Add a Lightning address that supports Nostr zaps to create a goal.'
+	String get zapGoalWalletRequired => 'Add a Lightning address that supports Nostr zaps to create a goal.';
+
+	/// en: 'Enter a positive amount, a description, and a future end date if needed.'
+	String get invalidZapGoal => 'Enter a positive amount, a description, and a future end date if needed.';
+
+	/// en: 'Replace'
+	String get replaceZapGoal => 'Replace';
+
+	/// en: 'Keep goal'
+	String get keepZapGoal => 'Keep goal';
+
+	/// en: 'This goal will be removed when you publish. The sats you already received stay in your wallet.'
+	String get zapGoalWillRemove => 'This goal will be removed when you publish. The sats you already received stay in your wallet.';
+
+	/// en: 'The new goal will replace this one when you publish.'
+	String get zapGoalWillReplace => 'The new goal will replace this one when you publish.';
+
+	/// en: 'Goal reached'
+	String get zapGoalReached => 'Goal reached';
+
+	/// en: 'Progress can’t be verified'
+	String get zapGoalUnverified => 'Progress can’t be verified';
+
+	/// en: 'Ends on {{date}}'
+	String zapGoalEnds({required Object date}) => 'Ends on ${date}';
+
+	/// en: '{{received}} of {{target}} sats'
+	String zapGoalTally({required Object received, required Object target}) => '${received} of ${target} sats';
+
+	/// en: 'Contribute'
+	String get contributeZapGoal => 'Contribute';
+
+	/// en: 'sats'
+	String get sats => 'sats';
+
+	/// en: 'Zappers'
+	String get zappers => 'Zappers';
+
+	/// en: 'Clear date'
+	String get clearDate => 'Clear date';
+
+	/// en: 'Could not reach relays'
+	String get relaysNotReached => 'Could not reach relays';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -4140,6 +4206,30 @@ extension on Translations {
 			'desktopResizePanes' => 'Resize panes',
 			'desktopPixels' => ({required Object count}) => '${count} pixels',
 			'desktopRefreshContent' => 'Refresh content',
+			'addZapGoal' => 'Add a zap goal',
+			'zapGoalLabel' => 'Zap goal',
+			_ => null,
+		} ?? switch (path) {
+			'zapGoalHelp' => 'Set a target in sats and let people fund it with zaps.',
+			'zapGoalAmount' => 'Goal amount',
+			'zapGoalDescription' => 'What is this goal for?',
+			'zapGoalEndDate' => 'Add an end date (optional)',
+			'zapGoalUpgrade' => 'Upgrade to Basic or Premium to set a goal above 1,000,000 sats.',
+			'zapGoalWalletRequired' => 'Add a Lightning address that supports Nostr zaps to create a goal.',
+			'invalidZapGoal' => 'Enter a positive amount, a description, and a future end date if needed.',
+			'replaceZapGoal' => 'Replace',
+			'keepZapGoal' => 'Keep goal',
+			'zapGoalWillRemove' => 'This goal will be removed when you publish. The sats you already received stay in your wallet.',
+			'zapGoalWillReplace' => 'The new goal will replace this one when you publish.',
+			'zapGoalReached' => 'Goal reached',
+			'zapGoalUnverified' => 'Progress can’t be verified',
+			'zapGoalEnds' => ({required Object date}) => 'Ends on ${date}',
+			'zapGoalTally' => ({required Object received, required Object target}) => '${received} of ${target} sats',
+			'contributeZapGoal' => 'Contribute',
+			'sats' => 'sats',
+			'zappers' => 'Zappers',
+			'clearDate' => 'Clear date',
+			'relaysNotReached' => 'Could not reach relays',
 			_ => null,
 		};
 	}

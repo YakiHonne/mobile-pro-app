@@ -1,7 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/foundation.dart';
-import 'package:nostr_core_enhanced/nostr/event.dart';
+import 'package:nostr_core_enhanced/nostr/nostr.dart';
 import 'package:nostr_core_enhanced/utils/utils.dart';
 
 import '../../models/article_model.dart';
@@ -15,55 +14,70 @@ part 'content_state.dart';
 
 const _kBatchSize = 50;
 
+typedef ContentEventsFetcher =
+    Future<List<Event>> Function({
+      required String pubkey,
+      required int kind,
+      required int limit,
+      int? until,
+    });
+
 class ContentCubit extends Cubit<ContentState> {
   @override
   void emit(state) {
     if (!isClosed) super.emit(state);
   }
 
-  ContentCubit({this.fetchEvents, this.fetchScheduled})
-    : super(const ContentState());
+  ContentCubit({
+    ContentEventsFetcher? fetchEvents,
+    Future<List<DvmPendingItem>> Function()? fetchScheduledNotes,
+    String? Function()? pubkey,
+  }) : _fetchEvents = fetchEvents ?? _defaultFetchEvents,
+       _fetchScheduled =
+           fetchScheduledNotes ?? NostrFunctionsRepository.getScheduledNotes,
+       _signerPubkey = pubkey ?? (() => currentSigner?.getPublicKey()),
+       super(const ContentState());
 
-  @visibleForTesting
-  final Future<List<Event>> Function({
+  final ContentEventsFetcher _fetchEvents;
+  final Future<List<DvmPendingItem>> Function() _fetchScheduled;
+  final String? Function() _signerPubkey;
+
+  static Future<List<Event>> _defaultFetchEvents({
     required String pubkey,
     required int kind,
-    required int? until,
-  })?
-  fetchEvents;
-  @visibleForTesting
-  final Future<List<DvmPendingItem>> Function()? fetchScheduled;
-
-  Future<List<Event>> _events(String owner, int kind, int? until) =>
-      fetchEvents?.call(pubkey: owner, kind: kind, until: until) ??
-      NostrFunctionsRepository.getEventsAsync(
-        pubkeys: [owner],
-        kinds: [kind],
-        limit: _kBatchSize,
-        until: until,
-      );
+    required int limit,
+    int? until,
+  }) => NostrFunctionsRepository.getEventsAsync(
+    pubkeys: [pubkey],
+    kinds: [kind],
+    limit: limit,
+    until: until,
+  );
 
   String? _pubkey;
   int? _notesCursor;
   int? _articlesCursor;
-  int _requestGeneration = 0;
 
-  bool _requestCurrent(int request, String? owner) =>
+  /// Bumped by every fetch. A response that finishes under an older value, or
+  /// for another account, is dropped.
+  int _requestId = 0;
+
+  bool _requestCurrent(int request, String owner) =>
       !isClosed &&
-      (!isDesktopPlatform ||
-          (request == _requestGeneration &&
-              owner == _pubkey &&
-              owner == currentSigner?.getPublicKey()));
+      request == _requestId &&
+      owner == _pubkey &&
+      owner == _signerPubkey();
 
   @override
   Future<void> close() {
-    _requestGeneration++;
+    _requestId++;
     return super.close();
   }
 
   Future<void> initialize({ContentTab initialTab = ContentTab.notes}) async {
-    _pubkey = currentSigner?.getPublicKey();
+    _pubkey = _signerPubkey();
     if (_pubkey == null || _pubkey!.isEmpty) {
+      _requestId++;
       emit(ContentState(tab: initialTab));
       return;
     }
@@ -148,10 +162,10 @@ class ContentCubit extends Cubit<ContentState> {
 
   Future<void> refresh() async {
     final previousOwner = _pubkey;
-    _pubkey = currentSigner?.getPublicKey();
+    _pubkey = _signerPubkey();
     if (_pubkey == null || _pubkey!.isEmpty) {
       if (isDesktopPlatform) {
-        _requestGeneration++;
+        _requestId++;
         emit(ContentState(tab: state.tab));
       }
       return;
@@ -177,8 +191,9 @@ class ContentCubit extends Cubit<ContentState> {
   }
 
   Future<void> _fetchCurrentTab({bool reset = false}) async {
-    final request = ++_requestGeneration;
+    final request = ++_requestId;
     final owner = _pubkey;
+    if (owner == null) return;
     try {
       if (state.tab == ContentTab.notes) {
         if (state.noteFilter == ContentNoteFilter.scheduled) {
@@ -189,8 +204,8 @@ class ContentCubit extends Cubit<ContentState> {
       } else {
         await _fetchArticles(request, owner, reset: reset);
       }
-    } catch (_) {
-      if (!isDesktopPlatform) rethrow;
+    } catch (e) {
+      lg.i('ContentCubit fetch failed: $e');
       if (_requestCurrent(request, owner)) {
         emit(state.copyWith(status: ContentStatus.error));
       }
@@ -199,11 +214,15 @@ class ContentCubit extends Cubit<ContentState> {
 
   Future<void> _fetchNotes(
     int request,
-    String? owner, {
+    String owner, {
     bool reset = false,
   }) async {
-    if (owner == null) return;
-    final events = await _events(owner, EventKind.TEXT_NOTE, _notesCursor);
+    final events = await _fetchEvents(
+      pubkey: owner,
+      kind: EventKind.TEXT_NOTE,
+      limit: _kBatchSize,
+      until: _notesCursor,
+    );
     if (!_requestCurrent(request, owner)) return;
     final sorted = [...events]
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -218,10 +237,8 @@ class ContentCubit extends Cubit<ContentState> {
     );
   }
 
-  Future<void> _fetchScheduledNotes(int request, String? owner) async {
-    final items =
-        await (fetchScheduled?.call() ??
-            NostrFunctionsRepository.getScheduledNotes());
+  Future<void> _fetchScheduledNotes(int request, String owner) async {
+    final items = await _fetchScheduled();
     if (!_requestCurrent(request, owner)) return;
     emit(
       state.copyWith(
@@ -234,13 +251,17 @@ class ContentCubit extends Cubit<ContentState> {
 
   Future<void> _fetchArticles(
     int request,
-    String? owner, {
+    String owner, {
     bool reset = false,
   }) async {
-    if (owner == null) return;
     final isDraft = state.articleFilter == ContentArticleFilter.drafts;
     final kind = isDraft ? EventKind.LONG_FORM_DRAFT : EventKind.LONG_FORM;
-    final events = await _events(owner, kind, _articlesCursor);
+    final events = await _fetchEvents(
+      pubkey: owner,
+      kind: kind,
+      limit: _kBatchSize,
+      until: _articlesCursor,
+    );
     if (!_requestCurrent(request, owner)) return;
     final sorted = [...events]
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));

@@ -1021,6 +1021,28 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get manage => 'จัดการ';
 	@override String get exportAllWallets => 'ส่งออกกระเป๋าเงินทั้งหมด';
 	@override String get deleteWalletLocalOnly => 'การดำเนินการนี้จะนำออกจากอุปกรณ์นี้เท่านั้น สตริงการเชื่อมต่อไม่สามารถออกใหม่ได้ ดังนั้นให้ส่งออกก่อน';
+	@override String get addZapGoal => 'เพิ่มเป้าหมาย Zap';
+	@override String get zapGoalLabel => 'เป้าหมาย Zap';
+	@override String get zapGoalHelp => 'ตั้งเป้าหมายเป็น sats และให้ผู้คนช่วยสนับสนุนด้วย Zap';
+	@override String get zapGoalAmount => 'จำนวนเป้าหมาย';
+	@override String get zapGoalDescription => 'เป้าหมายนี้ใช้เพื่ออะไร';
+	@override String get zapGoalEndDate => 'เพิ่มวันสิ้นสุด (ไม่บังคับ)';
+	@override String get zapGoalUpgrade => 'อัปเกรดเป็น Basic หรือ Premium เพื่อตั้งเป้าหมายที่เกิน 1,000,000 sats';
+	@override String get zapGoalWalletRequired => 'เพิ่มที่อยู่ Lightning ที่รองรับ Nostr zap เพื่อสร้างเป้าหมาย';
+	@override String get invalidZapGoal => 'กรอกจำนวนที่เป็นบวก คำอธิบาย และวันสิ้นสุดในอนาคต (หากต้องการ)';
+	@override String get replaceZapGoal => 'แทนที่';
+	@override String get keepZapGoal => 'เก็บเป้าหมายไว้';
+	@override String get zapGoalWillRemove => 'เป้าหมายนี้จะถูกลบเมื่อคุณเผยแพร่ sats ที่ได้รับไปแล้วจะยังอยู่ในกระเป๋าเงินของคุณ';
+	@override String get zapGoalWillReplace => 'เป้าหมายใหม่จะแทนที่เป้าหมายนี้เมื่อคุณเผยแพร่';
+	@override String get zapGoalReached => 'ถึงเป้าหมายแล้ว';
+	@override String get zapGoalUnverified => 'ไม่สามารถยืนยันความคืบหน้าได้';
+	@override String zapGoalEnds({required Object date}) => 'สิ้นสุดวันที่ ${date}';
+	@override String zapGoalTally({required Object received, required Object target}) => '${received} จาก ${target} sats';
+	@override String get contributeZapGoal => 'สนับสนุน';
+	@override String get sats => 'sats';
+	@override String get zappers => 'ผู้ Zap';
+	@override String get clearDate => 'ล้างวันที่';
+	@override String get relaysNotReached => 'ไม่สามารถเชื่อมต่อรีเลย์ได้';
 }
 
 /// The flat map containing all translations for locale <th>.
@@ -2015,6 +2037,28 @@ extension on TranslationsTh {
 			'manage' => 'จัดการ',
 			'exportAllWallets' => 'ส่งออกกระเป๋าเงินทั้งหมด',
 			'deleteWalletLocalOnly' => 'การดำเนินการนี้จะนำออกจากอุปกรณ์นี้เท่านั้น สตริงการเชื่อมต่อไม่สามารถออกใหม่ได้ ดังนั้นให้ส่งออกก่อน',
+			'addZapGoal' => 'เพิ่มเป้าหมาย Zap',
+			'zapGoalLabel' => 'เป้าหมาย Zap',
+			'zapGoalHelp' => 'ตั้งเป้าหมายเป็น sats และให้ผู้คนช่วยสนับสนุนด้วย Zap',
+			'zapGoalAmount' => 'จำนวนเป้าหมาย',
+			'zapGoalDescription' => 'เป้าหมายนี้ใช้เพื่ออะไร',
+			'zapGoalEndDate' => 'เพิ่มวันสิ้นสุด (ไม่บังคับ)',
+			'zapGoalUpgrade' => 'อัปเกรดเป็น Basic หรือ Premium เพื่อตั้งเป้าหมายที่เกิน 1,000,000 sats',
+			'zapGoalWalletRequired' => 'เพิ่มที่อยู่ Lightning ที่รองรับ Nostr zap เพื่อสร้างเป้าหมาย',
+			'invalidZapGoal' => 'กรอกจำนวนที่เป็นบวก คำอธิบาย และวันสิ้นสุดในอนาคต (หากต้องการ)',
+			'replaceZapGoal' => 'แทนที่',
+			'keepZapGoal' => 'เก็บเป้าหมายไว้',
+			'zapGoalWillRemove' => 'เป้าหมายนี้จะถูกลบเมื่อคุณเผยแพร่ sats ที่ได้รับไปแล้วจะยังอยู่ในกระเป๋าเงินของคุณ',
+			'zapGoalWillReplace' => 'เป้าหมายใหม่จะแทนที่เป้าหมายนี้เมื่อคุณเผยแพร่',
+			'zapGoalReached' => 'ถึงเป้าหมายแล้ว',
+			'zapGoalUnverified' => 'ไม่สามารถยืนยันความคืบหน้าได้',
+			'zapGoalEnds' => ({required Object date}) => 'สิ้นสุดวันที่ ${date}',
+			'zapGoalTally' => ({required Object received, required Object target}) => '${received} จาก ${target} sats',
+			'contributeZapGoal' => 'สนับสนุน',
+			'sats' => 'sats',
+			'zappers' => 'ผู้ Zap',
+			'clearDate' => 'ล้างวันที่',
+			'relaysNotReached' => 'ไม่สามารถเชื่อมต่อรีเลย์ได้',
 			_ => null,
 		};
 	}

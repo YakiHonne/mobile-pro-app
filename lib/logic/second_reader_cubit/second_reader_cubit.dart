@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../globals.dart';
 import '../../repositories/http_functions_repository.dart';
 import '../../repositories/localdatabase_repository.dart';
 import '../../utils/bot_toast_util.dart';
@@ -14,10 +15,24 @@ part 'second_reader_state.dart';
 
 const _kLastPersonaKey = 'sr_last_persona_id';
 const _kReactionsPrefix = 'sr_reactions_v2_';
+// Also covers the unversioned keys written by earlier releases.
+const _kAnyReactionsPrefix = 'sr_reactions_';
+
+typedef SecondReaderAnalyzer =
+    Future<Map<String, dynamic>?> Function({
+      required String article,
+      required String personaId,
+    });
+
+/// Stable across launches, unlike [String.hashCode].
+String secondReaderContentHash(String article) =>
+    sha256.convert(utf8.encode(article.trim())).toString();
 
 class SecondReaderCubit extends Cubit<SecondReaderState> {
   SecondReaderCubit({
     this.owner,
+    String Function()? pubkey,
+    SecondReaderAnalyzer? analyze,
     bool Function()? isEditorActive,
     @visibleForTesting
     Future<Map<String, dynamic>?> Function(String, String)? request,
@@ -25,8 +40,14 @@ class SecondReaderCubit extends Cubit<SecondReaderState> {
     @visibleForTesting Future<UsageLimit?> Function()? checkLimit,
     @visibleForTesting void Function()? refreshUsage,
     @visibleForTesting void Function(UsageLimit)? showLimit,
-  }) : _isEditorActive = isEditorActive ?? _alwaysActive,
-       _request = request ?? _defaultRequest,
+  }) : _pubkey = pubkey ?? (() => currentSigner?.getPublicKey() ?? ''),
+       _isEditorActive = isEditorActive ?? _alwaysActive,
+       _request =
+           request ??
+           (analyze == null
+               ? _defaultRequest
+               : ((article, persona) =>
+                     analyze(article: article, personaId: persona))),
        _cachedLimit = cachedLimit ?? _defaultCachedLimit,
        _checkLimit = checkLimit,
        _refreshUsage = refreshUsage ?? refreshUsageAfterCall,
@@ -38,6 +59,7 @@ class SecondReaderCubit extends Cubit<SecondReaderState> {
        );
 
   final String? owner;
+  final String Function() _pubkey;
   final bool Function() _isEditorActive;
   final Future<Map<String, dynamic>?> Function(String, String) _request;
   final UsageLimit? Function() _cachedLimit;
@@ -56,12 +78,20 @@ class SecondReaderCubit extends Cubit<SecondReaderState> {
       usageLimitFor(kUsageKeySecondReader);
   static void _defaultShowLimit(UsageLimit limit) =>
       BotToastUtils.showError(limit.message);
-  String? _articleHash;
 
-  String _hash(String value) => sha256.convert(utf8.encode(value)).toString();
-  String? _key(String personaId) => owner == null || _articleHash == null
+  /// The account and article the in-memory cache belongs to.
+  String? _scope;
+
+  String? _scopeFor(String article) {
+    final account = owner ?? _pubkey();
+    return account.isEmpty
+        ? null
+        : jsonEncode([account, secondReaderContentHash(article)]);
+  }
+
+  String? _key(String personaId) => _scope == null
       ? null
-      : '$_kReactionsPrefix${_hash(jsonEncode([owner, _articleHash, personaId]))}';
+      : '$_kReactionsPrefix${secondReaderContentHash('$_scope$personaId')}';
 
   // In-memory cache: personaId → reactions. Mirrors prefs for fast access.
   final Map<String, List<PersonaReaction>> _cache = {};
@@ -87,10 +117,10 @@ class SecondReaderCubit extends Cubit<SecondReaderState> {
   ) async {
     if (state.isAnalyzing || !_isEditorActive()) return;
     final generation = ++_generation;
-    final articleHash = _hash(article);
-    if (_articleHash != articleHash) {
+    final scope = _scopeFor(article);
+    if (_scope != scope) {
       _cache.clear();
-      _articleHash = articleHash;
+      _scope = scope;
     }
     // Check in-memory cache first.
     final cached = _cache[persona.id];
@@ -256,11 +286,14 @@ class SecondReaderCubit extends Cubit<SecondReaderState> {
     emit(state.copyWith(error: () => null));
   }
 
-  /// Wipes cached reactions for every persona, e.g. when the article they
-  /// were written against is deleted.
-  static void clearAllReactions() {
-    for (final persona in secondReaderPersonas) {
-      prefs.remove('$_kReactionsPrefix${persona.id}');
+  /// Wipes every cached reaction, for any account, persona or article version.
+  static Future<void> clearAllReactions() async {
+    final keys = prefs
+        .getKeys()
+        .where((k) => k.startsWith(_kAnyReactionsPrefix))
+        .toList();
+    for (final key in keys) {
+      await prefs.remove(key);
     }
   }
 

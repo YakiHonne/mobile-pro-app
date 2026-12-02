@@ -3,15 +3,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
+import 'package:nostr_core_enhanced/nostr/nostr.dart';
 import 'package:yaki_pro/utils/theme/custom/buttons_theme.dart';
 
 import '../../common/media_handler/media_handler.dart';
+import '../../common/nostr_features/zap_goals.dart';
 import '../../logic/write_article_cubit/write_article_cubit.dart';
 import '../../utils/bot_toast_util.dart';
 import '../../utils/desktop_platform.dart';
 import '../../utils/utils.dart';
 import '../pricing/premium_gate.dart';
+import '../widgets/zap_goal_fields.dart';
 import 'widgets/article_publish_sections.dart';
+import 'widgets/article_zap_goal_editor.dart';
 
 class ArticlePublishSheet extends StatefulWidget {
   const ArticlePublishSheet({
@@ -52,12 +56,35 @@ class _ArticlePublishSheetState extends State<ArticlePublishSheet> {
   final _summaryController = TextEditingController();
   final _tagController = TextEditingController();
   bool _publishing = false;
+  final _goalAmountController = TextEditingController();
+  final _goalDescriptionController = TextEditingController();
+  final _goalEndDate = ValueNotifier<DateTime?>(null);
+  final _goalAction = ValueNotifier<ArticleGoalAction>(ArticleGoalAction.keep);
+  List<String>? _goalTag;
 
   @override
   void initState() {
     super.initState();
     _titleController.text = context.read<WriteArticleCubit>().state.title;
-    _summaryController.text = context.read<WriteArticleCubit>().state.excerpt;
+    final cubit = context.read<WriteArticleCubit>();
+    _summaryController.text = cubit.state.excerpt;
+    final article = cubit.article;
+    final signer = currentSigner;
+    if (article != null && signer != null) {
+      if (article.pubkey == signer.getPublicKey()) {
+        _goalTag = article.goalTags.firstOrNull;
+      }
+      _refreshGoalTag(cubit, signer);
+    }
+  }
+
+  Future<void> _refreshGoalTag(
+    WriteArticleCubit cubit,
+    EventSigner signer,
+  ) async {
+    final version = await cubit.articleVersionForEdit(signer, isDraft: false);
+    if (!mounted) return;
+    setState(() => _goalTag = version.tags.firstOrNull);
   }
 
   @override
@@ -65,6 +92,10 @@ class _ArticlePublishSheetState extends State<ArticlePublishSheet> {
     _titleController.dispose();
     _summaryController.dispose();
     _tagController.dispose();
+    _goalAmountController.dispose();
+    _goalDescriptionController.dispose();
+    _goalEndDate.dispose();
+    _goalAction.dispose();
     super.dispose();
   }
 
@@ -99,11 +130,25 @@ class _ArticlePublishSheetState extends State<ArticlePublishSheet> {
     }
     final signer = currentSigner;
     if (signer == null) return;
+    ZapGoalDraft? goal;
+    if (!isDraft && _goalAction.value == ArticleGoalAction.create) {
+      goal = ZapGoalFields.read(
+        _goalAmountController,
+        _goalDescriptionController,
+        _goalEndDate.value,
+      );
+      if (goal == null) {
+        BotToastUtils.showError(context.t.invalidZapGoal);
+        return;
+      }
+    }
     setState(() => _publishing = true);
 
     await context.read<WriteArticleCubit>().publish(
       isDraft: isDraft,
       signer: signer,
+      removeZapGoal: !isDraft && _goalAction.value == ArticleGoalAction.remove,
+      zapGoal: !isDraft ? goal : null,
       onSuccess: (_) {
         if (!mounted) return;
         Navigator.of(context).pop();
@@ -244,6 +289,15 @@ class _ArticlePublishSheetState extends State<ArticlePublishSheet> {
                           ],
                         ),
                       ),
+                      if (currentSigner != null)
+                        ArticleZapGoalEditor(
+                          pubkey: currentSigner!.getPublicKey(),
+                          goalTag: _goalTag,
+                          action: _goalAction,
+                          amount: _goalAmountController,
+                          description: _goalDescriptionController,
+                          endDate: _goalEndDate,
+                        ),
                       PublishOptionsCard(
                         children: [
                           PublishToggleRow(

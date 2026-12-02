@@ -288,7 +288,10 @@ class ControlButtons extends StatelessWidget {
                 margin: const EdgeInsets.all(8.0),
                 width: 20,
                 height: 20,
-                child: const SpinKitCircle(color: Colors.white, size: 20),
+                child: SpinKitCircle(
+                  color: Theme.of(context).primaryColor,
+                  size: 20,
+                ),
               );
             } else if (playing != true) {
               return IconButton(
@@ -569,7 +572,8 @@ class _RegularVideoPlayerState extends State<RegularVideoPlayer> {
       fallbackUrls: widget.fallbackUrls,
       enableSound: widget.enableSound,
       onFallbackUrlCalled: (url) {
-        _usedUrl = url;
+        if (!mounted) return;
+        setState(() => _usedUrl = url);
       },
       onDownloadVideo: (url) {
         showAdaptiveModal(
@@ -590,8 +594,10 @@ class _RegularVideoPlayerState extends State<RegularVideoPlayer> {
 
   @override
   void dispose() {
+    // Owners register under the requested link; the manager resolves a
+    // fallback's controller through it, so release uses the same key.
     if (!isDesktopPlatform) {
-      videoControllerManagerCubit.releaseVideo(url: _usedUrl, id: _ownerId);
+      videoControllerManagerCubit.releaseVideo(url: widget.link, id: _ownerId);
     }
     super.dispose();
   }
@@ -600,26 +606,39 @@ class _RegularVideoPlayerState extends State<RegularVideoPlayer> {
   Widget build(BuildContext context) {
     if (isDesktopPlatform) return const DesktopMediaPlaceholder();
     return StreamBuilder<void>(
-      stream: videoControllerManagerCubit.watchUrl(_usedUrl),
+      stream: videoControllerManagerCubit.watchUrl(widget.link),
       builder: (context, _) {
         final chewieController = videoControllerManagerCubit
-            .getChewieController(_usedUrl);
+            .getChewieController(widget.link);
+        final failed = videoControllerManagerCubit.hasFailed(widget.link);
 
         return VisibilityDetector(
           // Use _ownerId so two widgets playing the same URL get distinct keys
           key: ValueKey(_ownerId),
           onVisibilityChanged: (info) {
             if (info.visibleFraction <= 0.5) {
-              videoControllerManagerCubit.pauseVideo(widget.link);
+              videoControllerManagerCubit.pauseVideo(_usedUrl);
             }
           },
           child: chewieController != null
               ? Chewie(controller: chewieController)
-              : const Center(
+              : failed
+              ? Center(
+                  child: Text(
+                    context.t.errorLoadingVideo,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.labelMedium!.copyWith(color: kWhite),
+                  ),
+                )
+              : Center(
                   child: SizedBox(
                     height: 20,
                     width: 20,
-                    child: SpinKitCircle(color: kWhite, size: 20),
+                    child: SpinKitCircle(
+                      color: Theme.of(context).primaryColor,
+                      size: 20,
+                    ),
                   ),
                 ),
         );

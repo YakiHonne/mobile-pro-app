@@ -13,9 +13,9 @@ void main() {
     final notes = Completer<List<Event>>();
     final scheduled = Completer<List<DvmPendingItem>>();
     final cubit = ContentCubit(
-      fetchEvents: ({required pubkey, required kind, required until}) =>
+      fetchEvents: ({required pubkey, required kind, required limit, until}) =>
           notes.future,
-      fetchScheduled: () => scheduled.future,
+      fetchScheduledNotes: () => scheduled.future,
     );
     addTearDown(cubit.close);
     final first = cubit.initialize();
@@ -44,7 +44,7 @@ void main() {
     final old = Completer<List<Event>>();
     final fresh = Completer<List<Event>>();
     final cubit = ContentCubit(
-      fetchEvents: ({required pubkey, required kind, required until}) =>
+      fetchEvents: ({required pubkey, required kind, required limit, until}) =>
           pubkey == 'synthetic-account' ? old.future : fresh.future,
     );
     addTearDown(cubit.close);
@@ -66,9 +66,9 @@ void main() {
       final pending = Completer<List<DvmPendingItem>>();
       var requests = 0;
       final cubit = ContentCubit(
-        fetchEvents: ({required pubkey, required kind, required until}) async =>
+        fetchEvents: ({required pubkey, required kind, required limit, until}) async =>
             [],
-        fetchScheduled: () {
+        fetchScheduledNotes: () {
           requests++;
           if (requests > 1) return pending.future;
           return Future.value([
@@ -119,7 +119,7 @@ void main() {
         sig: '',
       );
       final cubit = ContentCubit(
-        fetchEvents: ({required pubkey, required kind, required until}) async {
+        fetchEvents: ({required pubkey, required kind, required limit, until}) async {
           attempts++;
           if (attempts == 2) throw StateError('synthetic offline');
           return [event];

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -166,6 +167,10 @@ class CheckoutCubit extends Cubit<CheckoutState> {
       subscriptionCubit.refreshStatus(),
     ]);
   }
+
+  /// Covers the LNURL metadata and invoice requests together.
+  @visibleForTesting
+  static const lightningSetupTimeout = Duration(seconds: 40);
 
   StreamSubscription<List<PurchaseDetails>>? _iapSub;
   PurchaseDetails? _androidPurchase;
@@ -681,6 +686,15 @@ class CheckoutCubit extends Cubit<CheckoutState> {
       return;
     }
 
+    // The paying phase is unpoppable; a stalled LNURL host must not trap the
+    // user. Cancelled once the invoice is handed to the sheet.
+    _stuck?.cancel();
+    _stuck = Timer(CheckoutCubit.lightningSetupTimeout, () {
+      if (generation == _generation && state.phase == CheckoutPhase.paying) {
+        _fail(t.pricing_error_ln_fetch);
+      }
+    });
+
     final lnurlp = await _lightningFetch(lnAddr);
     if (isClosed) return;
     if (generation != _generation || state.phase != CheckoutPhase.paying) {
@@ -718,6 +732,7 @@ class CheckoutCubit extends Cubit<CheckoutState> {
       _fail(t.pricing_error_ln_invoice);
       return;
     }
+    _stuck?.cancel();
     // The screen listens for this and opens the invoice sheet.
     _emit(state.copyWith(invoice: invoice));
   }

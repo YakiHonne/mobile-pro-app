@@ -184,14 +184,24 @@ class NostrDataRepository {
   }
 
   Future<void> loadRemoteSigners() async {
-    final signers = await localDatabaseRepository.getRemoteSigners();
-    if (signers != null) {
-      final decoded = List<String>.from(jsonDecode(signers));
+    final List<String> decoded;
+    try {
+      final signers = await localDatabaseRepository.getRemoteSigners();
+      if (signers == null) return;
+      decoded = List<String>.from(jsonDecode(signers));
+    } catch (e) {
+      // Desktop reports unreadable identity storage instead of continuing.
+      if (isDesktopPlatform) rethrow;
+      lg.i(e);
+      return;
+    }
 
-      final signersObjects = decoded.map((e) {
+    final loaded = <String, RemoteEventSigner>{};
+    for (final entry in decoded) {
+      try {
         late final RemoteEventSigner signer;
         signer = RemoteEventSigner.fromJson(
-          jsonString: e,
+          jsonString: entry,
           nc: nc,
           onAuth: (url, isAuthOpen) {
             if (!ownsRemoteSignerCallback(signer)) {
@@ -205,31 +215,44 @@ class NostrDataRepository {
             );
           },
         );
-        return signer;
-      }).toList();
-
-      remoteSigners = {for (final s in signersObjects) s.publicKey: s};
+        loaded[signer.publicKey] = signer;
+      } catch (e) {
+        if (isDesktopPlatform) rethrow;
+        lg.i(e);
+      }
     }
+    remoteSigners = loaded;
   }
 
-  Future<void> addRemoteSigner(RemoteEventSigner signer) {
-    if (!isDesktopPlatform) return _persistRemoteSigner(signer);
-    final mutation = _remoteSignerMutationTail.then((_) async {
-      await _persistRemoteSigner(signer);
-    });
+  Future<void> addRemoteSigner(RemoteEventSigner signer) =>
+      _mutateRemoteSigners((all) => {...all, signer.publicKey: signer});
+
+  /// Drops the signer's bunker credentials from memory and secure storage so a
+  /// logged-out account's secret doesn't outlive its session.
+  Future<void> removeRemoteSigner(String pubkey) async {
+    if (!remoteSigners.containsKey(pubkey)) return;
+    await _mutateRemoteSigners((all) => {...all}..remove(pubkey));
+  }
+
+  Future<void> _mutateRemoteSigners(
+    Map<String, RemoteEventSigner> Function(Map<String, RemoteEventSigner>)
+    change,
+  ) {
+    Future<void> apply() async {
+      final updated = change(remoteSigners);
+      await localDatabaseRepository.setRemoteSigners(
+        jsonEncode(updated.values.map((e) => e.toJson()).toList()),
+      );
+      remoteSigners = updated;
+    }
+
+    if (!isDesktopPlatform) return apply();
+    final mutation = _remoteSignerMutationTail.then((_) => apply());
     _remoteSignerMutationTail = mutation.then<void>(
       (_) {},
       onError: (Object error, StackTrace stackTrace) {},
     );
     return mutation;
-  }
-
-  Future<void> _persistRemoteSigner(RemoteEventSigner signer) async {
-    final updatedSigners = {...remoteSigners, signer.publicKey: signer};
-    await localDatabaseRepository.setRemoteSigners(
-      jsonEncode(updatedSigners.values.map((e) => e.toJson()).toList()),
-    );
-    remoteSigners = updatedSigners;
   }
 
   CommonFeedTypes getCommonFeedType(String type) {

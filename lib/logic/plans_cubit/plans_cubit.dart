@@ -16,7 +16,43 @@ class PlansCubit extends Cubit<PlansState> {
     if (!isClosed) super.emit(state);
   }
 
-  PlansCubit() : super(const PlansState());
+  PlansCubit({
+    Future<dynamic> Function({
+      required List<Map<String, dynamic>> pricings,
+      required String currency,
+      required String method,
+    })?
+    postProducts,
+    Future<bool> Function({required String method})? changeProductStatus,
+    Future<bool> Function({required String priceId, required String method})?
+    removeProductRequest,
+    Future<bool> Function(List<List<String>> tags)? publishPlans,
+  }) : _postProducts =
+           postProducts ?? HttpFunctionsRepository.yakiProPostProducts,
+       _changeProductStatus =
+           changeProductStatus ??
+           HttpFunctionsRepository.yakiProChangeProductStatus,
+       _removeProduct =
+           removeProductRequest ?? HttpFunctionsRepository.yakiProRemoveProduct,
+       _publishOverride = publishPlans,
+       super(const PlansState());
+
+  final Future<dynamic> Function({
+    required List<Map<String, dynamic>> pricings,
+    required String currency,
+    required String method,
+  })
+  _postProducts;
+  final Future<bool> Function({required String method}) _changeProductStatus;
+  final Future<bool> Function({required String priceId, required String method})
+  _removeProduct;
+  final Future<bool> Function(List<List<String>> tags)? _publishOverride;
+
+  bool _failed(String where, String message) {
+    lg.e('PlansCubit.$where: $message');
+    emit(state.copyWith(status: PlansStatus.loaded, errorMessage: message));
+    return false;
+  }
 
   Future<void> load() async {
     final account = currentSigner?.getPublicKey();
@@ -152,7 +188,7 @@ class PlansCubit extends Cubit<PlansState> {
   }) async {
     emit(state.copyWith(status: PlansStatus.saving));
     try {
-      final fiatResult = await HttpFunctionsRepository.yakiProPostProducts(
+      final fiatResult = await _postProducts(
         pricings: fiat.map((p) => p.toJson()).toList(),
         currency:
             (state.plans.fiatCurrency ??
@@ -160,25 +196,28 @@ class PlansCubit extends Cubit<PlansState> {
                 .toUpperCase(),
         method: 'fiat',
       );
-      final cryptoResult = await HttpFunctionsRepository.yakiProPostProducts(
+      final cryptoResult = await _postProducts(
         pricings: crypto.map((p) => p.toJson()).toList(),
         currency: 'usdc',
         method: 'crypto',
       );
 
-      if (enableFiat != state.plans.isFiatEnabled) {
-        await HttpFunctionsRepository.yakiProChangeProductStatus(
-          method: 'fiat',
-        );
-      }
-      if (enableCrypto != state.plans.isCryptoEnabled) {
-        await HttpFunctionsRepository.yakiProChangeProductStatus(
-          method: 'crypto',
-        );
+      // Publishing the unsaved lists would advertise tiers with no backend
+      // price id, which nobody can subscribe to.
+      final resolvedFiat = _toPriceList(fiatResult);
+      final resolvedCrypto = _toPriceList(cryptoResult);
+      if (resolvedFiat == null || resolvedCrypto == null) {
+        return _failed('save', 'Failed to save pricing plans');
       }
 
-      final resolvedFiat = _toPriceList(fiatResult) ?? fiat;
-      final resolvedCrypto = _toPriceList(cryptoResult) ?? crypto;
+      if (enableFiat != state.plans.isFiatEnabled &&
+          !await _changeProductStatus(method: 'fiat')) {
+        return _failed('save', 'Failed to update fiat plan status');
+      }
+      if (enableCrypto != state.plans.isCryptoEnabled &&
+          !await _changeProductStatus(method: 'crypto')) {
+        return _failed('save', 'Failed to update crypto plan status');
+      }
 
       final tags = _buildKind30164Tags(
         fiat: resolvedFiat,
@@ -215,11 +254,9 @@ class PlansCubit extends Cubit<PlansState> {
     emit(state.copyWith(status: PlansStatus.saving));
     try {
       // Lightning tiers live only on Nostr — there's no API product to remove.
-      if (method != 'lightning') {
-        await HttpFunctionsRepository.yakiProRemoveProduct(
-          priceId: priceId,
-          method: method,
-        );
+      if (method != 'lightning' &&
+          !await _removeProduct(priceId: priceId, method: method)) {
+        return _failed('removeProduct', 'Failed to remove plan');
       }
 
       final updatedFiat = method == 'fiat'
@@ -240,9 +277,12 @@ class PlansCubit extends Cubit<PlansState> {
         enableCrypto: enableCrypto,
         enableLn: enableLn,
       );
-      await _publishCreatorPlansEvent(tags);
+      final published = await _publishCreatorPlansEvent(tags);
       await load();
-      return true;
+      if (!published) {
+        emit(state.copyWith(errorMessage: 'Failed to publish plans'));
+      }
+      return published;
     } catch (e) {
       lg.e('PlansCubit.removeProduct: $e');
       emit(
@@ -371,6 +411,8 @@ class PlansCubit extends Cubit<PlansState> {
   }
 
   Future<bool> _publishCreatorPlansEvent(List<List<String>> tags) async {
+    final override = _publishOverride;
+    if (override != null) return override(tags);
     if (currentSigner == null) return false;
     try {
       final event = Event.withoutSignature(

@@ -239,25 +239,52 @@ void showAccountDeletionDialogue({
   required BuildContext context,
   required Function() onDelete,
 }) {
-  final confirm = TextEditingController();
-  final formKey = GlobalKey<FormState>();
-
   showCupertinoDialog(
     context: context,
-    builder: (alertContext) {
-      return CupertinoAlertDialog(
-        title: Text(
-          context.t.deleteAccount.capitalizeFirst(),
-          textAlign: TextAlign.center,
-        ),
-        content: _deleteColumn(context, formKey, confirm),
-        actions: [
-          _deleteButton(formKey, onDelete, alertContext),
-          _cancelButton(alertContext),
-        ],
-      );
-    },
+    builder: (alertContext) =>
+        _AccountDeletionDialog(parentContext: context, onDelete: onDelete),
   );
+}
+
+/// Owns the confirmation controller so it is disposed with the dialog, after
+/// the exit transition rather than when the route is popped.
+class _AccountDeletionDialog extends StatefulWidget {
+  const _AccountDeletionDialog({
+    required this.parentContext,
+    required this.onDelete,
+  });
+
+  final BuildContext parentContext;
+  final Function() onDelete;
+
+  @override
+  State<_AccountDeletionDialog> createState() => _AccountDeletionDialogState();
+}
+
+class _AccountDeletionDialogState extends State<_AccountDeletionDialog> {
+  final _confirm = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+
+  @override
+  void dispose() {
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CupertinoAlertDialog(
+      title: Text(
+        widget.parentContext.t.deleteAccount.capitalizeFirst(),
+        textAlign: TextAlign.center,
+      ),
+      content: _deleteColumn(widget.parentContext, _formKey, _confirm),
+      actions: [
+        _deleteButton(_formKey, widget.onDelete, context),
+        _cancelButton(context),
+      ],
+    );
+  }
 }
 
 Widget _cancelButton(BuildContext context) {

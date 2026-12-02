@@ -107,9 +107,9 @@ class _EnergyMapperSheetState extends State<_EnergyMapperSheet> {
                   if (state.isLoading)
                     _buildSkeleton(theme)
                   else if (state.error != null)
-                    _buildEmpty(theme, message: t.energy_mapper_error)
+                    _buildEmpty(theme, message: state.error)
                   else if (state.sentences.isEmpty)
-                    _buildEmpty(theme)
+                    _buildEmpty(theme, message: t.energy_mapper_empty)
                   else ...[
                     EnergyLineChart(
                       sentences: state.sentences,

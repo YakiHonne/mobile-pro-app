@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/foundation.dart';
@@ -5,6 +7,8 @@ import 'package:nostr_core_enhanced/nostr/nostr.dart';
 import 'package:nostr_core_enhanced/utils/utils.dart';
 
 import '../../common/functions/diverse_functions.dart';
+import '../../common/nostr_features/event_queries.dart';
+import '../../common/nostr_features/zap_goals.dart';
 import '../../models/article_model.dart';
 import '../../utils/desktop_platform.dart';
 import '../../repositories/nostr_functions_repository.dart';
@@ -55,6 +59,11 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
           (_draftOwner != null &&
               _canChangeDraft &&
               currentSigner?.getPublicKey() == _draftOwner));
+  bool _isPublishing = false;
+  late final String _identifier = article?.identifier ?? randomHexString(16);
+  Event? _pendingGoal;
+  String? _pendingGoalRelay;
+  (String, BigInt, String, int?)? _pendingGoalKey;
 
   void _initAutoSave() {
     final drafts = nostrRepository.userDrafts;
@@ -201,6 +210,8 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
     required bool isDraft,
     required EventSigner signer,
     required Function(Article?) onSuccess,
+    bool removeZapGoal = false,
+    ZapGoalDraft? zapGoal,
   }) async {
     if (!_canPublishFor(signer)) return;
     if (state.title.trim().isEmpty || state.content.trim().isEmpty) {
@@ -224,18 +235,49 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
       }
     }
 
+    if (_isPublishing) {
+      return;
+    }
+    _isPublishing = true;
+
     final cancel = BotToastUtils.showLoading();
+    var loadingClosed = false;
+    void closeLoading() {
+      if (!loadingClosed) {
+        loadingClosed = true;
+        cancel.call();
+      }
+    }
 
     try {
+      final version = await articleVersionForEdit(signer, isDraft: isDraft);
+      if (!_canPublishFor(signer)) {
+        return;
+      }
+
+      final goalTags = [...version.tags];
+      final changeGoal = !isDraft && (removeZapGoal || zapGoal != null);
+      if (changeGoal) {
+        goalTags.clear();
+      }
+      if (!isDraft && zapGoal != null) {
+        final goalTag = await _publishGoal(zapGoal, signer);
+        if (goalTag == null || !_canPublishFor(signer)) {
+          return;
+        }
+        goalTags.add(goalTag);
+      }
+
       final content = state.content;
       final sentDraft = nostrRepository.userDrafts?.articleDraft;
 
       final tags = <List<String>>[
         getClientTag(),
-        ['d', article?.identifier ?? randomHexString(16)],
+        ['d', _identifier],
         ['title', state.title],
         ['image', state.imageLink],
         ['summary', state.excerpt],
+        ...goalTags,
         [
           'published_at',
           article != null
@@ -273,14 +315,16 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
         }
       }
 
+      final now = currentUnixTimestampSeconds();
       final event = await Event.genEvent(
         content: content,
+        createdAt: version.timestamp >= now ? version.timestamp + 1 : now,
         kind: isDraft ? EventKind.LONG_FORM_DRAFT : EventKind.LONG_FORM,
         signer: signer,
         tags: tags,
       );
 
-      cancel.call();
+      closeLoading();
       if (!_canPublishFor(signer)) return;
 
       if (event == null) {
@@ -288,17 +332,38 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
         return;
       }
 
+      final publishRelays = changeGoal && !isPremium && relays.isEmpty
+          ? featureWriteRelays()
+          : relays;
       final isSuccessful =
-          await (sendEvent?.call(event, relays) ??
+          await (sendEvent?.call(event, publishRelays) ??
               NostrFunctionsRepository.sendEvent(
                 event: event,
-                relays: relays,
+                relays: publishRelays,
                 setProgress: true,
-                relyOnUnsentEvents: !isDesktopPlatform,
+                relyOnUnsentEvents: !isDesktopPlatform && !changeGoal,
               ));
 
       if (!_canPublishFor(signer)) return;
       if (isSuccessful) {
+        if (changeGoal) {
+          for (final tag in version.tags) {
+            if (!goalTags.any((goal) => goal[1] == tag[1])) {
+              unawaited(
+                ZapGoals.delete(tag[1], signer, tag.skip(2))
+                    .then((ok) {
+                      if (!ok) {
+                        BotToastUtils.showError(t.relaysNotReached);
+                      }
+                    })
+                    .catchError((Object error) {
+                      lg.w('Could not delete article zap goal: $error');
+                    }),
+              );
+            }
+          }
+        }
+        nostrRepository.refreshSelfArticlesController.add(true);
         // Keep edits made while the transport was in flight, including the
         // editor itself, so a success callback cannot navigate them away.
         if (isDesktopPlatform &&
@@ -325,11 +390,13 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
         BotToastUtils.showError(
           isDesktopPlatform
               ? t.desktopSendUnconfirmed
+              : changeGoal
+              ? t.relaysNotReached
               : t.article_editor_error_sending,
         );
       }
     } catch (e) {
-      cancel.call();
+      closeLoading();
       if (_canPublishFor(signer)) {
         BotToastUtils.showError(
           isDesktopPlatform
@@ -337,6 +404,102 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
               : t.article_editor_error_sending,
         );
       }
+    } finally {
+      closeLoading();
+      _isPublishing = false;
     }
+  }
+
+  Future<({List<List<String>> tags, int timestamp})> articleVersionForEdit(
+    EventSigner signer, {
+    required bool isDraft,
+  }) async {
+    final original = article;
+    if (original == null || original.pubkey != signer.getPublicKey()) {
+      return (tags: const <List<String>>[], timestamp: 0);
+    }
+    final timestamp = original.createdAt.toSecondsSinceEpoch();
+    if (isDraft) {
+      return (tags: original.goalTags, timestamp: timestamp);
+    }
+
+    final hints = {...original.relays};
+    try {
+      hints.addAll(
+        await getEventSeenOnRelays(id: original.id, isReplaceable: false),
+      );
+    } catch (error) {
+      lg.w('Could not load article relay hints: $error');
+    }
+    try {
+      final result = await loadLatestEvent(
+        kind: EventKind.LONG_FORM,
+        pubkey: original.pubkey,
+        identifier: original.identifier,
+        relays: featureRelays(hints),
+      );
+      final remote = result.event;
+      if (remote != null &&
+          (original.isDraft ||
+              remote.createdAt > timestamp ||
+              (remote.createdAt == timestamp &&
+                  remote.id.compareTo(original.id) <= 0))) {
+        return (
+          tags: remote.tags
+              .where((tag) => tag.length >= 2 && tag.first == 'goal')
+              .toList(),
+          timestamp: remote.createdAt,
+        );
+      }
+    } catch (error) {
+      lg.w('Could not refresh article goal tags: $error');
+    }
+    return (tags: original.goalTags, timestamp: timestamp);
+  }
+
+  Future<List<String>?> _publishGoal(
+    ZapGoalDraft draft,
+    EventSigner signer,
+  ) async {
+    final pubkey = signer.getPublicKey();
+    if (!ZapGoals.canCreate(draft.sats, pubkey)) {
+      BotToastUtils.showError(t.zapGoalUpgrade);
+      return null;
+    }
+    final key = (pubkey, draft.sats, draft.description, draft.closedAt);
+    if (_pendingGoalKey != key) {
+      final metadata =
+          metadataCubit.state.metadataCache[pubkey] ??
+          (pubkey == currentSigner?.getPublicKey()
+              ? nostrRepository.currentMetadata
+              : await nc.db.loadMetadata(pubkey));
+      if (metadata == null || !await ZapGoals.hasCompatibleWallet(metadata)) {
+        BotToastUtils.showError(t.zapGoalWalletRequired);
+        return null;
+      }
+      _pendingGoal = await ZapGoals.sign(
+        draft,
+        signer,
+        featureWriteRelays(),
+        articleAddress: '${EventKind.LONG_FORM}:$pubkey:$_identifier',
+      );
+      _pendingGoalKey = key;
+      _pendingGoalRelay = null;
+    }
+    final goal = _pendingGoal;
+    if (goal == null) {
+      _pendingGoalKey = null;
+      BotToastUtils.showError(t.article_editor_error_generating);
+      return null;
+    }
+    _pendingGoalRelay ??= await NostrFunctionsRepository.sendEventToRelay(
+      event: goal,
+      relays: ZapGoal.parse(goal)?.relays ?? featureWriteRelays(),
+    );
+    if (_pendingGoalRelay == null) {
+      BotToastUtils.showError(t.relaysNotReached);
+      return null;
+    }
+    return ['goal', goal.id, _pendingGoalRelay!];
   }
 }

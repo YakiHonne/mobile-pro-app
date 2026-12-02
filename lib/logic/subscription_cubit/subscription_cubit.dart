@@ -33,15 +33,19 @@ enum CodeRequestBlock { notLoggedIn, insufficientPoints, limitReached }
 class SubscriptionCubit extends Cubit<SubscriptionState> {
   SubscriptionCubit({
     String? Function()? accountKey,
+    String? Function()? signerPubkey,
     Future<Map<String, dynamic>?> Function()? fetchStatus,
+    Future<YakiProUsageData?> Function()? fetchUsage,
     Future<bool> Function()? cancel,
     Future<bool> Function()? resume,
     Future<bool> Function(String, String)? change,
     Future<bool> Function()? cancelChange,
     Future<String?> Function()? portal,
-  }) : _accountKey = accountKey ?? (() => currentSigner?.getPublicKey()),
+  }) : _accountKey =
+           accountKey ?? signerPubkey ?? (() => currentSigner?.getPublicKey()),
        _fetchStatus =
            fetchStatus ?? HttpFunctionsRepository.yakiProGetSubscriptionStatus,
+       _fetchUsage = fetchUsage ?? HttpFunctionsRepository.yakiProGetUsage,
        _cancel = cancel ?? HttpFunctionsRepository.yakiProCancelSubscription,
        _resume = resume ?? HttpFunctionsRepository.yakiProResumeSubscription,
        _change =
@@ -57,10 +61,29 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
 
   final String? Function() _accountKey;
   final Future<Map<String, dynamic>?> Function() _fetchStatus;
+  final Future<YakiProUsageData?> Function() _fetchUsage;
   final Future<bool> Function() _cancel, _resume, _cancelChange;
   final Future<bool> Function(String, String) _change;
   final Future<String?> Function() _portal;
+
+  /// Bumped by [reset]. A response that finished after the account changed
+  /// carries the previous account's data and is dropped.
   int _generation = 0;
+
+  @override
+  void emit(SubscriptionState state) {
+    if (!isClosed) super.emit(state);
+  }
+
+  /// Captures the account a request is made for; the returned check reports
+  /// whether the cubit still belongs to it.
+  bool Function() _requestScope() {
+    final generation = _generation;
+    final pubkey = _accountKey();
+    return () =>
+        !isClosed && generation == _generation && pubkey == _accountKey();
+  }
+
   bool _current(String? account, int generation) =>
       !isClosed &&
       account != null &&
@@ -71,41 +94,42 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
   /// Loads both the subscription status and usage data in parallel. Called
   /// when the Subscription screen opens.
   Future<void> loadViewData() async {
-    final account = _accountKey();
-    final generation = _generation;
+    final isCurrent = _requestScope();
     emit(state.copyWith(refreshing: true, usageRefreshing: true));
-    final results = await Future.wait([
-      _fetchStatus(),
-      HttpFunctionsRepository.yakiProGetUsage(),
-    ]);
+    try {
+      final results = await Future.wait([_fetchStatus(), _fetchUsage()]);
+      if (!isCurrent()) return;
 
-    final statusJson = results[0] as Map<String, dynamic>?;
-    final usageData = results[1] as YakiProUsageData?;
+      final statusJson = results[0] as Map<String, dynamic>?;
+      final usageData = results[1] as YakiProUsageData?;
 
-    if (!_current(account, generation)) return;
-
-    emit(
-      state.copyWith(
-        subscriptionStatus: statusJson != null
-            ? YakiProSubscriptionStatus.fromJson(statusJson)
-            : state.subscriptionStatus,
-        usageData: usageData,
-        refreshing: false,
-        usageRefreshing: false,
-      ),
-    );
+      emit(
+        state.copyWith(
+          subscriptionStatus: statusJson != null
+              ? YakiProSubscriptionStatus.fromJson(statusJson)
+              : state.subscriptionStatus,
+          usageData: usageData,
+        ),
+      );
+    } catch (e) {
+      lg.i('SubscriptionCubit.loadViewData: $e');
+    } finally {
+      if (isCurrent()) {
+        emit(state.copyWith(refreshing: false, usageRefreshing: false));
+      }
+    }
   }
 
   /// Refetches the subscription status after an action (cancel, resume, plan
   /// change, restore purchases…).
   Future<void> refreshStatus() async {
     final account = _accountKey();
-    final generation = _generation;
-    if (!_current(account, generation)) return;
+    if (account == null || account.isEmpty) return;
+    final isCurrent = _requestScope();
     emit(state.copyWith(refreshing: true));
     try {
       final data = await _fetchStatus();
-      if (!_current(account, generation)) return;
+      if (!isCurrent()) return;
       emit(
         state.copyWith(
           subscriptionStatus: data != null
@@ -115,9 +139,8 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
         ),
       );
     } catch (e) {
-      if (!_current(account, generation)) return;
       lg.i('SubscriptionCubit.refreshStatus: $e');
-      emit(state.copyWith(refreshing: false));
+      if (isCurrent()) emit(state.copyWith(refreshing: false));
     }
   }
 
@@ -128,13 +151,15 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
 
   /// Refetches usage data on demand.
   Future<void> refreshUsage() async {
+    final isCurrent = _requestScope();
     emit(state.copyWith(usageRefreshing: true));
     try {
-      final data = await HttpFunctionsRepository.yakiProGetUsage();
+      final data = await _fetchUsage();
+      if (!isCurrent()) return;
       emit(state.copyWith(usageData: data, usageRefreshing: false));
     } catch (e) {
       lg.i('SubscriptionCubit.refreshUsage: $e');
-      emit(state.copyWith(usageRefreshing: false));
+      if (isCurrent()) emit(state.copyWith(usageRefreshing: false));
     }
   }
 
