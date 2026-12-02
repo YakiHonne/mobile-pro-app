@@ -8,7 +8,7 @@
 PRODUCT_NAME = yaki_pro
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.yakihonne.yakiPro.yakiPro
+PRODUCT_BUNDLE_IDENTIFIER = com.yakihonne.pro
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 com.yakihonne.yakiPro. All rights reserved.

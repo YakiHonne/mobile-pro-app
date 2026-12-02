@@ -1,0 +1,221 @@
+name: Desktop release
+
+on:
+  workflow_dispatch:
+    inputs:
+      sign_macos:
+        description: Sign and notarize the macOS DMG
+        type: boolean
+        default: false
+      notary_submission_id:
+        description: Retrieve an existing Apple notarization log instead of building
+        type: string
+        required: false
+
+# Windows and Linux artifacts are unsigned. macOS signing is opt-in.
+jobs:
+  build:
+    if: inputs.notary_submission_id == ''
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+            bundle: build/windows/x64/runner/Release/
+          - os: ubuntu-latest
+            platform: linux
+            bundle: build/linux/x64/release/bundle/
+          - os: macos-latest
+            platform: macos
+    runs-on: ${{ matrix.os }}
+    environment: desktop-build
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.7'
+          channel: stable
+          cache: true
+      - name: Install Linux build dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libcurl4-openssl-dev
+      - name: Install Windows build dependencies
+        if: matrix.platform == 'windows'
+        run: |
+          echo "CL=_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS=1" >> "$GITHUB_ENV"
+      - name: Use ad-hoc macOS signing
+        if: matrix.platform == 'macos' && !inputs.sign_macos
+        run: |
+          sed -i '' 's/"CODE_SIGN_IDENTITY\[sdk=macosx\*\]" = "Apple Development";/"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";/' macos/Runner.xcodeproj/project.pbxproj
+          sed -i '' 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual;/g' macos/Runner.xcodeproj/project.pbxproj
+          sed -i '' 's/DEVELOPMENT_TEAM = JU5BUTKJC2;//' macos/Runner.xcodeproj/project.pbxproj
+      - name: Configure macOS distribution signing
+        if: matrix.platform == 'macos' && inputs.sign_macos
+        env:
+          CERTIFICATE_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.MACOS_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          set -euo pipefail
+          for name in CERTIFICATE_BASE64 CERTIFICATE_PASSWORD PROFILE_BASE64; do
+            if [ -z "${!name}" ]; then echo "Missing $name for macOS signing." >&2; exit 1; fi
+          done
+          keychain="$RUNNER_TEMP/yakipro-signing.keychain-db"
+          keychain_password="$(openssl rand -hex 32)"
+          printf '%s' "$CERTIFICATE_BASE64" | base64 --decode > "$RUNNER_TEMP/signing.p12"
+          printf '%s' "$PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/signing.provisionprofile"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$RUNNER_TEMP/signing.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain"
+          security cms -D -i "$RUNNER_TEMP/signing.provisionprofile" > "$RUNNER_TEMP/profile.plist"
+          profile_id=$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$RUNNER_TEMP/profile.plist")
+          app_id=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.application-identifier' "$RUNNER_TEMP/profile.plist")
+          test "$app_id" = 'JU5BUTKJC2.com.yakihonne.pro'
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$RUNNER_TEMP/signing.provisionprofile" "$HOME/Library/MobileDevice/Provisioning Profiles/$profile_id.provisionprofile"
+          PROFILE_ID="$profile_id" python3 -c '
+          import os, pathlib
+          p = pathlib.Path("macos/Runner.xcodeproj/project.pbxproj")
+          s = p.read_text()
+          start = s.index("33CC10FD2044A3C60003C045 /* Release */ = {")
+          end = s.index("\n\t\t};", start)
+          section = s[start:end]
+          changes = {
+              "\"CODE_SIGN_IDENTITY[sdk=macosx*]\" = \"Apple Development\";": "\"CODE_SIGN_IDENTITY[sdk=macosx*]\" = \"Developer ID Application\";",
+              "CODE_SIGN_STYLE = Automatic;": "CODE_SIGN_STYLE = Manual;\n\t\t\t\tENABLE_HARDENED_RUNTIME = YES;\n\t\t\t\tCODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;\n\t\t\t\tOTHER_CODE_SIGN_FLAGS = \"--timestamp\";",
+              "PROVISIONING_PROFILE_SPECIFIER = \"\";": "PROVISIONING_PROFILE_SPECIFIER = " + os.environ["PROFILE_ID"] + ";",
+          }
+          for old, new in changes.items():
+              if section.count(old) != 1: raise SystemExit("Unexpected Runner Release signing settings")
+              section = section.replace(old, new)
+          p.write_text(s[:start] + section + s[end:])
+          '
+      - name: Restore build configuration
+        env:
+          APP_ENV: ${{ secrets.APP_ENV }}
+        run: |
+          if [ -z "$APP_ENV" ]; then
+            echo 'Missing APP_ENV in the desktop-build environment.' >&2
+            exit 1
+          fi
+          printf '%s' "$APP_ENV" > .env
+      - run: flutter pub get --enforce-lockfile
+      - name: Build desktop app
+        run: flutter build ${{ matrix.platform }} --release --obfuscate --split-debug-info=build/symbols
+      - name: Timestamp embedded macOS frameworks and app
+        if: matrix.platform == 'macos' && inputs.sign_macos
+        run: |
+          set -euo pipefail
+          app_path="$(find build/macos/Build/Products/Release -maxdepth 1 -type d -name '*.app' -print -quit)"
+          test -n "$app_path"
+          codesign -d --entitlements :- "$app_path" > "$RUNNER_TEMP/app-entitlements.plist" 2>/dev/null
+          plutil -lint "$RUNNER_TEMP/app-entitlements.plist" >/dev/null
+          if [ "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.get-task-allow' "$RUNNER_TEMP/app-entitlements.plist" 2>/dev/null || true)" = 'true' ]; then
+            echo 'Release app has the debugging entitlement.' >&2
+            exit 1
+          fi
+          sentry="$app_path/Contents/Frameworks/Sentry.framework"
+          if [ -d "$sentry" ]; then
+            codesign --force --sign 'Developer ID Application' --timestamp --preserve-metadata=identifier,entitlements,flags "$sentry"
+            codesign -dvv "$sentry" 2>&1 | grep -Fq 'Timestamp='
+          fi
+          codesign --force --sign 'Developer ID Application' --timestamp --options runtime --entitlements "$RUNNER_TEMP/app-entitlements.plist" "$app_path"
+          codesign -dvv "$app_path" 2>&1 | grep -Fq 'Timestamp='
+      - name: Package macOS DMG
+        if: matrix.platform == 'macos'
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | head -n 1 | cut -d '+' -f 1)"
+          test -n "$version"
+          app_path="$(find build/macos/Build/Products/Release -maxdepth 1 -type d -name '*.app' -print -quit)"
+          test -n "$app_path"
+          installer_dir="$PWD/build/installers"
+          staging_dir="$(mktemp -d "$PWD/build/dmg-staging.XXXXXX")"
+          mkdir -p "$installer_dir"
+          ditto "$app_path" "$staging_dir/$(basename "$app_path")"
+          ln -s /Applications "$staging_dir/Applications"
+          hdiutil create -volname "Yaki Pro" -srcfolder "$staging_dir" \
+            -ov -format UDZO "$installer_dir/YakiPro-${version}-macos.dmg"
+      - name: Sign and notarize macOS DMG
+        if: matrix.platform == 'macos' && inputs.sign_macos
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_CONTENT }}
+        run: |
+          set -euo pipefail
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_CONTENT; do
+            if [ -z "${!name}" ]; then echo "Missing $name for notarization." >&2; exit 1; fi
+          done
+          printf '%s' "$ASC_KEY_CONTENT" > "$RUNNER_TEMP/notary-key.p8"
+          notary=(--key "$RUNNER_TEMP/notary-key.p8" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID")
+          app_path="$(find build/macos/Build/Products/Release -maxdepth 1 -type d -name '*.app' -print -quit)"
+          dmg="$(find build/installers -maxdepth 1 -name '*.dmg' -print -quit)"
+          test -n "$app_path" && test -n "$dmg"
+          codesign --verify --deep --strict --verbose=2 "$app_path"
+          codesign -dvv "$app_path" 2>&1 | grep -Fq 'Authority=Developer ID Application:'
+          codesign -dvv "$app_path" 2>&1 | grep -Fq 'TeamIdentifier=JU5BUTKJC2'
+          codesign -dvv "$app_path" 2>&1 | grep -q 'runtime'
+          codesign --force --timestamp --sign 'Developer ID Application' "$dmg"
+          xcrun notarytool submit "$dmg" "${notary[@]}" --wait --output-format json > "$RUNNER_TEMP/notary-result.json"
+          submission_id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["id"])' "$RUNNER_TEMP/notary-result.json")
+          status=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"])' "$RUNNER_TEMP/notary-result.json")
+          echo "Notarization submission $submission_id: $status"
+          if [ "$status" != 'Accepted' ]; then
+            xcrun notarytool log "$submission_id" "${notary[@]}" || true
+            echo "Notarization did not succeed: $status" >&2
+            exit 1
+          fi
+          xcrun stapler staple "$dmg"
+          xcrun stapler validate "$dmg"
+          spctl -a -t open --context context:primary-signature -v "$dmg"
+      - name: Remove macOS signing materials
+        if: always() && matrix.platform == 'macos' && inputs.sign_macos
+        run: |
+          security delete-keychain "$RUNNER_TEMP/yakipro-signing.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/signing.p12" "$RUNNER_TEMP/signing.provisionprofile" "$RUNNER_TEMP/profile.plist" "$RUNNER_TEMP/app-entitlements.plist" "$RUNNER_TEMP/notary-key.p8"
+      - uses: actions/upload-artifact@v4
+        if: matrix.platform != 'macos'
+        with:
+          name: ${{ matrix.platform }}-unsigned-candidate
+          path: ${{ matrix.bundle }}
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: matrix.platform == 'macos'
+        with:
+          name: macos-${{ inputs.sign_macos && 'notarized' || 'unsigned' }}-dmg
+          path: build/installers/*.dmg
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}-debug-symbols
+          path: build/symbols/
+          if-no-files-found: error
+          retention-days: 7
+
+  notarization-log:
+    if: inputs.notary_submission_id != ''
+    runs-on: macos-latest
+    environment: desktop-build
+    steps:
+      - name: Retrieve Apple notarization log
+        env:
+          SUBMISSION_ID: ${{ inputs.notary_submission_id }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_CONTENT }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$ASC_KEY_CONTENT" > "$RUNNER_TEMP/notary-key.p8"
+          xcrun notarytool log "$SUBMISSION_ID" --key "$RUNNER_TEMP/notary-key.p8" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID"
