@@ -2,7 +2,7 @@ name: yaki_pro
 description: "YakiPro — the creator studio for YakiHonne, built on Nostr."
 publish_to: "none"
 
-version: 1.0.1+14
+version: 1.0.2+15
 
 environment:
   sdk: ^3.11.5
@@ -110,8 +110,6 @@ dependencies:
 dependency_overrides:
   quill_native_bridge_windows: ^0.1.0
   pointycastle: ^4.0.0
-  file_picker:
-    path: ../file_picker
 
 flutter_launcher_icons:
   android: true

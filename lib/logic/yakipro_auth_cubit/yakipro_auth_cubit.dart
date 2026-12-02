@@ -239,11 +239,14 @@ class YakiProAuthCubit extends Cubit<YakiProAuthState> {
   /// Logs out from the backend and clears session cookies.
   Future<void> logout() async {
     _stopSync();
-    BotToastUtils.showLoading();
+    final closeLoading = BotToastUtils.showLoading();
     try {
       await HttpFunctionsRepository.yakiProLogout();
       await HttpFunctionsRepository.yakiProResetDio();
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      closeLoading.call();
+    }
     emit(const YakiProAuthState(status: YakiProAuthStatus.loggedOut));
   }
 }

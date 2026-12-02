@@ -5,6 +5,7 @@ import 'package:equatable/equatable.dart';
 import 'package:nostr_core_enhanced/nostr/nostr.dart';
 import 'package:nostr_core_enhanced/utils/utils.dart';
 import 'package:yaki_pro/models/base_model.dart';
+import 'package:yaki_pro/models/tag_parsing.dart';
 import 'package:yaki_pro/models/zap_split_model.dart';
 
 import '../utils/utils.dart';
@@ -121,12 +122,12 @@ class VideoModel extends Equatable implements BaseEventModel {
     final List<String> fallbackUrls = [];
 
     for (final tag in e.tags) {
+      if (tag.isEmpty) continue;
+
       if (tag.first == 'url' && tag.length > 1) {
         url = tag[1];
       } else if (tag.first == 'published_at' && tag.length > 1) {
-        publishedAt = DateTime.fromMillisecondsSinceEpoch(
-          num.parse(tag[1]).toInt() * 1000,
-        );
+        publishedAt = parseTagTimestamp(tag[1]) ?? publishedAt;
       } else if (tag.first == 'thumb' && tag.length > 1) {
         thumbnail = tag[1];
       } else if (tag.first == 'alt' && tag.length > 1) {
@@ -141,7 +142,7 @@ class VideoModel extends Equatable implements BaseEventModel {
         tags.add(tag[1]);
       } else if (tag.first == 'p' && tag.length > 1) {
         pTags.add(tag[1]);
-      } else if (tag.first == 'zap' && tag.length > 1) {
+      } else if (tag.first == 'zap' && tag.length > 3) {
         zaps.add(
           ZapSplit(pubkey: tag[1], percentage: int.tryParse(tag[3]) ?? 0),
         );

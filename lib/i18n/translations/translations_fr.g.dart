@@ -996,6 +996,28 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get manage => 'Gérer';
 	@override String get exportAllWallets => 'Exporter tous les portefeuilles';
 	@override String get deleteWalletLocalOnly => 'Cela ne le supprime que de cet appareil. La chaîne de connexion ne peut pas être réémise : exportez-la d\'abord.';
+	@override String get addZapGoal => 'Ajouter un objectif de zaps';
+	@override String get zapGoalLabel => 'Objectif de zaps';
+	@override String get zapGoalHelp => 'Fixez un objectif en sats et laissez les gens le financer avec des zaps.';
+	@override String get zapGoalAmount => 'Montant de l\'objectif';
+	@override String get zapGoalDescription => 'À quoi sert cet objectif ?';
+	@override String get zapGoalEndDate => 'Ajouter une date de fin (facultatif)';
+	@override String get zapGoalUpgrade => 'Passez à Basic ou Premium pour fixer un objectif supérieur à 1 000 000 de sats.';
+	@override String get zapGoalWalletRequired => 'Ajoutez une adresse Lightning compatible avec les zaps Nostr pour créer un objectif.';
+	@override String get invalidZapGoal => 'Saisissez un montant positif, une description et, si besoin, une date de fin future.';
+	@override String get replaceZapGoal => 'Remplacer';
+	@override String get keepZapGoal => 'Garder l\'objectif';
+	@override String get zapGoalWillRemove => 'Cet objectif sera supprimé à la publication. Les sats déjà reçus restent dans votre portefeuille.';
+	@override String get zapGoalWillReplace => 'Le nouvel objectif remplacera celui-ci à la publication.';
+	@override String get zapGoalReached => 'Objectif atteint';
+	@override String get zapGoalUnverified => 'La progression ne peut pas être vérifiée';
+	@override String zapGoalEnds({required Object date}) => 'Se termine le ${date}';
+	@override String zapGoalTally({required Object received, required Object target}) => '${received} sur ${target} sats';
+	@override String get contributeZapGoal => 'Contribuer';
+	@override String get sats => 'sats';
+	@override String get zappers => 'Zappers';
+	@override String get clearDate => 'Effacer la date';
+	@override String get relaysNotReached => 'Impossible de joindre les relais';
 }
 
 /// The flat map containing all translations for locale <fr>.
@@ -1965,6 +1987,28 @@ extension on TranslationsFr {
 			'manage' => 'Gérer',
 			'exportAllWallets' => 'Exporter tous les portefeuilles',
 			'deleteWalletLocalOnly' => 'Cela ne le supprime que de cet appareil. La chaîne de connexion ne peut pas être réémise : exportez-la d\'abord.',
+			'addZapGoal' => 'Ajouter un objectif de zaps',
+			'zapGoalLabel' => 'Objectif de zaps',
+			'zapGoalHelp' => 'Fixez un objectif en sats et laissez les gens le financer avec des zaps.',
+			'zapGoalAmount' => 'Montant de l\'objectif',
+			'zapGoalDescription' => 'À quoi sert cet objectif ?',
+			'zapGoalEndDate' => 'Ajouter une date de fin (facultatif)',
+			'zapGoalUpgrade' => 'Passez à Basic ou Premium pour fixer un objectif supérieur à 1 000 000 de sats.',
+			'zapGoalWalletRequired' => 'Ajoutez une adresse Lightning compatible avec les zaps Nostr pour créer un objectif.',
+			'invalidZapGoal' => 'Saisissez un montant positif, une description et, si besoin, une date de fin future.',
+			'replaceZapGoal' => 'Remplacer',
+			'keepZapGoal' => 'Garder l\'objectif',
+			'zapGoalWillRemove' => 'Cet objectif sera supprimé à la publication. Les sats déjà reçus restent dans votre portefeuille.',
+			'zapGoalWillReplace' => 'Le nouvel objectif remplacera celui-ci à la publication.',
+			'zapGoalReached' => 'Objectif atteint',
+			'zapGoalUnverified' => 'La progression ne peut pas être vérifiée',
+			'zapGoalEnds' => ({required Object date}) => 'Se termine le ${date}',
+			'zapGoalTally' => ({required Object received, required Object target}) => '${received} sur ${target} sats',
+			'contributeZapGoal' => 'Contribuer',
+			'sats' => 'sats',
+			'zappers' => 'Zappers',
+			'clearDate' => 'Effacer la date',
+			'relaysNotReached' => 'Impossible de joindre les relais',
 			_ => null,
 		};
 	}

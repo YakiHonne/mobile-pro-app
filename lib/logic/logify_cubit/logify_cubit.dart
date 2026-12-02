@@ -73,7 +73,9 @@ class LogifyCubit extends Cubit<LogifyState> {
     'h308e7fzkjff',
   ];
 
-  Future<void> login({
+  /// Whether the account actually ended up logged in — callers announce
+  /// success from this, not from the call returning.
+  Future<bool> login({
     required String key,
     required bool newKey,
     required Function() onSuccess,
@@ -93,13 +95,13 @@ class LogifyCubit extends Cubit<LogifyState> {
 
           if (hex.isEmpty) {
             BotToastUtils.showError(t.invalidPrivateKey.capitalizeFirst());
-            return;
+            return false;
           }
         } else if (key.length == 64) {
           hex = key;
         } else {
           BotToastUtils.showError(t.invalidHexKey.capitalizeFirst());
-          return;
+          return false;
         }
       } else {
         hex = key;
@@ -120,7 +122,7 @@ class LogifyCubit extends Cubit<LogifyState> {
           },
         );
 
-        return;
+        return false;
       }
 
       // fetchData/quiet keep SettingsState unemitted: the key is persisted but
@@ -139,8 +141,10 @@ class LogifyCubit extends Cubit<LogifyState> {
       // Returns a Future for the callers that log in to the backend here.
       await onSuccess.call();
       await settingsCubit.saveAndUpdate();
+      return true;
     } catch (e, stack) {
       lg.i(stack);
+      return false;
     }
   }
 
@@ -210,7 +214,7 @@ class LogifyCubit extends Cubit<LogifyState> {
       }
 
       if (val == null) {
-        BotToastUtils.showSuccess(t.errorAmber.capitalizeFirst());
+        BotToastUtils.showError(t.errorAmber.capitalizeFirst());
 
         return;
       }
@@ -229,7 +233,7 @@ class LogifyCubit extends Cubit<LogifyState> {
           return;
         }
 
-        await login(
+        final loggedIn = await login(
           key: pubkey,
           newKey: true,
           context: context,
@@ -238,7 +242,9 @@ class LogifyCubit extends Cubit<LogifyState> {
           externalKeyType: ExternalKeyType.Amber,
         );
 
-        BotToastUtils.showSuccess(t.loggedIn.capitalizeFirst());
+        if (loggedIn) {
+          BotToastUtils.showSuccess(t.loggedIn.capitalizeFirst());
+        }
       } else {
         BotToastUtils.showError(t.attemptConnectAmber.capitalizeFirst());
       }
@@ -258,7 +264,19 @@ class LogifyCubit extends Cubit<LogifyState> {
       onSuccess: onSuccess,
       context: context,
       onConnectionUrlReady: (url) {
-        completer.complete(url);
+        if (!completer.isCompleted) completer.complete(url);
+      },
+    ).then(
+      (_) {
+        if (!completer.isCompleted) {
+          completer.completeError(
+            StateError('Nostr Connect ended without a connection URL'),
+          );
+        }
+      },
+      onError: (Object e, StackTrace stack) {
+        lg.i(e);
+        if (!completer.isCompleted) completer.completeError(e, stack);
       },
     );
 
@@ -341,7 +359,7 @@ class LogifyCubit extends Cubit<LogifyState> {
         return;
       }
 
-      await login(
+      final loggedIn = await login(
         key: pubkey,
         newKey: true,
         context: context,
@@ -351,7 +369,9 @@ class LogifyCubit extends Cubit<LogifyState> {
         pomegranateSetup: pomegranateSetup,
       );
 
-      BotToastUtils.showSuccess(t.loggedIn.capitalizeFirst());
+      if (loggedIn) {
+        BotToastUtils.showSuccess(t.loggedIn.capitalizeFirst());
+      }
     }
   }
 

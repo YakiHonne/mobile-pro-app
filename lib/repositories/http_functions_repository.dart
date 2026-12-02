@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../common/functions/payment_stream_parser.dart';
 import '../models/points_system_models.dart';
 import '../models/yakipro_pricing_plan_model.dart';
 import '../models/yakipro_subscription_model.dart';
@@ -31,56 +32,85 @@ class HttpFunctionsRepository {
   // DIO FACTORY METHODS (PRESERVED EXACTLY)
   // ==================================================
 
-  static Future<Dio> getDio({Map<String, dynamic>? headers}) async {
-    if (_dio == null) {
-      final appDocPath = (await getApplicationDocumentsDirectory()).path;
-      final cookieJar = PersistCookieJar(
-        storage: FileStorage('$appDocPath/cookies'),
-      );
+  static Future<Dio>? _dioFuture;
+  static Future<Dio>? _smDioFuture;
+  static Future<Dio>? _yakiProDioFuture;
 
-      _dio = Dio(
-        BaseOptions(
-          connectTimeout: _kConnectTimeout,
-          receiveTimeout: _kReceiveTimeout,
-          sendTimeout: _kSendTimeout,
-          headers:
-              headers ?? {'yakihonne-api-key': dotenv.env['YAKIPRO_API_KEY']},
-        ),
-      );
+  @visibleForTesting
+  static Future<String> Function() documentsPath = () async =>
+      (await getApplicationDocumentsDirectory()).path;
 
-      _dio!.options.headers['user-agent'] = 'Yakihonne';
-      _dio!.options.headers['accept-encoding'] = 'gzip';
-      _dio!.interceptors.add(CookieManager(cookieJar));
-    }
+  /// Concurrent first callers share one in-flight init; a failed init is
+  /// dropped so the next call retries instead of caching the error.
+  static Future<Dio> _memoize(
+    Future<Dio>? Function() read,
+    void Function(Future<Dio>?) write,
+    Future<Dio> Function() create,
+  ) {
+    final existing = read();
+    if (existing != null) return existing;
 
-    return _dio!;
+    late final Future<Dio> created;
+    created = create().catchError((Object e) {
+      if (identical(read(), created)) write(null);
+      throw e;
+    });
+    write(created);
+    return created;
   }
 
-  static Future<Dio> getSmDio() async {
-    if (_smDio == null) {
-      final appDocPath = (await getApplicationDocumentsDirectory()).path;
-      final cookieJar = PersistCookieJar(
-        storage: FileStorage('$appDocPath/cookies'),
-      );
+  static Future<Dio> getDio({Map<String, dynamic>? headers}) =>
+      _memoize(() => _dioFuture, (f) => _dioFuture = f, () async {
+        final appDocPath = await documentsPath();
+        final cookieJar = PersistCookieJar(
+          storage: FileStorage('$appDocPath/cookies'),
+        );
 
-      _smDio = Dio(
-        BaseOptions(
-          connectTimeout: _kConnectTimeout,
-          receiveTimeout: _kReceiveTimeout,
-          sendTimeout: _kSendTimeout,
-        ),
-      );
+        final dio = Dio(
+          BaseOptions(
+            connectTimeout: _kConnectTimeout,
+            receiveTimeout: _kReceiveTimeout,
+            sendTimeout: _kSendTimeout,
+            headers:
+                headers ?? {'yakihonne-api-key': dotenv.env['YAKIPRO_API_KEY']},
+          ),
+        );
 
-      _smDio!.options.headers['user-agent'] = 'Yakihonne';
-      _smDio!.options.headers['accept-encoding'] = 'gzip';
-      _smDio!.interceptors.add(CookieManager(cookieJar));
-    }
-    return _smDio!;
-  }
+        dio.options.headers['user-agent'] = 'Yakihonne';
+        dio.options.headers['accept-encoding'] = 'gzip';
+        dio.interceptors.add(CookieManager(cookieJar));
+        return _dio = dio;
+      });
+
+  /// Own cookie directory: two [PersistCookieJar]s over the same files
+  /// overwrite each other's writes.
+  static Future<Dio> getSmDio() =>
+      _memoize(() => _smDioFuture, (f) => _smDioFuture = f, () async {
+        final appDocPath = await documentsPath();
+        final cookieJar = PersistCookieJar(
+          storage: FileStorage('$appDocPath/sm_cookies'),
+        );
+
+        final dio = Dio(
+          BaseOptions(
+            connectTimeout: _kConnectTimeout,
+            receiveTimeout: _kReceiveTimeout,
+            sendTimeout: _kSendTimeout,
+          ),
+        );
+
+        dio.options.headers['user-agent'] = 'Yakihonne';
+        dio.options.headers['accept-encoding'] = 'gzip';
+        dio.interceptors.add(CookieManager(cookieJar));
+        return _smDio = dio;
+      });
 
   // ==================================================
   // BASIC HTTP METHODS (PRESERVED EXACTLY)
   // ==================================================
+
+  static Options? _headerOptions(Map<String, String>? header) =>
+      header == null ? null : Options(headers: header);
 
   static Future<Map<String, dynamic>?> get(
     String link, [
@@ -90,15 +120,12 @@ class HttpFunctionsRepository {
   ]) async {
     final dio = await getDio();
 
-    if (header != null) {
-      dio.options.headers.addAll(header);
-    }
-
     try {
       final Response resp = await dio.get(
         link,
         queryParameters: queryParameters,
         data: data,
+        options: _headerOptions(header),
       );
 
       if (resp.statusCode == 200) {
@@ -125,13 +152,11 @@ class HttpFunctionsRepository {
     Map<String, String>? header,
   ]) async {
     final dio = await getDio();
-    if (header != null) {
-      dio.options.headers.addAll(header);
-    }
     try {
       final Response resp = await dio.get<String>(
         link,
         queryParameters: queryParameters,
+        options: _headerOptions(header),
       );
       if (resp.statusCode == 200) {
         return resp.data;
@@ -153,14 +178,11 @@ class HttpFunctionsRepository {
   ]) async {
     final dio = await getDio();
 
-    if (header != null) {
-      dio.options.headers.addAll(header);
-    }
-
     try {
       final Response resp = await dio.get(
         link,
         queryParameters: queryParameters,
+        options: _headerOptions(header),
       );
 
       if (resp.statusCode == 200) {
@@ -185,11 +207,12 @@ class HttpFunctionsRepository {
   ]) async {
     try {
       final dio = await getDio();
-      if (header != null) {
-        dio.options.headers.addAll(header);
-      }
 
-      final resp = await dio.post(link, data: data);
+      final resp = await dio.post(
+        link,
+        data: data,
+        options: _headerOptions(header),
+      );
 
       return resp.data;
     } on DioException catch (ex) {
@@ -270,30 +293,30 @@ class HttpFunctionsRepository {
   static Dio? _yakiProDio;
   static PersistCookieJar? _yakiProCookieJar;
 
-  static Future<Dio> getYakiProDio() async {
-    if (_yakiProDio != null) return _yakiProDio!;
+  static Future<Dio> getYakiProDio() =>
+      _memoize(() => _yakiProDioFuture, (f) => _yakiProDioFuture = f, () async {
+        final appDocPath = await documentsPath();
+        final cookieJar = PersistCookieJar(
+          storage: FileStorage('$appDocPath/yakipro_cookies'),
+        );
 
-    final appDocPath = (await getApplicationDocumentsDirectory()).path;
-    _yakiProCookieJar = PersistCookieJar(
-      storage: FileStorage('$appDocPath/yakipro_cookies'),
-    );
-
-    _yakiProDio = Dio(
-      BaseOptions(
-        baseUrl: dotenv.env['YAKIPRO_API_URL']!,
-        connectTimeout: _kConnectTimeout,
-        receiveTimeout: _kReceiveTimeout,
-        sendTimeout: _kSendTimeout,
-        headers: {
-          'yakihonne-api-key': dotenv.env['YAKIPRO_API_KEY']!,
-          'user-agent': 'YakiPro-Flutter',
-          'accept-encoding': 'gzip',
-        },
-      ),
-    );
-    _yakiProDio!.interceptors.add(CookieManager(_yakiProCookieJar!));
-    return _yakiProDio!;
-  }
+        final dio = Dio(
+          BaseOptions(
+            baseUrl: dotenv.env['YAKIPRO_API_URL']!,
+            connectTimeout: _kConnectTimeout,
+            receiveTimeout: _kReceiveTimeout,
+            sendTimeout: _kSendTimeout,
+            headers: {
+              'yakihonne-api-key': dotenv.env['YAKIPRO_API_KEY']!,
+              'user-agent': 'YakiPro-Flutter',
+              'accept-encoding': 'gzip',
+            },
+          ),
+        );
+        dio.interceptors.add(CookieManager(cookieJar));
+        _yakiProCookieJar = cookieJar;
+        return _yakiProDio = dio;
+      });
 
   static Future<void> yakiProClearCookies() async {
     try {
@@ -303,9 +326,13 @@ class HttpFunctionsRepository {
   }
 
   static Future<void> yakiProResetDio() async {
+    try {
+      await _yakiProDioFuture;
+    } catch (_) {}
     await yakiProClearCookies();
     _yakiProDio?.close();
     _yakiProDio = null;
+    _yakiProDioFuture = null;
     _yakiProCookieJar = null;
   }
 
@@ -473,6 +500,9 @@ class HttpFunctionsRepository {
       return null;
     } on DioException catch (ex) {
       lg.i(ex.response);
+      return null;
+    } catch (ex) {
+      lg.e(ex);
       return null;
     }
   }
@@ -694,11 +724,11 @@ class HttpFunctionsRepository {
       if (parts.length != 2) return null;
       final username = parts[0];
       final domain = parts[1];
-      final dio = Dio();
-      final resp = await dio.get(
+      final resp = await _lnurlDio().get(
         'https://$domain/.well-known/lnurlp/$username',
       );
-      return resp.data as Map<String, dynamic>?;
+      final data = resp.data;
+      return data is Map<String, dynamic> ? data : null;
     } catch (_) {
       return null;
     }
@@ -711,43 +741,43 @@ class HttpFunctionsRepository {
     required String comment,
   }) async {
     try {
-      final dio = Dio();
-      final resp = await dio.get(
+      final resp = await _lnurlDio().get(
         callback,
         queryParameters: {'amount': amountSats * 1000, 'comment': comment},
       );
-      return (resp.data as Map<String, dynamic>?)?['pr'] as String?;
+      final data = resp.data;
+      return data is Map<String, dynamic> ? data['pr'] as String? : null;
     } catch (_) {
       return null;
     }
   }
+
+  /// Third-party LNURL hosts can stall indefinitely, so unlike our own API
+  /// these calls need explicit bounds.
+  static Dio _lnurlDio() => Dio(
+    BaseOptions(
+      connectTimeout: _kConnectTimeout,
+      receiveTimeout: _kReceiveTimeout,
+      sendTimeout: _kSendTimeout,
+    ),
+  );
 
   /// SSE stream for Lightning payment confirmation.
   /// Yields parsed JSON objects as they arrive. Caller should cancel when `status == "paid"`.
   static Stream<Map<String, dynamic>> yakiProLightningPaymentStream(
     String pubkey,
   ) async* {
-    try {
-      final dio = await getYakiProDio();
-      final response = await dio.get<ResponseBody>(
-        '/api/lightning/payment-stream/$pubkey',
-        options: Options(responseType: ResponseType.stream),
-      );
-      await for (final chunk in response.data!.stream) {
-        final text = utf8.decode(chunk);
-        for (final line in text.split('\n')) {
-          final trimmed = line.trim();
-          if (trimmed.startsWith('data:')) {
-            final jsonStr = trimmed.substring(5).trim();
-            if (jsonStr.isEmpty) continue;
-            try {
-              final parsed = jsonDecode(jsonStr) as Map<String, dynamic>;
-              yield parsed;
-            } catch (_) {}
-          }
-        }
-      }
-    } catch (_) {}
+    final dio = await getYakiProDio();
+    // The stream idles until the payment lands, so the shared receive timeout
+    // would kill it; connect stays bounded.
+    final response = await dio.get<ResponseBody>(
+      '/api/lightning/payment-stream/$pubkey',
+      options: Options(
+        responseType: ResponseType.stream,
+        receiveTimeout: Duration.zero,
+      ),
+    );
+    yield* parseSseJsonEvents(response.data!.stream);
   }
 
   // -- Creator payment history --
@@ -1064,6 +1094,9 @@ class HttpFunctionsRepository {
     _dio = null;
     _smDio = null;
     _yakiProDio = null;
+    _dioFuture = null;
+    _smDioFuture = null;
+    _yakiProDioFuture = null;
     _yakiProCookieJar = null;
   }
 }

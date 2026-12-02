@@ -1,0 +1,16 @@
+{
+  "code-review-graph": {
+    "PostToolUse": [
+      {
+        "matcher": "edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd .. && /Users/MAC/.pyenv/versions/3.11.9/bin/code-review-graph update --skip-flows >/dev/null 2>&1; printf '{}'",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

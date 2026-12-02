@@ -11,19 +11,56 @@ import '../../utils/utils.dart';
 
 part 'unsent_events_state.dart';
 
+typedef UnsentEventSender =
+    Future<bool> Function(Event event, List<String> relays);
+typedef UnsentEventsPersister =
+    void Function(List<String> ids, Map<String, String> pubkeys);
+
 class UnsentEventsCubit extends Cubit<UnsentEventsState> {
   @override
   void emit(state) {
     if (!isClosed) super.emit(state);
   }
 
-  UnsentEventsCubit() : super(const UnsentEventsState());
+  UnsentEventsCubit({
+    UnsentEventSender? sender,
+    UnsentEventsPersister? persister,
+    Future<List<String>> Function(String pubkey)? relaysForPubkey,
+    bool? initialHasConnection,
+    Duration sendInterval = const Duration(milliseconds: 500),
+  }) : _sender = sender ?? _sendViaRepository,
+       _persister = persister ?? _persistToLocalDatabase,
+       _relaysForPubkey =
+           relaysForPubkey ?? ((p) => broadcastRelays(p, showMessage: false)),
+       _sendInterval = sendInterval,
+       hasConnection = initialHasConnection ?? connectivityService.isConnected,
+       super(const UnsentEventsState());
 
-  late StreamSubscription connectivityStream;
+  final UnsentEventSender _sender;
+  final UnsentEventsPersister _persister;
+  final Future<List<String>> Function(String pubkey) _relaysForPubkey;
+  final Duration _sendInterval;
+
+  StreamSubscription<bool>? connectivityStream;
   bool isProcessing = false;
-  bool hasConnection = connectivityService
-      .isConnected; // Fixed typo: hasConnectiom -> hasConnection
+  bool hasConnection;
   Timer? _processingTimer;
+
+  static Future<bool> _sendViaRepository(Event event, List<String> relays) =>
+      NostrFunctionsRepository.sendEvent(
+        event: event,
+        setProgress: false,
+        relays: relays,
+        relyOnUnsentEvents: false,
+      );
+
+  static void _persistToLocalDatabase(
+    List<String> ids,
+    Map<String, String> pubkeys,
+  ) {
+    localDatabaseRepository.setUnsentEvents(ids);
+    localDatabaseRepository.setUnsentEventsPubkeys(pubkeys);
+  }
 
   Future<void> init() async {
     await loadUnsentEvents();
@@ -79,7 +116,7 @@ class UnsentEventsCubit extends Cubit<UnsentEventsState> {
           final p = state.pubkeys[event.id];
 
           if (p != null) {
-            final rs = await broadcastRelays(p, showMessage: false);
+            final rs = await _relaysForPubkey(p);
 
             relays = rs.isNotEmpty
                 ? rs
@@ -89,23 +126,17 @@ class UnsentEventsCubit extends Cubit<UnsentEventsState> {
           }
 
           try {
-            await NostrFunctionsRepository.sendEvent(
-              event: event,
-              setProgress: false,
-              relays: relays,
-              relyOnUnsentEvents: false,
-            );
+            final sent = await _sender(event, relays);
+            if (sent) {
+              removeUnsentEvent(id);
+            }
           } catch (e) {
-            // Log error but continue processing other events
             if (kDebugMode) {
               print('Failed to send event ${event.id}: $e');
             }
-          } finally {
-            removeUnsentEvent(id);
           }
 
-          // Add delay between sends to avoid overwhelming the relay
-          await Future.delayed(const Duration(milliseconds: 500));
+          await Future.delayed(_sendInterval);
         }
       }
     } catch (e) {
@@ -141,13 +172,14 @@ class UnsentEventsCubit extends Cubit<UnsentEventsState> {
   void removeUnsentEvent(String eventId) {
     final events = Map<String, Event>.from(state.events);
     events.remove(eventId);
+    final pubkeys = Map<String, String>.from(state.pubkeys)..remove(eventId);
 
-    _emitNewState(events: events);
+    _emitNewState(events: events, pubkeys: pubkeys);
     updateUnsentEvents();
   }
 
   void clearUnsentEvents() {
-    _emitNewState(events: {});
+    _emitNewState(events: {}, pubkeys: {});
     updateUnsentEvents();
   }
 
@@ -174,13 +206,12 @@ class UnsentEventsCubit extends Cubit<UnsentEventsState> {
   }
 
   void updateUnsentEvents() {
-    localDatabaseRepository.setUnsentEvents(state.events.keys.toList());
-    localDatabaseRepository.setUnsentEventsPubkeys(state.pubkeys);
+    _persister(state.events.keys.toList(), state.pubkeys);
   }
 
   @override
   Future<void> close() async {
-    await connectivityStream.cancel();
+    await connectivityStream?.cancel();
     _processingTimer?.cancel();
     return super.close();
   }
