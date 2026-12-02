@@ -24,6 +24,7 @@
 - Creator Plans save and delete errors are now shown.
 - Login, Amber, and Nostr Connect failures now give clear feedback.
 - Spinner contrast in light mode and dialog controller disposal.
+- Android no longer requests broad photo and video library access (build 16).
 
 ## [1.0.1] - 2026-08-31
 
