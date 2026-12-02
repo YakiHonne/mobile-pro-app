@@ -152,11 +152,15 @@ class YakiProUsageData extends Equatable {
   const YakiProUsageData({required this.plan, required this.items});
 
   factory YakiProUsageData.fromJson(Map<String, dynamic> j) {
-    final usageMap = j['usage'] as Map<String, dynamic>? ?? {};
-    final items = _kUsageOrder
-        .where(usageMap.containsKey)
-        .map((k) => YakiProUsageItem.fromJson(k, usageMap[k] as Map<String, dynamic>))
-        .toList();
+    final rawUsage = j['usage'];
+    final usageMap = rawUsage is Map<String, dynamic> ? rawUsage : const {};
+    final items = <YakiProUsageItem>[];
+    for (final k in _kUsageOrder) {
+      final entry = usageMap[k];
+      if (entry is Map<String, dynamic>) {
+        items.add(YakiProUsageItem.fromJson(k, entry));
+      }
+    }
     return YakiProUsageData(
       plan: j['plan'] as String? ?? '',
       items: items,

@@ -64,6 +64,16 @@ double bandPct(double bandStart, double bandEnd, int pages) {
   );
 }
 
+typedef AnalyticsPageFetcher =
+    Future<List<Event>> Function({
+      required List<int> kinds,
+      List<String>? authors,
+      List<String>? pTags,
+      required int until,
+      int? since,
+      required int limit,
+    });
+
 /// One data type = one pass. Loaded one after the other, never in parallel, so
 /// a slow relay on one type can't starve another and the user always knows
 /// exactly what is being loaded.
@@ -109,7 +119,31 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
     if (!isClosed) super.emit(state);
   }
 
-  AnalyticsCubit() : super(const AnalyticsState());
+  AnalyticsCubit({AnalyticsPageFetcher? fetchPage})
+    : _fetchPageFn = fetchPage ?? _defaultFetchPage,
+      super(const AnalyticsState());
+
+  final AnalyticsPageFetcher _fetchPageFn;
+
+  static Future<List<Event>> _defaultFetchPage({
+    required List<int> kinds,
+    List<String>? authors,
+    List<String>? pTags,
+    required int until,
+    int? since,
+    required int limit,
+  }) {
+    return NostrFunctionsRepository.getEventsAsync(
+      kinds: kinds,
+      pubkeys: authors,
+      pTags: pTags,
+      until: until,
+      since: since,
+      limit: limit,
+      source: EventsSource.all,
+      timeout: _kFetchTimeoutSec,
+    );
+  }
 
   String? _liveSubId;
   String? _pubkey;
@@ -128,8 +162,14 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
   String get _kCursorAuthoredKey => 'analytics_cursor_authored_$_pubkey';
   String get _kLastSyncedAtKey => 'analytics_last_synced_at_$_pubkey';
 
+  /// Bumped by [reset] and [refresh]; an in-flight sync that sees a different
+  /// value than it started with belongs to a previous account (or run) and
+  /// must not touch state or storage.
+  int _generation = 0;
+
   /// Drops the previous account's stats and its live relay subscription.
   void reset() {
+    _generation++;
     _closeLive();
     _pubkey = null;
     _profile = null;
@@ -148,11 +188,14 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
       reset();
     }
     _pubkey = newPubkey;
+    final generation = _generation;
 
     await _loadFromPrefs();
+    if (generation != _generation) return;
     _emitLoaded();
 
     await _awaitRelays();
+    if (generation != _generation) return;
 
     final cursorAuthored = prefs.getInt(_kCursorAuthoredKey);
     final hasData = _processedIds.isNotEmpty;
@@ -163,21 +206,28 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
       await _deltaSync(cursorAuthored);
     }
 
+    if (generation != _generation) return;
     _openLiveSubscription();
   }
 
   Future<void> refresh() async {
-    _pubkey = currentSigner?.getPublicKey();
-    if (_pubkey == null || _pubkey!.isEmpty) return;
+    final pubkey = currentSigner?.getPublicKey();
+    if (pubkey == null || pubkey.isEmpty) return;
+    _generation++;
+    final generation = _generation;
+    _pubkey = pubkey;
     _closeLive();
     await _clearStorage();
+    if (generation != _generation) return;
     _profile = null;
     _content.clear();
     _processedIds.clear();
     _followerPubkeys.clear();
     _lastKind3CreatedAt = 0;
     await _awaitRelays();
+    if (generation != _generation) return;
     await _fullBackfill();
+    if (generation != _generation) return;
     _openLiveSubscription();
   }
 
@@ -237,6 +287,7 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
     required int windowStart,
   }) async {
     final pubkey = _pubkey!;
+    final generation = _generation;
     final now = Helpers.now;
 
     for (var i = 0; i < _kSyncSteps.length; i++) {
@@ -253,15 +304,18 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
         pctStart: i * 100 / _kSyncSteps.length,
         pctEnd: (i + 1) * 100 / _kSyncSteps.length,
       );
+      if (generation != _generation) return;
 
       // Persist after each step so a kill mid-sync doesn't lose the earlier ones
       await _flushToPrefs();
+      if (generation != _generation) return;
       _emitLoaded(phase: phase, pct: (i + 1) * 100 / _kSyncSteps.length);
     }
 
     await prefs.setInt(_kCursorAuthoredKey, now);
     await prefs.setInt(_kLastSyncedAtKey, now);
     await _flushToPrefs();
+    if (generation != _generation) return;
     _emitLoaded(phase: SyncPhase.live, lastSyncedAt: now);
   }
 
@@ -285,6 +339,7 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
     required double pctStart,
     required double pctEnd,
   }) async {
+    final generation = _generation;
     final windowSpan = windowEnd - windowStart;
     int sliceSpan = _kMinSliceSeconds;
 
@@ -320,6 +375,7 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
           until: until,
           limit: _kBatchSize,
         );
+        if (generation != _generation) return;
 
         // lg.i('$stepLabel slice $year (${sliceSpan ~/ 86400}d): ${batch.length}');
 
@@ -366,15 +422,13 @@ class AnalyticsCubit extends Cubit<AnalyticsState> {
     int? since,
     int limit = _kBatchSize,
   }) {
-    return NostrFunctionsRepository.getEventsAsync(
+    return _fetchPageFn(
       kinds: kinds,
-      pubkeys: authors,
+      authors: authors,
       pTags: pTags,
       until: until,
       since: since,
       limit: limit,
-      source: EventsSource.all,
-      timeout: _kFetchTimeoutSec,
     );
   }
 

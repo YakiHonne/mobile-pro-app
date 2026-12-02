@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nostr_core_enhanced/nostr/nostr.dart';
 import 'package:nostr_core_enhanced/utils/utils.dart';
 
 import '../../models/article_model.dart';
@@ -12,21 +13,59 @@ part 'content_state.dart';
 
 const _kBatchSize = 50;
 
+typedef ContentEventsFetcher =
+    Future<List<Event>> Function({
+      required String pubkey,
+      required int kind,
+      required int limit,
+      int? until,
+    });
+
 class ContentCubit extends Cubit<ContentState> {
   @override
   void emit(state) {
     if (!isClosed) super.emit(state);
   }
 
-  ContentCubit() : super(const ContentState());
+  ContentCubit({
+    ContentEventsFetcher? fetchEvents,
+    Future<List<DvmPendingItem>> Function()? fetchScheduledNotes,
+    String? Function()? pubkey,
+  }) : _fetchEvents = fetchEvents ?? _defaultFetchEvents,
+       _fetchScheduled =
+           fetchScheduledNotes ?? NostrFunctionsRepository.getScheduledNotes,
+       _signerPubkey = pubkey ?? (() => currentSigner?.getPublicKey()),
+       super(const ContentState());
+
+  final ContentEventsFetcher _fetchEvents;
+  final Future<List<DvmPendingItem>> Function() _fetchScheduled;
+  final String? Function() _signerPubkey;
+
+  static Future<List<Event>> _defaultFetchEvents({
+    required String pubkey,
+    required int kind,
+    required int limit,
+    int? until,
+  }) => NostrFunctionsRepository.getEventsAsync(
+    pubkeys: [pubkey],
+    kinds: [kind],
+    limit: limit,
+    until: until,
+  );
 
   String? _pubkey;
   int? _notesCursor;
   int? _articlesCursor;
 
+  /// Bumped whenever the visible list is cleared or retargeted (tab, filter,
+  /// refresh). A fetch that finishes under an older value answers a question
+  /// nobody is asking any more and is dropped.
+  int _requestId = 0;
+
   Future<void> initialize() async {
-    _pubkey = currentSigner?.getPublicKey();
+    _pubkey = _signerPubkey();
     if (_pubkey == null || _pubkey!.isEmpty) return;
+    _requestId++;
     _notesCursor = null;
     _articlesCursor = null;
     emit(const ContentState(status: ContentStatus.loading));
@@ -35,6 +74,7 @@ class ContentCubit extends Cubit<ContentState> {
 
   Future<void> switchTab(ContentTab tab) async {
     if (state.tab == tab && state.status != ContentStatus.idle) return;
+    _requestId++;
     emit(
       state.copyWith(tab: tab, status: ContentStatus.loading, hasMore: true),
     );
@@ -54,6 +94,7 @@ class ContentCubit extends Cubit<ContentState> {
       return;
     }
 
+    _requestId++;
     emit(
       state.copyWith(
         noteFilter: filter,
@@ -84,6 +125,7 @@ class ContentCubit extends Cubit<ContentState> {
       return;
     }
 
+    _requestId++;
     _articlesCursor = null;
     emit(
       state.copyWith(
@@ -107,8 +149,9 @@ class ContentCubit extends Cubit<ContentState> {
   }
 
   Future<void> refresh() async {
-    _pubkey = currentSigner?.getPublicKey();
+    _pubkey = _signerPubkey();
     if (_pubkey == null || _pubkey!.isEmpty) return;
+    _requestId++;
     _notesCursor = null;
     _articlesCursor = null;
     emit(
@@ -140,15 +183,30 @@ class ContentCubit extends Cubit<ContentState> {
     }
   }
 
-  Future<void> _fetchNotes() async {
+  /// Runs a fetch for the current request. A throw becomes the error state —
+  /// unless the request was superseded, in which case the failure is moot.
+  Future<void> _guarded(Future<void> Function(int requestId) body) async {
+    final requestId = _requestId;
+    try {
+      await body(requestId);
+    } catch (e) {
+      lg.i('ContentCubit fetch failed: $e');
+      if (requestId == _requestId) {
+        emit(state.copyWith(status: ContentStatus.error));
+      }
+    }
+  }
+
+  Future<void> _fetchNotes() => _guarded((requestId) async {
     if (_pubkey == null) return;
 
-    final events = await NostrFunctionsRepository.getEventsAsync(
-      pubkeys: [_pubkey!],
-      kinds: [EventKind.TEXT_NOTE],
+    final events = await _fetchEvents(
+      pubkey: _pubkey!,
+      kind: EventKind.TEXT_NOTE,
       limit: _kBatchSize,
       until: _notesCursor,
     );
+    if (requestId != _requestId) return;
 
     final sorted = [...events]
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -166,10 +224,11 @@ class ContentCubit extends Cubit<ContentState> {
         hasMore: sorted.length >= _kBatchSize,
       ),
     );
-  }
+  });
 
-  Future<void> _fetchScheduledNotes() async {
-    final items = await NostrFunctionsRepository.getScheduledNotes();
+  Future<void> _fetchScheduledNotes() => _guarded((requestId) async {
+    final items = await _fetchScheduled();
+    if (requestId != _requestId) return;
     emit(
       state.copyWith(
         status: ContentStatus.loaded,
@@ -177,42 +236,45 @@ class ContentCubit extends Cubit<ContentState> {
         hasMore: false,
       ),
     );
-  }
+  });
 
-  Future<void> _fetchArticles({bool reset = false}) async {
-    if (_pubkey == null) return;
+  Future<void> _fetchArticles({bool reset = false}) =>
+      _guarded((requestId) async {
+        if (_pubkey == null) return;
 
-    final isDraft = state.articleFilter == ContentArticleFilter.drafts;
-    final kind = isDraft ? EventKind.LONG_FORM_DRAFT : EventKind.LONG_FORM;
+        final isDraft = state.articleFilter == ContentArticleFilter.drafts;
+        final kind = isDraft ? EventKind.LONG_FORM_DRAFT : EventKind.LONG_FORM;
 
-    final events = await NostrFunctionsRepository.getEventsAsync(
-      pubkeys: [_pubkey!],
-      kinds: [kind],
-      limit: _kBatchSize,
-      until: _articlesCursor,
-    );
+        final events = await _fetchEvents(
+          pubkey: _pubkey!,
+          kind: kind,
+          limit: _kBatchSize,
+          until: _articlesCursor,
+        );
+        if (requestId != _requestId) return;
 
-    final sorted = [...events]
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        final sorted = [...events]
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-    if (sorted.isNotEmpty) {
-      _articlesCursor = sorted.last.createdAt - 1;
-    }
+        if (sorted.isNotEmpty) {
+          _articlesCursor = sorted.last.createdAt - 1;
+        }
 
-    final mapped = sorted
-        .map((e) => Article.fromEvent(e, isDraft: isDraft))
-        .toList();
-    final existing = reset ? <Article>[] : state.articles;
-    final merged = [...existing, ...mapped];
+        final mapped = sorted
+            .map((e) => Article.fromEvent(e, isDraft: isDraft))
+            .toList();
+        final existing = reset ? <Article>[] : state.articles;
+        final merged = [...existing, ...mapped];
 
-    emit(
-      state.copyWith(
-        status: ContentStatus.loaded,
-        articles: merged,
-        hasMore: sorted.length >= _kBatchSize,
-      ),
-    );
-  }
+        emit(
+          state.copyWith(
+            status: ContentStatus.loaded,
+            articles: merged,
+            hasMore: sorted.length >= _kBatchSize,
+          ),
+        );
+      });
+
 
   Future<bool> deleteNote(DetailedNoteModel note) async {
     final ok = await NostrFunctionsRepository.deleteEvent(

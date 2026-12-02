@@ -16,6 +16,7 @@ class LogosIcons {
 class FeatureIcons {
   FeatureIcons._();
 
+  static const IconData zaps = LucideIcons.zap;
   static const String youtube = 'assets/icons/features/youtube.svg';
   static const String telegram = 'assets/icons/features/telegram.svg';
   static const String discord = 'assets/icons/features/discord.svg';

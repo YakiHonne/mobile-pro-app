@@ -546,13 +546,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "7.0.1"
-  file_picker:
-    dependency: "direct overridden"
-    description:
-      path: "../file_picker"
-      relative: true
-    source: path
-    version: "10.2.0"
   file_selector_linux:
     dependency: transitive
     description:

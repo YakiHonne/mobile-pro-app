@@ -996,6 +996,28 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get manage => '管理';
 	@override String get exportAllWallets => '导出所有钱包';
 	@override String get deleteWalletLocalOnly => '这只会从本设备移除。连接字符串无法重新签发，请先导出。';
+	@override String get addZapGoal => '添加打赏目标';
+	@override String get zapGoalLabel => '打赏目标';
+	@override String get zapGoalHelp => '设定以 sats 计的目标，让大家用 zap 来支持。';
+	@override String get zapGoalAmount => '目标金额';
+	@override String get zapGoalDescription => '这个目标用于什么？';
+	@override String get zapGoalEndDate => '添加结束日期（可选）';
+	@override String get zapGoalUpgrade => '升级到 Basic 或 Premium，即可设置超过 1,000,000 sats 的目标。';
+	@override String get zapGoalWalletRequired => '请添加支持 Nostr zap 的闪电地址以创建目标。';
+	@override String get invalidZapGoal => '请输入正数金额、说明，如需结束日期请选择未来日期。';
+	@override String get replaceZapGoal => '替换';
+	@override String get keepZapGoal => '保留目标';
+	@override String get zapGoalWillRemove => '发布时将移除此目标。你已收到的 sats 会保留在钱包中。';
+	@override String get zapGoalWillReplace => '发布时，新目标将替换此目标。';
+	@override String get zapGoalReached => '目标已达成';
+	@override String get zapGoalUnverified => '无法验证进度';
+	@override String zapGoalEnds({required Object date}) => '${date} 结束';
+	@override String zapGoalTally({required Object received, required Object target}) => '${received} / ${target} sats';
+	@override String get contributeZapGoal => '支持';
+	@override String get sats => 'sats';
+	@override String get zappers => '打赏者';
+	@override String get clearDate => '清除日期';
+	@override String get relaysNotReached => '无法连接中继';
 }
 
 /// The flat map containing all translations for locale <zh>.
@@ -1965,6 +1987,28 @@ extension on TranslationsZh {
 			'manage' => '管理',
 			'exportAllWallets' => '导出所有钱包',
 			'deleteWalletLocalOnly' => '这只会从本设备移除。连接字符串无法重新签发，请先导出。',
+			'addZapGoal' => '添加打赏目标',
+			'zapGoalLabel' => '打赏目标',
+			'zapGoalHelp' => '设定以 sats 计的目标，让大家用 zap 来支持。',
+			'zapGoalAmount' => '目标金额',
+			'zapGoalDescription' => '这个目标用于什么？',
+			'zapGoalEndDate' => '添加结束日期（可选）',
+			'zapGoalUpgrade' => '升级到 Basic 或 Premium，即可设置超过 1,000,000 sats 的目标。',
+			'zapGoalWalletRequired' => '请添加支持 Nostr zap 的闪电地址以创建目标。',
+			'invalidZapGoal' => '请输入正数金额、说明，如需结束日期请选择未来日期。',
+			'replaceZapGoal' => '替换',
+			'keepZapGoal' => '保留目标',
+			'zapGoalWillRemove' => '发布时将移除此目标。你已收到的 sats 会保留在钱包中。',
+			'zapGoalWillReplace' => '发布时，新目标将替换此目标。',
+			'zapGoalReached' => '目标已达成',
+			'zapGoalUnverified' => '无法验证进度',
+			'zapGoalEnds' => ({required Object date}) => '${date} 结束',
+			'zapGoalTally' => ({required Object received, required Object target}) => '${received} / ${target} sats',
+			'contributeZapGoal' => '支持',
+			'sats' => 'sats',
+			'zappers' => '打赏者',
+			'clearDate' => '清除日期',
+			'relaysNotReached' => '无法连接中继',
 			_ => null,
 		};
 	}

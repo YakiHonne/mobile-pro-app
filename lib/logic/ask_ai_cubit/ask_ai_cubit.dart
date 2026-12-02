@@ -81,13 +81,19 @@ class AskAiCubit extends Cubit<AskAiState> {
   /// so this only clears the loading state — reporting it here too would say
   /// the same thing twice.
   Future<void> _emitFailure() async {
-    final limit = await checkUsageLimit(kUsageKeyAskAi);
-    emit(
-      state.copyWith(
-        isLoading: false,
-        error: () => limit == null ? 'error' : null,
-      ),
-    );
+    UsageLimit? limit;
+    try {
+      limit = await checkUsageLimit(kUsageKeyAskAi);
+    } catch (_) {
+      limit = null;
+    } finally {
+      emit(
+        state.copyWith(
+          isLoading: false,
+          error: () => limit == null ? 'error' : null,
+        ),
+      );
+    }
   }
 
   void showDiff() => emit(state.copyWith(view: AskAiView.diff));
