@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Yaki Pro
+Comment=Creator studio for YakiHonne
+Exec=/usr/bin/yakipro
+Icon=com.yakihonne.yakiPro.yaki_pro
+Terminal=false
+Categories=Network;
+Keywords=nostr;yakihonne;writing;
+StartupWMClass=com.yakihonne.yakiPro.yaki_pro

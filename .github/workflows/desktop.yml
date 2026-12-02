@@ -6,13 +6,13 @@ on:
       sign_macos:
         description: Sign and notarize the macOS DMG
         type: boolean
-        default: false
+        default: true
       notary_submission_id:
         description: Retrieve an existing Apple notarization log instead of building
         type: string
         required: false
 
-# Windows and Linux artifacts are unsigned. macOS signing is opt-in.
+# Windows and Linux installers are unsigned. macOS is signed unless unticked.
 jobs:
   build:
     if: inputs.notary_submission_id == ''
@@ -22,10 +22,9 @@ jobs:
         include:
           - os: windows-latest
             platform: windows
-            bundle: build/windows/x64/runner/Release/
-          - os: ubuntu-latest
+          # The oldest supported glibc for the .deb comes from this image.
+          - os: ubuntu-24.04
             platform: linux
-            bundle: build/linux/x64/release/bundle/
           - os: macos-latest
             platform: macos
     runs-on: ${{ matrix.os }}
@@ -126,6 +125,29 @@ jobs:
           fi
           codesign --force --sign 'Developer ID Application' --timestamp --options runtime --entitlements "$RUNNER_TEMP/app-entitlements.plist" "$app_path"
           codesign -dvv "$app_path" 2>&1 | grep -Fq 'Timestamp='
+      - name: Package Windows installer
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([^+\s]+)').Matches.Groups[1].Value
+          if (-not $version) { throw 'Could not read the application version from pubspec.yaml' }
+          $bundle = (Resolve-Path 'build/windows/x64/runner/Release').Path
+          $output = Join-Path (Get-Location) 'build/installers'
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DBundleDir=$bundle" "/DAppVersion=$version" "/O$output" 'windows/packaging/yakipro.iss'
+          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
+      - name: Package Linux Debian installer
+        if: matrix.platform == 'linux'
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | head -n 1 | cut -d '+' -f 1)"
+          test -n "$version"
+          mkdir -p build/installers
+          deb="$PWD/build/installers/YakiPro-${version}-linux-amd64.deb"
+          sh linux/packaging/build-deb.sh build/linux/x64/release/bundle "$version" "$deb"
+          # Fails if a declared dependency does not exist or the package cannot install.
+          sudo apt-get install -y "$deb"
+          test -x /usr/bin/yakipro
+          if ldd /opt/yakipro/yaki_pro | grep 'not found'; then exit 1; fi
       - name: Package macOS DMG
         if: matrix.platform == 'macos'
         run: |
@@ -180,23 +202,16 @@ jobs:
           security delete-keychain "$RUNNER_TEMP/yakipro-signing.keychain-db" 2>/dev/null || true
           rm -f "$RUNNER_TEMP/signing.p12" "$RUNNER_TEMP/signing.provisionprofile" "$RUNNER_TEMP/profile.plist" "$RUNNER_TEMP/app-entitlements.plist" "$RUNNER_TEMP/notary-key.p8"
       - uses: actions/upload-artifact@v4
-        if: matrix.platform != 'macos'
-        with:
-          name: ${{ matrix.platform }}-unsigned-candidate
-          path: ${{ matrix.bundle }}
-          if-no-files-found: error
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
-        if: matrix.platform == 'macos'
-        with:
-          name: macos-${{ inputs.sign_macos && 'notarized' || 'unsigned' }}-dmg
-          path: build/installers/*.dmg
-          if-no-files-found: error
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.platform }}-debug-symbols
           path: build/symbols/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload installer
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/installers/*
+          archive: false
           if-no-files-found: error
           retention-days: 7
 
