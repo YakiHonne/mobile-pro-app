@@ -118,6 +118,15 @@ jobs:
             echo 'Release app has the debugging entitlement.' >&2
             exit 1
           fi
+          if [ "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.files.user-selected.read-write' "$RUNNER_TEMP/app-entitlements.plist" 2>/dev/null || true)" != 'true' ]; then
+            echo 'Release app is missing the user-selected read-write entitlement.' >&2
+            exit 1
+          fi
+          if [ "$(/usr/libexec/PlistBuddy -c 'Print :keychain-access-groups:0' "$RUNNER_TEMP/app-entitlements.plist" 2>/dev/null || true)" != 'JU5BUTKJC2.com.yakihonne.pro' ]; then
+            echo 'Release app has the wrong keychain access group.' >&2
+            exit 1
+          fi
+          echo 'File access and keychain entitlements verified.'
           sentry="$app_path/Contents/Frameworks/Sentry.framework"
           if [ -d "$sentry" ]; then
             codesign --force --sign 'Developer ID Application' --timestamp --preserve-metadata=identifier,entitlements,flags "$sentry"
@@ -125,6 +134,46 @@ jobs:
           fi
           codesign --force --sign 'Developer ID Application' --timestamp --options runtime --entitlements "$RUNNER_TEMP/app-entitlements.plist" "$app_path"
           codesign -dvv "$app_path" 2>&1 | grep -Fq 'Timestamp='
+      - name: Verify SQLite is bundled
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          # Without sqlite3.dll the app starts, but every database call fails.
+          $bundle = (Resolve-Path 'build/windows/x64/runner/Release').Path
+          $dll = Join-Path $bundle 'sqlite3.dll'
+          if (-not (Test-Path $dll)) {
+            Get-ChildItem $bundle -Recurse -Filter '*.dll' | Select-Object FullName
+            throw 'sqlite3.dll is missing from the Windows bundle'
+          }
+          Get-Item $dll | Select-Object Name, Length
+      - name: Bundle Visual C++ runtime (app-local)
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $bundle = (Resolve-Path 'build/windows/x64/runner/Release').Path
+          $dlls = 'msvcp140.dll','msvcp140_1.dll','msvcp140_2.dll','vcruntime140.dll','vcruntime140_1.dll','concrt140.dll'
+          foreach ($dll in $dlls) {
+            $src = Join-Path $env:WINDIR "System32\$dll"
+            if (-not (Test-Path $src)) { throw "Missing $dll on the build runner ($src)" }
+            Copy-Item $src -Destination $bundle -Force
+          }
+          foreach ($dll in 'msvcp140.dll','vcruntime140.dll','vcruntime140_1.dll') {
+            if (-not (Test-Path (Join-Path $bundle $dll))) { throw "$dll was not bundled" }
+          }
+          Get-ChildItem $bundle -Filter '*140*.dll' | Select-Object Name, Length
+      - name: Download VC++ Redistributable
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $dir = Join-Path (Get-Location) 'build/redist'
+          New-Item -ItemType Directory -Path $dir -Force | Out-Null
+          $exe = Join-Path $dir 'vc_redist.x64.exe'
+          Invoke-WebRequest -Uri 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -OutFile $exe
+          $sig = Get-AuthenticodeSignature $exe
+          if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
+            throw "vc_redist.x64.exe is not validly signed by Microsoft (status: $($sig.Status))"
+          }
+          (Get-Item $exe).VersionInfo | Select-Object FileVersion, ProductVersion
       - name: Package Windows installer
         if: matrix.platform == 'windows'
         shell: pwsh
@@ -132,8 +181,10 @@ jobs:
           $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([^+\s]+)').Matches.Groups[1].Value
           if (-not $version) { throw 'Could not read the application version from pubspec.yaml' }
           $bundle = (Resolve-Path 'build/windows/x64/runner/Release').Path
+          $redist = (Resolve-Path 'build/redist').Path
           $output = Join-Path (Get-Location) 'build/installers'
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DBundleDir=$bundle" "/DAppVersion=$version" "/O$output" 'windows/packaging/yakipro.iss'
+          New-Item -ItemType Directory -Path $output -Force | Out-Null
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DBundleDir=$bundle" "/DRedistDir=$redist" "/DAppVersion=$version" "/O$output" 'windows/packaging/yakipro.iss'
           if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
       - name: Package Linux Debian installer
         if: matrix.platform == 'linux'
@@ -147,7 +198,19 @@ jobs:
           # Fails if a declared dependency does not exist or the package cannot install.
           sudo apt-get install -y "$deb"
           test -x /usr/bin/yakipro
-          if ldd /opt/yakipro/yaki_pro | grep 'not found'; then exit 1; fi
+          dpkg-deb -f "$deb" Depends | grep -q 'libsqlite3-0'
+          if LD_LIBRARY_PATH="/opt/yakipro/lib" ldd /opt/yakipro/yaki_pro | grep 'not found'; then exit 1; fi
+          for so in /opt/yakipro/lib/*.so /opt/yakipro/lib/*.so.*; do
+            [ -f "$so" ] || continue
+            readelf -h "$so" >/dev/null 2>&1 || continue
+            if LD_LIBRARY_PATH="/opt/yakipro/lib" ldd "$so" | grep 'not found'; then
+              echo "Unresolved dependency in $so" >&2
+              exit 1
+            fi
+          done
+          test -e /opt/yakipro/lib/libsqlite3.so
+          ls -la /opt/yakipro/lib/libsqlite3.so
+          LD_LIBRARY_PATH="/opt/yakipro/lib" python3 -c 'import ctypes; db = ctypes.CDLL("libsqlite3.so"); db.sqlite3_libversion.restype = ctypes.c_char_p; print("SQLite runtime:", db.sqlite3_libversion().decode())'
       - name: Package macOS DMG
         if: matrix.platform == 'macos'
         run: |

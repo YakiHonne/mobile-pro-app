@@ -3,6 +3,9 @@
 #ifndef BundleDir
   #error Pass /DBundleDir=<absolute path to the Flutter Windows release bundle>
 #endif
+#ifndef RedistDir
+  #error Pass /DRedistDir=<absolute path to the folder containing vc_redist.x64.exe>
+#endif
 #ifndef AppVersion
   #error Pass /DAppVersion=<version>
 #endif
@@ -36,6 +39,7 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 
 [Files]
 Source: "{#BundleDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "{#RedistDir}\vc_redist.x64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check: VCRedistNeeded
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
@@ -58,6 +62,46 @@ begin
     RegQueryStringValue(HKLM32, 'Software\' + WebView2ClientKey, 'pv', Version) or
     RegQueryStringValue(HKCU, 'Software\' + WebView2ClientKey, 'pv', Version)
   );
+end;
+
+function VCRedistNeeded(): Boolean;
+var
+  Installed, Major, Minor: Cardinal;
+begin
+  Result := True;
+  if RegQueryDWordValue(HKLM, 'SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64', 'Installed', Installed) and
+     RegQueryDWordValue(HKLM, 'SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64', 'Major', Major) and
+     RegQueryDWordValue(HKLM, 'SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64', 'Minor', Minor) then
+    Result := not ((Installed = 1) and (Major = 14) and (Minor >= 38));
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  ResultCode: Integer;
+  Redist: String;
+begin
+  if CurStep <> ssPostInstall then Exit;
+  Redist := ExpandConstant('{tmp}\vc_redist.x64.exe');
+  if not FileExists(Redist) then Exit;
+
+  WizardForm.StatusLabel.Caption := 'Installing Microsoft Visual C++ Runtime...';
+  // 'runas' triggers UAC only for the redistributable while setup stays per-user.
+  if ShellExec('runas', Redist, '/install /quiet /norestart', '', SW_SHOW,
+               ewWaitUntilTerminated, ResultCode) then
+  begin
+    // 0 = ok, 3010 = reboot suggested, 1638 = newer version already present.
+    if (ResultCode <> 0) and (ResultCode <> 3010) and (ResultCode <> 1638) then
+      if not WizardSilent() then
+        MsgBox('The Visual C++ runtime installer returned code ' + IntToStr(ResultCode) +
+          '. Yaki Pro includes its own copy of the runtime and should still start. ' +
+          'If it does not, install: https://aka.ms/vs/17/release/vc_redist.x64.exe',
+          mbInformation, MB_OK);
+  end else
+    if not WizardSilent() then
+      MsgBox('The Visual C++ runtime was not installed (administrator approval was ' +
+        'declined or failed). Yaki Pro includes its own copy of the runtime and should ' +
+        'still start. If it does not, install: https://aka.ms/vs/17/release/vc_redist.x64.exe',
+        mbInformation, MB_OK);
 end;
 
 procedure InitializeWizard();

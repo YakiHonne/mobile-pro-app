@@ -43,7 +43,7 @@ const kNip63Tag = 'nip63';
 const kIapEnabled = bool.fromEnvironment('IAP_ENABLED', defaultValue: true);
 
 // ** App version
-const String appVersion = 'v1.0.2+15';
+const String appVersion = 'v1.0.2+16';
 
 //** network
 const uploadUrl = 'api/v1/file-upload';
