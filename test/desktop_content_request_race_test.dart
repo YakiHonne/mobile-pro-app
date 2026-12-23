@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nostr_core_enhanced/nostr/nostr.dart';
+import 'package:nostr_core_enhanced/services/schedule_dvm_service.dart';
 import 'package:yaki_pro/globals.dart';
 import 'package:yaki_pro/logic/content_cubit/content_cubit.dart';
-import 'package:yaki_pro/models/dvm_pending_pages_result.dart';
 import 'desktop_article_editor_integration_test.dart' show FixtureSigner;
 
 void main() {

@@ -12,6 +12,7 @@ import 'package:nostr_core_enhanced/models/models.dart';
 import 'package:nostr_core_enhanced/nostr/nostr.dart';
 import 'package:nostr_core_enhanced/nostr/remote_cache_event.dart';
 import 'package:nostr_core_enhanced/nostr_core.dart';
+import 'package:nostr_core_enhanced/services/schedule_dvm_service.dart';
 import 'package:nostr_core_enhanced/utils/utils.dart';
 import 'package:uuid/v4.dart';
 import 'package:yaki_pro/models/base_model.dart';
@@ -20,13 +21,11 @@ import 'package:yaki_pro/models/detailed_note_model.dart';
 import '../common/functions/diverse_functions.dart';
 import '../models/article_model.dart';
 import '../models/curation_model.dart';
-import '../models/dvm_pending_pages_result.dart';
-import '../models/dvm_schedule_state.dart';
-import '../models/schedule_dvm.dart';
 import '../models/poll_model.dart';
 import '../models/smart_widgets_components.dart';
 import '../models/video_model.dart';
 import '../utils/bot_toast_util.dart';
+import '../utils/desktop_platform.dart';
 import '../utils/utils.dart';
 
 // =============================================================================
@@ -2168,131 +2167,33 @@ class NostrFunctionsRepository {
 
   // ── Scheduled notes (DVM) ─────────────────────────────────────────────────
 
-  static Future<DvmMasterResponse?> getDvmMasterResponse() async {
-    final events = await getEventsAsync(
-      pTags: [currentSigner!.getPublicKey()],
-      tags: [DEFAULT_SCHEDULE_DVM_MASTER_TAG],
-      kinds: [EventKind.GIFT_WRAP],
-    );
-
-    if (events.isNotEmpty) {
-      final unwrapped = await currentSigner!.decrypt44Event(events.first);
-      if (unwrapped != null) {
-        return DvmMasterResponse.fromJson(unwrapped.content);
-      }
-      return null;
-    } else {
-      return requestDvmMaster();
-    }
-  }
-
-  static Future<DvmMasterResponse?> requestDvmMaster() async {
-    final event = Event.withoutSignature(
-      pubkey: currentSigner!.getPublicKey(),
-      kind: EventKind.DVM_SCHEDULE_MASTER_REQUEST,
-      tags: [
-        ['p', DEFAULT_SCHEDULE_DVM_PUBKEY],
-        ['k', '3'],
-      ],
-      content: jsonEncode({'t': DEFAULT_SCHEDULE_DVM_MASTER_REQUEST, 'v': 3}),
-    );
-
-    final wrapped = await currentSigner!.encrypt44Event(
-      event,
-      DEFAULT_SCHEDULE_DVM_PUBKEY,
-    );
-    if (wrapped == null) return null;
-
-    await sendEvent(event: wrapped, setProgress: false);
-
-    final f = Filter(
-      p: [currentSigner!.getPublicKey()],
-      t: [DEFAULT_SCHEDULE_DVM_MASTER_TAG],
-      kinds: [EventKind.GIFT_WRAP],
-    );
-    final response = await _getDvmResponseEvents(f);
-
-    if (response.isNotEmpty) {
-      final unwrapped = await currentSigner!.decrypt44Event(response.first);
-      if (unwrapped != null) {
-        return DvmMasterResponse.fromJson(unwrapped.content);
-      }
-    }
-    return null;
-  }
+  static final scheduleDvm = ScheduleDvmService(
+    core: nc,
+    fetch: (filter, {relays}) => getEventsAsync(
+      relays: relays,
+      kinds: filter.kinds,
+      pubkeys: filter.authors,
+      pTags: filter.p,
+      tags: filter.t,
+      dTags: filter.d,
+      includeIds: filter.d == null,
+      compareById: filter.d == null,
+    ),
+    publish: (event, {relays, required background}) => sendEvent(
+      event: event,
+      relays: relays,
+      setProgress: !background,
+      relyOnUnsentEvents: background || !isDesktopPlatform,
+    ),
+  );
 
   static Future<List<DvmPendingItem>> getScheduledNotes() async {
-    try {
-      final master = await getDvmMasterResponse();
-      if (master == null) return [];
+    final signer = currentSigner;
 
-      final indexEvents = await getEventsAsync(
-        kinds: [EventKind.APP_CUSTOM],
-        pubkeys: [DEFAULT_SCHEDULE_DVM_PUBKEY],
-        dTags: ['pidgeon:v3:mb:${master.mb}:index'],
-        includeIds: false,
-        compareById: false,
-      );
-      if (indexEvents.isEmpty) return [];
-
-      final decryptedIndex = await Nip44v2.decrypt(
-        indexEvents.first.content,
-        master.mailboxKey,
-      );
-      final scheduleState = DvmScheduleState.fromJson(decryptedIndex);
-      if (scheduleState.pendingPages.isEmpty) return [];
-
-      final dTags = scheduleState.pendingPages.map((e) => e.d).toList();
-      final pageEvents = await getEventsAsync(
-        kinds: [EventKind.APP_CUSTOM],
-        dTags: dTags,
-        pubkeys: [DEFAULT_SCHEDULE_DVM_PUBKEY],
-        compareById: false,
-        includeIds: false,
-      );
-      if (pageEvents.isEmpty) return [];
-
-      final decryptedPage = await Nip44v2.decrypt(
-        pageEvents.first.content,
-        master.mailboxKey,
-      );
-      final result = DvmPendingPagesResult.fromJson(decryptedPage);
-
-      if (result.rev != scheduleState.rev) return [];
-
-      return result.pending.where((e) => e.jobType == 'note').toList();
-    } catch (e) {
-      lg.i(e);
+    if (signer == null) {
       return [];
     }
-  }
 
-  static Future<List<Event>> _getDvmResponseEvents(Filter f) async {
-    final list = <Event>[];
-    final completer = Completer<List<Event>>();
-    late String subId;
-    try {
-      subId = await nc.doSubscribe(
-        [f],
-        [],
-        eventCallBack: (event, relay) {
-          if (f.kinds?.contains(event.kind) ?? false) list.add(event);
-        },
-        eoseCallBack: (p0, p1, p2, p3) {},
-      );
-    } catch (_) {
-      completer.complete(list);
-      return completer.future;
-    }
-
-    Timer.periodic(const Duration(milliseconds: 500), (timer) {
-      if (list.isNotEmpty || timer.tick > 20) {
-        completer.complete(list);
-        timer.cancel();
-        nc.closeSubscriptions(subId);
-      }
-    });
-
-    return completer.future;
+    return scheduleDvm.getPending(signer);
   }
 }

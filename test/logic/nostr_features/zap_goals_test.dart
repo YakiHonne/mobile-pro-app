@@ -624,6 +624,7 @@ class _GoalRelay extends Fake implements NostrCore {
     void Function(Event, String)? eventCallBack,
     void Function(String, OKEvent, String, List<String>)? eoseCallBack,
     int? startingTimeout,
+    Duration? connectTimeout,
   }) async {
     for (final event in events) {
       if (filters.any(

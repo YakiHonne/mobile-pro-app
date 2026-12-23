@@ -259,6 +259,7 @@ class _EmptyRelay extends Fake implements NostrCore {
     void Function(Event, String)? eventCallBack,
     void Function(String, OKEvent, String, List<String>)? eoseCallBack,
     int? startingTimeout,
+    Duration? connectTimeout,
   }) async => 'test-sub';
 }
 

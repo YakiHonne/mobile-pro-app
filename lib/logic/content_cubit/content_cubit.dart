@@ -1,11 +1,11 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nostr_core_enhanced/nostr/nostr.dart';
+import 'package:nostr_core_enhanced/services/schedule_dvm_service.dart';
 import 'package:nostr_core_enhanced/utils/utils.dart';
 
 import '../../models/article_model.dart';
 import '../../models/detailed_note_model.dart';
-import '../../models/dvm_pending_pages_result.dart';
 import '../../repositories/nostr_functions_repository.dart';
 import '../../utils/utils.dart';
 import '../../utils/desktop_platform.dart';

@@ -2,8 +2,8 @@
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:nostr_core_enhanced/core/nostr_core_repository.dart';
 import 'package:nostr_core_enhanced/nostr/nostr.dart';
+import 'package:nostr_core_enhanced/services/schedule_dvm_service.dart';
 import 'package:nostr_core_enhanced/utils/utils.dart';
 
 import '../../common/functions/diverse_functions.dart';
@@ -308,33 +308,21 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
     required bool Function() isCurrent,
   }) async {
     if (!isCurrent()) return false;
-    final dvmMaster = await NostrFunctionsRepository.getDvmMasterResponse();
 
-    if (!isCurrent()) return false;
-    if (dvmMaster == null) {
-      BotToastUtils.showError(t.note_editor_error_sending);
-      return false;
-    }
-
-    final giftWrap = await dvmMaster.generateScheduleEvent(
-      relays: relays,
-      event: event,
-      dvmPubkey: DEFAULT_SCHEDULE_DVM_PUBKEY,
+    final result = await NostrFunctionsRepository.scheduleDvm.schedule(
       signer: signer,
+      event: event,
+      relays: relays,
     );
 
     if (!isCurrent()) return false;
-    if (giftWrap == null) {
+
+    if (result.status == ScheduleDvmStatus.unavailable ||
+        result.status == ScheduleDvmStatus.signingFailed) {
       BotToastUtils.showError(t.note_editor_error_sending);
-      return false;
     }
 
-    return NostrFunctionsRepository.sendEvent(
-      event: giftWrap,
-      relays: dvmMaster.relays,
-      setProgress: true,
-      relyOnUnsentEvents: !isDesktopPlatform,
-    );
+    return result.isSuccess;
   }
 
   void _resetDraft(Map<String, dynamic>? replyContent) {
