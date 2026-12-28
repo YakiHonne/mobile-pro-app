@@ -563,7 +563,6 @@ class SubscribersCubit extends Cubit<SubscribersState> {
       if (data is List) {
         list.addAll(data.map((e) => e.toString()));
       }
-      list.add('wss://team.yakihonne.com');
 
       // Awaited: the sheet filters on NIP-63, and _checkMemberships skips
       // relays whose info hasn't landed.
