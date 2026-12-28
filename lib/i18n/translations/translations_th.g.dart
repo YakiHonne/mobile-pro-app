@@ -1085,6 +1085,32 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_review => 'ตรวจสอบ';
 	@override String get cm_included_note => 'ทุกราคาด้านบนรวมทุกอย่างในรายการนี้ หน้าสมัครรับจะแสดงรายการนี้ใต้ราคาของคุณ';
 	@override String get cm_included_unknown => 'โหลดชุมชนของคุณไม่ได้';
+	@override String get cm_members_title => 'สมาชิก';
+	@override String get cm_active_subscribers => 'ผู้สมัครรับที่ใช้งานอยู่';
+	@override String get cm_waiting_to_join => 'รอเข้าร่วม';
+	@override String get cm_invites_ready => 'คำเชิญที่พร้อมใช้';
+	@override String cm_sync({required Object number}) => 'ซิงค์การเปลี่ยนแปลง ${number} รายการ';
+	@override String get cm_sync_one => 'ซิงค์การเปลี่ยนแปลง 1 รายการ';
+	@override String get cm_numbers_failed => 'โหลดตัวเลขผู้สมัครรับไม่ได้';
+	@override String get cm_paid_waiting => 'ชำระแล้ว รอเพิ่ม';
+	@override String cm_since({required Object date}) => 'ตั้งแต่ ${date}';
+	@override String get cm_sub_ended => 'การสมัครรับสิ้นสุดแล้ว';
+	@override String cm_ended({required Object date}) => 'สิ้นสุด ${date}';
+	@override String cm_removed_on({required Object date}) => 'นำออก ${date}';
+	@override String get cm_settings => 'การตั้งค่า';
+	@override String get cm_part_of_sub => 'เป็นส่วนหนึ่งของการสมัครรับของฉัน';
+	@override String get cm_part_of_sub_desc => 'แสดงในหน้าสมัครรับของคุณ ผู้สมัครรับเข้าร่วมได้ในแตะเดียว';
+	@override String get cm_free_note => 'ชุมชนนี้ฟรี เปิดตัวเลือกนี้เพื่อให้เฉพาะผู้สมัครรับเท่านั้น';
+	@override String get cm_auto_sync => 'ซิงค์เมื่อฉันเปิด YakiPro';
+	@override String get cm_auto_sync_desc => 'คุณยังต้องอนุมัติการซิงค์แต่ละครั้งในแอปลงนามของคุณ';
+	@override String get cm_remove_after => 'นำออกหลังการสมัครรับสิ้นสุด';
+	@override String get cm_remove_after_desc => 'ไม่ว่าเลือกแบบใด โพสต์พรีเมียมจะหยุดทันที';
+	@override String get cm_right_away => 'ทันที';
+	@override String get cm_right_away_desc => 'ในการซิงค์ครั้งถัดไป';
+	@override String cm_after_days({required Object number}) => 'หลังจาก ${number} วัน';
+	@override String get cm_manage => 'จัดการชุมชน';
+	@override String get cm_open_yakihonne => 'เปิดใน YakiHonne';
+	@override String get cm_open_yakihonne_desc => 'แชตกับสมาชิกของคุณที่นั่น';
 }
 
 /// The flat map containing all translations for locale <th>.
@@ -2145,6 +2171,32 @@ extension on TranslationsTh {
 			'cm_review' => 'ตรวจสอบ',
 			'cm_included_note' => 'ทุกราคาด้านบนรวมทุกอย่างในรายการนี้ หน้าสมัครรับจะแสดงรายการนี้ใต้ราคาของคุณ',
 			'cm_included_unknown' => 'โหลดชุมชนของคุณไม่ได้',
+			'cm_members_title' => 'สมาชิก',
+			'cm_active_subscribers' => 'ผู้สมัครรับที่ใช้งานอยู่',
+			'cm_waiting_to_join' => 'รอเข้าร่วม',
+			'cm_invites_ready' => 'คำเชิญที่พร้อมใช้',
+			'cm_sync' => ({required Object number}) => 'ซิงค์การเปลี่ยนแปลง ${number} รายการ',
+			'cm_sync_one' => 'ซิงค์การเปลี่ยนแปลง 1 รายการ',
+			'cm_numbers_failed' => 'โหลดตัวเลขผู้สมัครรับไม่ได้',
+			'cm_paid_waiting' => 'ชำระแล้ว รอเพิ่ม',
+			'cm_since' => ({required Object date}) => 'ตั้งแต่ ${date}',
+			'cm_sub_ended' => 'การสมัครรับสิ้นสุดแล้ว',
+			'cm_ended' => ({required Object date}) => 'สิ้นสุด ${date}',
+			'cm_removed_on' => ({required Object date}) => 'นำออก ${date}',
+			'cm_settings' => 'การตั้งค่า',
+			'cm_part_of_sub' => 'เป็นส่วนหนึ่งของการสมัครรับของฉัน',
+			'cm_part_of_sub_desc' => 'แสดงในหน้าสมัครรับของคุณ ผู้สมัครรับเข้าร่วมได้ในแตะเดียว',
+			'cm_free_note' => 'ชุมชนนี้ฟรี เปิดตัวเลือกนี้เพื่อให้เฉพาะผู้สมัครรับเท่านั้น',
+			'cm_auto_sync' => 'ซิงค์เมื่อฉันเปิด YakiPro',
+			'cm_auto_sync_desc' => 'คุณยังต้องอนุมัติการซิงค์แต่ละครั้งในแอปลงนามของคุณ',
+			'cm_remove_after' => 'นำออกหลังการสมัครรับสิ้นสุด',
+			'cm_remove_after_desc' => 'ไม่ว่าเลือกแบบใด โพสต์พรีเมียมจะหยุดทันที',
+			'cm_right_away' => 'ทันที',
+			'cm_right_away_desc' => 'ในการซิงค์ครั้งถัดไป',
+			'cm_after_days' => ({required Object number}) => 'หลังจาก ${number} วัน',
+			'cm_manage' => 'จัดการชุมชน',
+			'cm_open_yakihonne' => 'เปิดใน YakiHonne',
+			'cm_open_yakihonne_desc' => 'แชตกับสมาชิกของคุณที่นั่น',
 			_ => null,
 		};
 	}

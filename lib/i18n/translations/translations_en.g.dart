@@ -3298,6 +3298,84 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// en: 'Your communities couldn’t be loaded'
 	String get cm_included_unknown => 'Your communities couldn’t be loaded';
+
+	/// en: 'Members'
+	String get cm_members_title => 'Members';
+
+	/// en: 'Active subscribers'
+	String get cm_active_subscribers => 'Active subscribers';
+
+	/// en: 'Waiting to join'
+	String get cm_waiting_to_join => 'Waiting to join';
+
+	/// en: 'Invites ready'
+	String get cm_invites_ready => 'Invites ready';
+
+	/// en: 'Sync {{number}} changes'
+	String cm_sync({required Object number}) => 'Sync ${number} changes';
+
+	/// en: 'Sync 1 change'
+	String get cm_sync_one => 'Sync 1 change';
+
+	/// en: 'The subscriber numbers couldn’t be loaded'
+	String get cm_numbers_failed => 'The subscriber numbers couldn’t be loaded';
+
+	/// en: 'Paid, waiting to be added'
+	String get cm_paid_waiting => 'Paid, waiting to be added';
+
+	/// en: 'Since {{date}}'
+	String cm_since({required Object date}) => 'Since ${date}';
+
+	/// en: 'Subscription ended'
+	String get cm_sub_ended => 'Subscription ended';
+
+	/// en: 'Ended {{date}}'
+	String cm_ended({required Object date}) => 'Ended ${date}';
+
+	/// en: 'Removed on {{date}}'
+	String cm_removed_on({required Object date}) => 'Removed on ${date}';
+
+	/// en: 'Settings'
+	String get cm_settings => 'Settings';
+
+	/// en: 'Part of my subscription'
+	String get cm_part_of_sub => 'Part of my subscription';
+
+	/// en: 'Shown on your subscribe page. Subscribers join with one tap.'
+	String get cm_part_of_sub_desc => 'Shown on your subscribe page. Subscribers join with one tap.';
+
+	/// en: 'This community is free. Turn this on to make it only for subscribers.'
+	String get cm_free_note => 'This community is free. Turn this on to make it only for subscribers.';
+
+	/// en: 'Sync when I open YakiPro'
+	String get cm_auto_sync => 'Sync when I open YakiPro';
+
+	/// en: 'You still approve each sync in your signer.'
+	String get cm_auto_sync_desc => 'You still approve each sync in your signer.';
+
+	/// en: 'Remove after a subscription ends'
+	String get cm_remove_after => 'Remove after a subscription ends';
+
+	/// en: 'Premium posts stop at once either way.'
+	String get cm_remove_after_desc => 'Premium posts stop at once either way.';
+
+	/// en: 'Right away'
+	String get cm_right_away => 'Right away';
+
+	/// en: 'At your next sync.'
+	String get cm_right_away_desc => 'At your next sync.';
+
+	/// en: 'After {{number}} days'
+	String cm_after_days({required Object number}) => 'After ${number} days';
+
+	/// en: 'Manage community'
+	String get cm_manage => 'Manage community';
+
+	/// en: 'Open in YakiHonne'
+	String get cm_open_yakihonne => 'Open in YakiHonne';
+
+	/// en: 'Chat with your members there'
+	String get cm_open_yakihonne_desc => 'Chat with your members there';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -4398,6 +4476,32 @@ extension on Translations {
 			'cm_review' => 'Review',
 			'cm_included_note' => 'Every price above includes everything in this list. Subscriber pages show it under your prices.',
 			'cm_included_unknown' => 'Your communities couldn’t be loaded',
+			'cm_members_title' => 'Members',
+			'cm_active_subscribers' => 'Active subscribers',
+			'cm_waiting_to_join' => 'Waiting to join',
+			'cm_invites_ready' => 'Invites ready',
+			'cm_sync' => ({required Object number}) => 'Sync ${number} changes',
+			'cm_sync_one' => 'Sync 1 change',
+			'cm_numbers_failed' => 'The subscriber numbers couldn’t be loaded',
+			'cm_paid_waiting' => 'Paid, waiting to be added',
+			'cm_since' => ({required Object date}) => 'Since ${date}',
+			'cm_sub_ended' => 'Subscription ended',
+			'cm_ended' => ({required Object date}) => 'Ended ${date}',
+			'cm_removed_on' => ({required Object date}) => 'Removed on ${date}',
+			'cm_settings' => 'Settings',
+			'cm_part_of_sub' => 'Part of my subscription',
+			'cm_part_of_sub_desc' => 'Shown on your subscribe page. Subscribers join with one tap.',
+			'cm_free_note' => 'This community is free. Turn this on to make it only for subscribers.',
+			'cm_auto_sync' => 'Sync when I open YakiPro',
+			'cm_auto_sync_desc' => 'You still approve each sync in your signer.',
+			'cm_remove_after' => 'Remove after a subscription ends',
+			'cm_remove_after_desc' => 'Premium posts stop at once either way.',
+			'cm_right_away' => 'Right away',
+			'cm_right_away_desc' => 'At your next sync.',
+			'cm_after_days' => ({required Object number}) => 'After ${number} days',
+			'cm_manage' => 'Manage community',
+			'cm_open_yakihonne' => 'Open in YakiHonne',
+			'cm_open_yakihonne_desc' => 'Chat with your members there',
 			_ => null,
 		};
 	}

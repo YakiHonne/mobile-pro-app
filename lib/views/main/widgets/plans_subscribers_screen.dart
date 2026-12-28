@@ -9,6 +9,7 @@ import '../../../utils/desktop_platform.dart';
 import '../../../utils/theme/no_hover_theme.dart';
 import '../../../utils/utils.dart';
 import '../../communities/communities_tab.dart';
+import '../../communities/community_page.dart';
 import '../../pricing/pricing_screen.dart';
 import '../../subscription/widgets/subscription_section.dart';
 import '../../subscription/widgets/usage_section.dart';
@@ -159,8 +160,11 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
                   topInset: contentTopInset,
                   bottomInset: insets?.bottomInset ?? kDefaultPadding * 2,
                   onCreate: _createCommunity,
-                  // Their screens follow with YP-3 and YP-5.
-                  onOpen: (_) {},
+                  onOpen: (community) => DesktopPaneNavigation.push(
+                    context,
+                    CommunityPage.route(community, communities),
+                  ),
+                  // The sync window follows with YP-5.
                   onReview: (_) {},
                 ),
               if (isDesktopPlatform) ...[

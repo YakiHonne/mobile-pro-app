@@ -8,6 +8,7 @@ class CreatorCommunitiesState extends Equatable {
     this.arePlansKnown = false,
     this.unreachable = const [],
     this.isBannerHidden = false,
+    this.activeSubscribers,
   });
 
   final bool isLoading;
@@ -23,6 +24,9 @@ class CreatorCommunitiesState extends Equatable {
   final List<String> unreachable;
   final bool isBannerHidden;
 
+  /// Null when our API has not answered.
+  final int? activeSubscribers;
+
   /// The community the banner is about.
   CreatorCommunity? get toSync => isBannerHidden
       ? null
@@ -37,6 +41,7 @@ class CreatorCommunitiesState extends Equatable {
     bool? arePlansKnown,
     List<String>? unreachable,
     bool? isBannerHidden,
+    int? Function()? activeSubscribers,
   }) => CreatorCommunitiesState(
     isLoading: isLoading ?? this.isLoading,
     communities: communities ?? this.communities,
@@ -44,6 +49,9 @@ class CreatorCommunitiesState extends Equatable {
     arePlansKnown: arePlansKnown ?? this.arePlansKnown,
     unreachable: unreachable ?? this.unreachable,
     isBannerHidden: isBannerHidden ?? this.isBannerHidden,
+    activeSubscribers: activeSubscribers == null
+        ? this.activeSubscribers
+        : activeSubscribers(),
   );
 
   @override
@@ -54,5 +62,6 @@ class CreatorCommunitiesState extends Equatable {
     arePlansKnown,
     unreachable,
     isBannerHidden,
+    activeSubscribers,
   ];
 }

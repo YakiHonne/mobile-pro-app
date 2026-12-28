@@ -1091,6 +1091,32 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_review => '確認';
 	@override String get cm_included_note => '上記のすべての価格に、この一覧の内容がすべて含まれます。登録ページでは価格の下に表示されます。';
 	@override String get cm_included_unknown => 'コミュニティを読み込めませんでした';
+	@override String get cm_members_title => 'メンバー';
+	@override String get cm_active_subscribers => '有効な登録者';
+	@override String get cm_waiting_to_join => '参加待ち';
+	@override String get cm_invites_ready => '使える招待';
+	@override String cm_sync({required Object number}) => '${number}件の変更を同期';
+	@override String get cm_sync_one => '1件の変更を同期';
+	@override String get cm_numbers_failed => '登録者の数を読み込めませんでした';
+	@override String get cm_paid_waiting => '支払い済み・追加待ち';
+	@override String cm_since({required Object date}) => '${date}から';
+	@override String get cm_sub_ended => 'サブスクリプション終了';
+	@override String cm_ended({required Object date}) => '${date}に終了';
+	@override String cm_removed_on({required Object date}) => '${date}に外れます';
+	@override String get cm_settings => '設定';
+	@override String get cm_part_of_sub => 'サブスクリプションに含める';
+	@override String get cm_part_of_sub_desc => '登録ページに表示されます。登録者はワンタップで参加できます。';
+	@override String get cm_free_note => 'このコミュニティは無料です。オンにすると登録者専用になります。';
+	@override String get cm_auto_sync => 'YakiProを開いたときに同期';
+	@override String get cm_auto_sync_desc => '同期のたびに署名アプリでの承認が必要です。';
+	@override String get cm_remove_after => 'サブスクリプション終了後にメンバーから外す';
+	@override String get cm_remove_after_desc => 'どの設定でも、プレミアム投稿はすぐに見られなくなります。';
+	@override String get cm_right_away => 'すぐに';
+	@override String get cm_right_away_desc => '次の同期のとき。';
+	@override String cm_after_days({required Object number}) => '${number}日後';
+	@override String get cm_manage => 'コミュニティを管理';
+	@override String get cm_open_yakihonne => 'YakiHonneで開く';
+	@override String get cm_open_yakihonne_desc => 'メンバーとのチャットはこちら';
 }
 
 /// The flat map containing all translations for locale <ja>.
@@ -2157,6 +2183,32 @@ extension on TranslationsJa {
 			'cm_review' => '確認',
 			'cm_included_note' => '上記のすべての価格に、この一覧の内容がすべて含まれます。登録ページでは価格の下に表示されます。',
 			'cm_included_unknown' => 'コミュニティを読み込めませんでした',
+			'cm_members_title' => 'メンバー',
+			'cm_active_subscribers' => '有効な登録者',
+			'cm_waiting_to_join' => '参加待ち',
+			'cm_invites_ready' => '使える招待',
+			'cm_sync' => ({required Object number}) => '${number}件の変更を同期',
+			'cm_sync_one' => '1件の変更を同期',
+			'cm_numbers_failed' => '登録者の数を読み込めませんでした',
+			'cm_paid_waiting' => '支払い済み・追加待ち',
+			'cm_since' => ({required Object date}) => '${date}から',
+			'cm_sub_ended' => 'サブスクリプション終了',
+			'cm_ended' => ({required Object date}) => '${date}に終了',
+			'cm_removed_on' => ({required Object date}) => '${date}に外れます',
+			'cm_settings' => '設定',
+			'cm_part_of_sub' => 'サブスクリプションに含める',
+			'cm_part_of_sub_desc' => '登録ページに表示されます。登録者はワンタップで参加できます。',
+			'cm_free_note' => 'このコミュニティは無料です。オンにすると登録者専用になります。',
+			'cm_auto_sync' => 'YakiProを開いたときに同期',
+			'cm_auto_sync_desc' => '同期のたびに署名アプリでの承認が必要です。',
+			'cm_remove_after' => 'サブスクリプション終了後にメンバーから外す',
+			'cm_remove_after_desc' => 'どの設定でも、プレミアム投稿はすぐに見られなくなります。',
+			'cm_right_away' => 'すぐに',
+			'cm_right_away_desc' => '次の同期のとき。',
+			'cm_after_days' => ({required Object number}) => '${number}日後',
+			'cm_manage' => 'コミュニティを管理',
+			'cm_open_yakihonne' => 'YakiHonneで開く',
+			'cm_open_yakihonne_desc' => 'メンバーとのチャットはこちら',
 			_ => null,
 		};
 	}

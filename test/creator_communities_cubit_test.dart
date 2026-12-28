@@ -402,6 +402,20 @@ void main() {
       expect(community.access, CommunityAccess.subscribers);
     });
 
+    test('active subscribers are unknown again when our API stops', () async {
+      apiBody = {
+        'communities': <Object>[],
+        'active_subscribers': [
+          {'pubkey': 'a'},
+          {'pubkey': 'b'},
+        ],
+      };
+      final cubit = await load();
+      expect(cubit.state.activeSubscribers, 2);
+      apiBody = null;
+      expect((await load(cubit: cubit)).state.activeSubscribers, isNull);
+    });
+
     test('a community out of the subscription has nothing to sync', () async {
       planTags = [];
       apiBody = {

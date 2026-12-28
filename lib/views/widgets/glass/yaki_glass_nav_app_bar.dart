@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../utils/theme/glass_settings.dart';
 import '../../../utils/utils.dart';
 import 'yaki_glass_icon_button.dart';
+import 'yaki_glass_title_pill.dart';
 
 /// Floating glass navigation bar for detail screens: a round glass back
 /// button, a centered title, and optional glass action buttons.
@@ -20,6 +21,7 @@ class YakiGlassNavAppBar extends StatelessWidget
     this.leadingIcon = LucideIcons.chevronLeft,
     this.actions,
     this.titleStyle,
+    this.showsTitle = false,
     this.iconColor,
     this.buttonSettings,
     this.toolbarHeight = kToolbarHeight,
@@ -34,6 +36,7 @@ class YakiGlassNavAppBar extends StatelessWidget
 
   final List<Widget>? actions;
   final TextStyle? titleStyle;
+  final bool showsTitle;
 
   /// Tint for the back button icon — defaults to the theme's primary dark
   /// colour. Pass `Colors.white` on dark media surfaces.
@@ -62,6 +65,9 @@ class YakiGlassNavAppBar extends StatelessWidget
           onTap: onBack ?? () => Navigator.of(context).pop(),
         ),
       ),
+      title: showsTitle
+          ? YakiGlassTitlePill(title: title, style: titleStyle)
+          : null,
       // Balance the leading button so the title stays centred.
       actions: [
         const SizedBox(width: kDefaultPadding / 2),

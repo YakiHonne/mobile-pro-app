@@ -1085,6 +1085,32 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_review => 'Controlla';
 	@override String get cm_included_note => 'Ogni prezzo qui sopra include tutto ciò che è in questo elenco. Le pagine di abbonamento lo mostrano sotto i tuoi prezzi.';
 	@override String get cm_included_unknown => 'Impossibile caricare le tue comunità';
+	@override String get cm_members_title => 'Membri';
+	@override String get cm_active_subscribers => 'Abbonati attivi';
+	@override String get cm_waiting_to_join => 'In attesa di entrare';
+	@override String get cm_invites_ready => 'Inviti pronti';
+	@override String cm_sync({required Object number}) => 'Sincronizza ${number} modifiche';
+	@override String get cm_sync_one => 'Sincronizza 1 modifica';
+	@override String get cm_numbers_failed => 'Impossibile caricare i dati degli abbonati';
+	@override String get cm_paid_waiting => 'Hanno pagato, da aggiungere';
+	@override String cm_since({required Object date}) => 'Dal ${date}';
+	@override String get cm_sub_ended => 'Abbonamento terminato';
+	@override String cm_ended({required Object date}) => 'Terminato il ${date}';
+	@override String cm_removed_on({required Object date}) => 'Rimozione il ${date}';
+	@override String get cm_settings => 'Impostazioni';
+	@override String get cm_part_of_sub => 'Parte del mio abbonamento';
+	@override String get cm_part_of_sub_desc => 'Mostrata nella tua pagina di abbonamento. Gli abbonati entrano con un tocco.';
+	@override String get cm_free_note => 'Questa comunità è gratuita. Attiva questa opzione per riservarla agli abbonati.';
+	@override String get cm_auto_sync => 'Sincronizza all’apertura di YakiPro';
+	@override String get cm_auto_sync_desc => 'Approvi comunque ogni sincronizzazione nel tuo firmatario.';
+	@override String get cm_remove_after => 'Rimuovi dopo la fine di un abbonamento';
+	@override String get cm_remove_after_desc => 'In ogni caso l’accesso ai post premium termina subito.';
+	@override String get cm_right_away => 'Subito';
+	@override String get cm_right_away_desc => 'Alla prossima sincronizzazione.';
+	@override String cm_after_days({required Object number}) => 'Dopo ${number} giorni';
+	@override String get cm_manage => 'Gestisci comunità';
+	@override String get cm_open_yakihonne => 'Apri in YakiHonne';
+	@override String get cm_open_yakihonne_desc => 'Chatta lì con i tuoi membri';
 }
 
 /// The flat map containing all translations for locale <it>.
@@ -2145,6 +2171,32 @@ extension on TranslationsIt {
 			'cm_review' => 'Controlla',
 			'cm_included_note' => 'Ogni prezzo qui sopra include tutto ciò che è in questo elenco. Le pagine di abbonamento lo mostrano sotto i tuoi prezzi.',
 			'cm_included_unknown' => 'Impossibile caricare le tue comunità',
+			'cm_members_title' => 'Membri',
+			'cm_active_subscribers' => 'Abbonati attivi',
+			'cm_waiting_to_join' => 'In attesa di entrare',
+			'cm_invites_ready' => 'Inviti pronti',
+			'cm_sync' => ({required Object number}) => 'Sincronizza ${number} modifiche',
+			'cm_sync_one' => 'Sincronizza 1 modifica',
+			'cm_numbers_failed' => 'Impossibile caricare i dati degli abbonati',
+			'cm_paid_waiting' => 'Hanno pagato, da aggiungere',
+			'cm_since' => ({required Object date}) => 'Dal ${date}',
+			'cm_sub_ended' => 'Abbonamento terminato',
+			'cm_ended' => ({required Object date}) => 'Terminato il ${date}',
+			'cm_removed_on' => ({required Object date}) => 'Rimozione il ${date}',
+			'cm_settings' => 'Impostazioni',
+			'cm_part_of_sub' => 'Parte del mio abbonamento',
+			'cm_part_of_sub_desc' => 'Mostrata nella tua pagina di abbonamento. Gli abbonati entrano con un tocco.',
+			'cm_free_note' => 'Questa comunità è gratuita. Attiva questa opzione per riservarla agli abbonati.',
+			'cm_auto_sync' => 'Sincronizza all’apertura di YakiPro',
+			'cm_auto_sync_desc' => 'Approvi comunque ogni sincronizzazione nel tuo firmatario.',
+			'cm_remove_after' => 'Rimuovi dopo la fine di un abbonamento',
+			'cm_remove_after_desc' => 'In ogni caso l’accesso ai post premium termina subito.',
+			'cm_right_away' => 'Subito',
+			'cm_right_away_desc' => 'Alla prossima sincronizzazione.',
+			'cm_after_days' => ({required Object number}) => 'Dopo ${number} giorni',
+			'cm_manage' => 'Gestisci comunità',
+			'cm_open_yakihonne' => 'Apri in YakiHonne',
+			'cm_open_yakihonne_desc' => 'Chatta lì con i tuoi membri',
 			_ => null,
 		};
 	}

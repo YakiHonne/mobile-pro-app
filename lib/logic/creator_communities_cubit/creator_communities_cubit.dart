@@ -236,6 +236,7 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
             ),
         ]..sort(CreatorCommunity.compare),
         arePlansKnown: _plans.isKnown,
+        activeSubscribers: () => _data?.activeSubscribers.length,
         unreachable: [
           for (final relay in _unreachable)
             if (required.contains(relay)) GroupId('', relay).host,

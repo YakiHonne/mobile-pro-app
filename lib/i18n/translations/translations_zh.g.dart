@@ -1091,6 +1091,32 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_review => '查看';
 	@override String get cm_included_note => '以上每个价格都包含此列表中的所有内容。订阅页面会将其显示在你的价格下方。';
 	@override String get cm_included_unknown => '无法加载你的社区';
+	@override String get cm_members_title => '成员';
+	@override String get cm_active_subscribers => '有效订阅者';
+	@override String get cm_waiting_to_join => '等待加入';
+	@override String get cm_invites_ready => '可用邀请';
+	@override String cm_sync({required Object number}) => '同步 ${number} 项更改';
+	@override String get cm_sync_one => '同步 1 项更改';
+	@override String get cm_numbers_failed => '无法加载订阅者数据';
+	@override String get cm_paid_waiting => '已付款，等待添加';
+	@override String cm_since({required Object date}) => '自 ${date}';
+	@override String get cm_sub_ended => '订阅已结束';
+	@override String cm_ended({required Object date}) => '${date} 结束';
+	@override String cm_removed_on({required Object date}) => '${date} 移除';
+	@override String get cm_settings => '设置';
+	@override String get cm_part_of_sub => '包含在我的订阅中';
+	@override String get cm_part_of_sub_desc => '显示在你的订阅页面上。订阅者一键即可加入。';
+	@override String get cm_free_note => '此社区是免费的。开启后仅限订阅者。';
+	@override String get cm_auto_sync => '打开 YakiPro 时同步';
+	@override String get cm_auto_sync_desc => '每次同步仍需在签名器中批准。';
+	@override String get cm_remove_after => '订阅结束后移除';
+	@override String get cm_remove_after_desc => '无论哪种方式，付费内容都会立即停止访问。';
+	@override String get cm_right_away => '立即';
+	@override String get cm_right_away_desc => '在下次同步时。';
+	@override String cm_after_days({required Object number}) => '${number} 天后';
+	@override String get cm_manage => '管理社区';
+	@override String get cm_open_yakihonne => '在 YakiHonne 中打开';
+	@override String get cm_open_yakihonne_desc => '在那里与成员聊天';
 }
 
 /// The flat map containing all translations for locale <zh>.
@@ -2157,6 +2183,32 @@ extension on TranslationsZh {
 			'cm_review' => '查看',
 			'cm_included_note' => '以上每个价格都包含此列表中的所有内容。订阅页面会将其显示在你的价格下方。',
 			'cm_included_unknown' => '无法加载你的社区',
+			'cm_members_title' => '成员',
+			'cm_active_subscribers' => '有效订阅者',
+			'cm_waiting_to_join' => '等待加入',
+			'cm_invites_ready' => '可用邀请',
+			'cm_sync' => ({required Object number}) => '同步 ${number} 项更改',
+			'cm_sync_one' => '同步 1 项更改',
+			'cm_numbers_failed' => '无法加载订阅者数据',
+			'cm_paid_waiting' => '已付款，等待添加',
+			'cm_since' => ({required Object date}) => '自 ${date}',
+			'cm_sub_ended' => '订阅已结束',
+			'cm_ended' => ({required Object date}) => '${date} 结束',
+			'cm_removed_on' => ({required Object date}) => '${date} 移除',
+			'cm_settings' => '设置',
+			'cm_part_of_sub' => '包含在我的订阅中',
+			'cm_part_of_sub_desc' => '显示在你的订阅页面上。订阅者一键即可加入。',
+			'cm_free_note' => '此社区是免费的。开启后仅限订阅者。',
+			'cm_auto_sync' => '打开 YakiPro 时同步',
+			'cm_auto_sync_desc' => '每次同步仍需在签名器中批准。',
+			'cm_remove_after' => '订阅结束后移除',
+			'cm_remove_after_desc' => '无论哪种方式，付费内容都会立即停止访问。',
+			'cm_right_away' => '立即',
+			'cm_right_away_desc' => '在下次同步时。',
+			'cm_after_days' => ({required Object number}) => '${number} 天后',
+			'cm_manage' => '管理社区',
+			'cm_open_yakihonne' => '在 YakiHonne 中打开',
+			'cm_open_yakihonne_desc' => '在那里与成员聊天',
 			_ => null,
 		};
 	}

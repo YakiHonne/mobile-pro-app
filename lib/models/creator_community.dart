@@ -1,6 +1,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:nostr_core_enhanced/models/models.dart';
+import 'package:nostr_core_enhanced/nostr/nostr.dart';
 
+import '../utils/constants.dart';
 import 'creator_community_data.dart';
 
 /// In the order the list shows them.
@@ -36,6 +38,15 @@ class CreatorCommunity extends Equatable {
     return info.isClosed || info.isPrivate
         ? CommunityAccess.inviteOnly
         : CommunityAccess.public;
+  }
+
+  /// Null while the relay has not described the community: the link needs the
+  /// relay's own key, which signs that description.
+  String? get yakiHonneLink {
+    final relayKey = info?.event?.pubkey;
+    return relayKey == null
+        ? null
+        : '${baseUrl}communities/${GroupLink.build(groupId, relayKey)}';
   }
 
   int get changes => isForSubscribers ? data?.changes ?? 0 : 0;

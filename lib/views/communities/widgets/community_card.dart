@@ -14,10 +14,7 @@ class CommunityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final access = community.access;
-    final count = community.membersCount;
     final changes = community.changes;
-    final label = access == null ? null : communityAccessLabel(context, access);
 
     return InkWell(
       onTap: onTap,
@@ -46,22 +43,7 @@ class CommunityCard extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  if (label != null)
-                    CommunityDetail(
-                      icon: label.$1,
-                      iconColor: access == CommunityAccess.subscribers
-                          ? theme.primaryColor
-                          : null,
-                      text: [
-                        label.$2,
-                        if (count != null)
-                          communityMembersLabel(context, count),
-                      ].join(' · '),
-                    ),
-                  CommunityDetail(
-                    icon: LucideIcons.server,
-                    text: community.groupId.host,
-                  ),
+                  ...communityDetails(context, community),
                   if (changes > 0)
                     CommunityDetail(
                       icon: LucideIcons.refreshCw,

@@ -78,16 +78,9 @@ class CommunitiesTab extends StatelessWidget {
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Padding(
+          CommunitySectionLabel(
+            context.t.cm_yours,
             padding: const EdgeInsetsDirectional.only(start: 6),
-            child: Text(
-              context.t.cm_yours.toUpperCase(),
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: Theme.of(context).highlightColor,
-                letterSpacing: 0.8,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
           ),
           TextButton.icon(
             style: communityPrimaryButtonStyle(context),
@@ -111,8 +104,8 @@ class CommunitiesTab extends StatelessWidget {
         Padding(
           key: ValueKey(relay),
           padding: const EdgeInsets.only(bottom: kDefaultPadding / 2),
-          child: _UnreachableRelay(
-            relay: relay,
+          child: CommunityRetryCard(
+            message: context.t.cm_unreachable(relay: relay),
             onRetry: state.isLoading ? null : cubit.load,
           ),
         ),
@@ -125,57 +118,6 @@ class CommunitiesTab extends StatelessWidget {
           ),
         ),
     ];
-  }
-}
-
-class _UnreachableRelay extends StatelessWidget {
-  const _UnreachableRelay({required this.relay, required this.onRetry});
-
-  final String relay;
-  final VoidCallback? onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsetsDirectional.only(start: kDefaultPadding / 1.5),
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: BorderRadius.circular(kDefaultPadding / 1.25),
-        border: Border.all(color: theme.dividerColor, width: 0.5),
-      ),
-      child: Row(
-        spacing: kDefaultPadding / 2.5,
-        children: [
-          Icon(LucideIcons.wifiOff, size: 16, color: theme.highlightColor),
-          Expanded(
-            flex: 2,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: kDefaultPadding / 2,
-              ),
-              child: Text(
-                context.t.cm_unreachable(relay: relay),
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: theme.highlightColor,
-                ),
-              ),
-            ),
-          ),
-          Flexible(
-            child: TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: theme.primaryColor,
-                disabledForegroundColor: theme.highlightColor,
-                backgroundBuilder: (_, _, child) => child!,
-              ),
-              onPressed: onRetry,
-              child: Text(context.t.checkout_retry),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 
