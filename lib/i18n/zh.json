@@ -161,6 +161,8 @@
   "plans_save": "保存",
   "plans_save_success": "方案保存成功",
   "plans_save_failed": "保存方案失败",
+  "plans_not_loaded": "无法加载您当前的方案，因此未做任何更改。请检查网络连接后重试。",
+  "plans_lightning_not_loaded": "无法加载您的闪电网络价格",
   "plans_delete_title": "删除该档位？",
   "plans_delete_desc": "此价格档位将被永久删除。现有订阅者仍保留其方案。",
   "plans_delete_confirm": "删除",

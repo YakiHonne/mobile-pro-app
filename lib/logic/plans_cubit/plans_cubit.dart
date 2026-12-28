@@ -1,11 +1,11 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nostr_core_enhanced/nostr/nostr.dart';
-import 'package:nostr_core_enhanced/utils/utils.dart';
 
+import '../../models/creator_plans.dart';
 import '../../models/yakipro_plans_model.dart';
+import '../../repositories/creator_plans_repository.dart';
 import '../../repositories/http_functions_repository.dart';
-import '../../repositories/nostr_functions_repository.dart';
 import '../../utils/utils.dart';
 
 part 'plans_state.dart';
@@ -27,7 +27,13 @@ class PlansCubit extends Cubit<PlansState> {
     Future<bool> Function({required String priceId, required String method})?
     removeProductRequest,
     Future<bool> Function(List<List<String>> tags)? publishPlans,
-  }) : _postProducts =
+    Future<List<dynamic>?> Function()? getSubPlans,
+    Future<Map<String, dynamic>?> Function()? getProvider,
+    CreatorPlansRepository repository = const CreatorPlansRepository(),
+  }) : _getSubPlans = getSubPlans ?? HttpFunctionsRepository.yakiProGetSubPlans,
+       _getProvider = getProvider ?? HttpFunctionsRepository.yakiProGetProvider,
+       _repository = repository,
+       _postProducts =
            postProducts ?? HttpFunctionsRepository.yakiProPostProducts,
        _changeProductStatus =
            changeProductStatus ??
@@ -37,6 +43,9 @@ class PlansCubit extends Cubit<PlansState> {
        _publishOverride = publishPlans,
        super(const PlansState());
 
+  final Future<List<dynamic>?> Function() _getSubPlans;
+  final Future<Map<String, dynamic>?> Function() _getProvider;
+  final CreatorPlansRepository _repository;
   final Future<dynamic> Function({
     required List<Map<String, dynamic>> pricings,
     required String currency,
@@ -54,38 +63,54 @@ class PlansCubit extends Cubit<PlansState> {
     return false;
   }
 
-  Future<void> load() async {
+  bool _blockedByLoad() {
+    lg.e('PlansCubit: current plans not loaded, nothing changed');
+    emit(state.copyWith(status: PlansStatus.loaded, isBlockedByLoad: true));
+    return false;
+  }
+
+  bool _isSameAccount(String? account) =>
+      !isClosed && currentSigner?.getPublicKey() == account;
+
+  /// Null when publishing could drop something that is not on screen.
+  Future<OwnPlans?> _plansToReplace(String? account) async {
+    if (!state.isLightningKnown) return null;
+    final current = await _repository.load(account ?? '');
+    if (!current.isKnown || !_isSameAccount(account)) return null;
+    final losesFiat =
+        !state.isFiatKnown && (current.plans?.hasPrices('fiat') ?? false);
+    return losesFiat ? null : current;
+  }
+
+  Future<void> load({CreatorPlans? published}) async {
     final account = currentSigner?.getPublicKey();
     emit(state.copyWith(status: PlansStatus.loading));
     try {
-      final pubkey = currentSigner?.getPublicKey() ?? '';
+      final (apiPlans, providerJson, own) = await (
+        _getSubPlans(),
+        _getProvider(),
+        published != null
+            ? Future.value(OwnPlans.loaded(published))
+            : _repository.load(account ?? ''),
+      ).wait;
 
-      final results = await Future.wait([
-        HttpFunctionsRepository.yakiProGetSubPlans(),
-        HttpFunctionsRepository.yakiProGetProvider(),
-        _fetchNostrLightningPlans(pubkey),
-      ]);
-
-      if (isClosed || currentSigner?.getPublicKey() != account) return;
-
-      final apiPlans = results[0] as List<dynamic>?;
-      final providerJson = results[1] as Map<String, dynamic>?;
-      final lnPrices = results[2] as List<YakiProPrice>;
+      if (!_isSameAccount(account)) return;
 
       YakiProProviderAccount? provider;
       if (providerJson != null) {
         provider = YakiProProviderAccount.fromJson(providerJson);
       }
 
-      final plans = apiPlans != null
-          ? _parsePlans(apiPlans, lnPrices)
-          : const YakiProPlans();
-
       emit(
         state.copyWith(
           status: PlansStatus.loaded,
-          plans: plans,
+          plans: _parsePlans(
+            apiPlans ?? const [],
+            own.plans?.lightningPrices ?? const [],
+          ),
           provider: provider,
+          isLightningKnown: own.isKnown,
+          isFiatKnown: apiPlans != null,
         ),
       );
     } catch (e) {
@@ -95,51 +120,6 @@ class PlansCubit extends Cubit<PlansState> {
         state.copyWith(status: PlansStatus.error, errorMessage: e.toString()),
       );
     }
-  }
-
-  Future<List<YakiProPrice>> _fetchNostrLightningPlans(String pubkey) async {
-    if (pubkey.isEmpty) return [];
-    try {
-      final events = await NostrFunctionsRepository.getEventsAsync(
-        pubkeys: [pubkey],
-        kinds: [EventKind.CREATOR_PLANS],
-        dTags: [yakiProGatewayPubkey],
-        limit: 1,
-      );
-      if (events.isEmpty) return [];
-      return _extractLightningPlans(events.first.tags);
-    } catch (_) {
-      return [];
-    }
-  }
-
-  List<YakiProPrice> _extractLightningPlans(List<List<String>> tags) {
-    final priceTags = tags
-        .where((t) => t.length >= 6 && t[0] == 'price' && t[1] == 'lightning')
-        .toList();
-    final discountTags = tags
-        .where(
-          (t) => t.length >= 4 && t[0] == 'discount' && t[1] == 'lightning',
-        )
-        .toList();
-
-    return priceTags.map((t) {
-      final id = t[2];
-      final discountTag = discountTags.firstWhere(
-        (d) => d[2] == id,
-        orElse: () => [],
-      );
-      return YakiProPrice(
-        id: id,
-        name: t[3],
-        amount: double.tryParse(t[4]) ?? 0,
-        interval: t[5],
-        currency: 'SATS',
-        discount: discountTag.isNotEmpty
-            ? double.tryParse(discountTag[3]) ?? 0
-            : 0,
-      );
-    }).toList();
   }
 
   YakiProPlans _parsePlans(
@@ -186,8 +166,12 @@ class PlansCubit extends Cubit<PlansState> {
     required bool enableCrypto,
     required bool enableLn,
   }) async {
-    emit(state.copyWith(status: PlansStatus.saving));
+    final account = currentSigner?.getPublicKey();
+    emit(state.copyWith(status: PlansStatus.saving, isBlockedByLoad: false));
     try {
+      final current = await _plansToReplace(account);
+      if (current == null) return _blockedByLoad();
+
       final fiatResult = await _postProducts(
         pricings: fiat.map((p) => p.toJson()).toList(),
         currency:
@@ -228,9 +212,7 @@ class PlansCubit extends Cubit<PlansState> {
         enableLn: enableLn,
       );
 
-      final published = await _publishCreatorPlansEvent(tags);
-      await load();
-      return published;
+      return await _publishAndReload(current.plans, tags, account);
     } catch (e) {
       lg.e('PlansCubit.save: $e');
       emit(
@@ -251,8 +233,12 @@ class PlansCubit extends Cubit<PlansState> {
     required bool enableCrypto,
     required bool enableLn,
   }) async {
-    emit(state.copyWith(status: PlansStatus.saving));
+    final account = currentSigner?.getPublicKey();
+    emit(state.copyWith(status: PlansStatus.saving, isBlockedByLoad: false));
     try {
+      final current = await _plansToReplace(account);
+      if (current == null) return _blockedByLoad();
+
       // Lightning tiers live only on Nostr — there's no API product to remove.
       if (method != 'lightning' &&
           !await _removeProduct(priceId: priceId, method: method)) {
@@ -277,8 +263,7 @@ class PlansCubit extends Cubit<PlansState> {
         enableCrypto: enableCrypto,
         enableLn: enableLn,
       );
-      final published = await _publishCreatorPlansEvent(tags);
-      await load();
+      final published = await _publishAndReload(current.plans, tags, account);
       if (!published) {
         emit(state.copyWith(errorMessage: 'Failed to publish plans'));
       }
@@ -410,23 +395,43 @@ class PlansCubit extends Cubit<PlansState> {
     return tags;
   }
 
-  Future<bool> _publishCreatorPlansEvent(List<List<String>> tags) async {
+  Future<bool> _publishAndReload(
+    CreatorPlans? current,
+    List<List<String>> pricing,
+    String? account,
+  ) async {
+    if (!_isSameAccount(account)) return _failed('publish', 'Account changed');
+    final tags = CreatorPlans.tagsWithPricing(current, pricing);
     final override = _publishOverride;
-    if (override != null) return override(tags);
-    if (currentSigner == null) return false;
+    if (override != null) {
+      final published = await override(tags);
+      await load();
+      return published;
+    }
+    final event = await _publish(current, tags);
+    await load(published: event == null ? null : CreatorPlans(event));
+    return event != null;
+  }
+
+  Future<Event?> _publish(
+    CreatorPlans? current,
+    List<List<String>> tags,
+  ) async {
+    final signer = currentSigner;
+    if (signer == null) return null;
     try {
-      final event = Event.withoutSignature(
-        kind: EventKind.CREATOR_PLANS,
+      final event = CreatorPlans.replacing(
+        current,
+        creator: signer.getPublicKey(),
         tags: tags,
-        content: '',
-        pubkey: currentSigner!.getPublicKey(),
+        now: currentUnixTimestampSeconds(),
       );
-      await currentSigner!.sign(event);
-      if (event.sig.isEmpty) return false;
-      return nc.sendEventAsync(event: event, setProgress: false);
+      await signer.sign(event);
+      if (event.sig.isEmpty) return null;
+      return await _repository.publish(event) ? event : null;
     } catch (e) {
-      lg.e('_publishCreatorPlansEvent: $e');
-      return false;
+      lg.e('PlansCubit._publish: $e');
+      return null;
     }
   }
 

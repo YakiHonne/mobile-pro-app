@@ -201,6 +201,8 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get plans_save => '保存';
 	@override String get plans_save_success => '方案保存成功';
 	@override String get plans_save_failed => '保存方案失败';
+	@override String get plans_not_loaded => '无法加载您当前的方案，因此未做任何更改。请检查网络连接后重试。';
+	@override String get plans_lightning_not_loaded => '无法加载您的闪电网络价格';
 	@override String get plans_delete_title => '删除该档位？';
 	@override String get plans_delete_desc => '此价格档位将被永久删除。现有订阅者仍保留其方案。';
 	@override String get plans_delete_confirm => '删除';
@@ -1221,6 +1223,8 @@ extension on TranslationsZh {
 			'plans_save' => '保存',
 			'plans_save_success' => '方案保存成功',
 			'plans_save_failed' => '保存方案失败',
+			'plans_not_loaded' => '无法加载您当前的方案，因此未做任何更改。请检查网络连接后重试。',
+			'plans_lightning_not_loaded' => '无法加载您的闪电网络价格',
 			'plans_delete_title' => '删除该档位？',
 			'plans_delete_desc' => '此价格档位将被永久删除。现有订阅者仍保留其方案。',
 			'plans_delete_confirm' => '删除',
@@ -1569,10 +1573,10 @@ extension on TranslationsZh {
 			'analytics_col_date' => '日期',
 			'analytics_col_sats' => 'Sats',
 			'analytics_col_reactions' => '互动',
-			'analytics_col_reposts' => '转发',
-			'analytics_col_zaps' => 'Zaps',
 			_ => null,
 		} ?? switch (path) {
+			'analytics_col_reposts' => '转发',
+			'analytics_col_zaps' => 'Zaps',
 			'analytics_kind_note' => '笔记',
 			'analytics_kind_article' => '文章',
 			'analytics_kind_draft' => '草稿',

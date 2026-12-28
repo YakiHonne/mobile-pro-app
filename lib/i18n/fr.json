@@ -161,6 +161,8 @@
   "plans_save": "Enregistrer",
   "plans_save_success": "Offres enregistrées avec succès",
   "plans_save_failed": "Échec de l'enregistrement des offres",
+  "plans_not_loaded": "Vos offres actuelles n'ont pas pu être chargées, rien n'a donc été modifié. Vérifiez votre connexion et réessayez.",
+  "plans_lightning_not_loaded": "Vos prix Lightning n'ont pas pu être chargés",
   "plans_delete_title": "Supprimer le palier ?",
   "plans_delete_desc": "Le palier tarifaire sera définitivement supprimé. Les abonnés actuels conservent leur offre.",
   "plans_delete_confirm": "Supprimer",

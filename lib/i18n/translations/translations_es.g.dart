@@ -201,6 +201,8 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get plans_save => 'Guardar';
 	@override String get plans_save_success => 'Planes guardados correctamente';
 	@override String get plans_save_failed => 'No se pudieron guardar los planes';
+	@override String get plans_not_loaded => 'No se pudieron cargar tus planes actuales, así que no se cambió nada. Comprueba tu conexión e inténtalo de nuevo.';
+	@override String get plans_lightning_not_loaded => 'No se pudieron cargar tus precios de Lightning';
 	@override String get plans_delete_title => '¿Eliminar el nivel?';
 	@override String get plans_delete_desc => 'Se eliminará permanentemente el nivel de precio. Los suscriptores actuales conservan su plan.';
 	@override String get plans_delete_confirm => 'Eliminar';
@@ -1221,6 +1223,8 @@ extension on TranslationsEs {
 			'plans_save' => 'Guardar',
 			'plans_save_success' => 'Planes guardados correctamente',
 			'plans_save_failed' => 'No se pudieron guardar los planes',
+			'plans_not_loaded' => 'No se pudieron cargar tus planes actuales, así que no se cambió nada. Comprueba tu conexión e inténtalo de nuevo.',
+			'plans_lightning_not_loaded' => 'No se pudieron cargar tus precios de Lightning',
 			'plans_delete_title' => '¿Eliminar el nivel?',
 			'plans_delete_desc' => 'Se eliminará permanentemente el nivel de precio. Los suscriptores actuales conservan su plan.',
 			'plans_delete_confirm' => 'Eliminar',
@@ -1569,10 +1573,10 @@ extension on TranslationsEs {
 			'analytics_col_date' => 'Fecha',
 			'analytics_col_sats' => 'Sats',
 			'analytics_col_reactions' => 'Reacciones',
-			'analytics_col_reposts' => 'Republicaciones',
-			'analytics_col_zaps' => 'Zaps',
 			_ => null,
 		} ?? switch (path) {
+			'analytics_col_reposts' => 'Republicaciones',
+			'analytics_col_zaps' => 'Zaps',
 			'analytics_kind_note' => 'Nota',
 			'analytics_kind_article' => 'Artículo',
 			'analytics_kind_draft' => 'Borrador',

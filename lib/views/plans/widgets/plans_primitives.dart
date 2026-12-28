@@ -65,6 +65,55 @@ class PlansGroupCard extends StatelessWidget {
   }
 }
 
+class PlansNotLoadedRow extends StatelessWidget {
+  const PlansNotLoadedRow({
+    super.key,
+    required this.label,
+    required this.message,
+    required this.onRetry,
+  });
+
+  final String label;
+  final String message;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: kDefaultPadding,
+        vertical: kDefaultPadding / 2,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          Text(
+            message,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.highlightColor,
+            ),
+          ),
+          const SizedBox(height: kDefaultPadding / 2),
+          SizedBox(
+            width: double.infinity,
+            child: TextButton(
+              onPressed: onRetry,
+              child: Text(context.t.checkout_retry),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class PlansEmptyMethods extends StatelessWidget {
   const PlansEmptyMethods({super.key});
 

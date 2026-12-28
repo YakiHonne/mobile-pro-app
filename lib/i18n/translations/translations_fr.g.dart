@@ -201,6 +201,8 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get plans_save => 'Enregistrer';
 	@override String get plans_save_success => 'Offres enregistrées avec succès';
 	@override String get plans_save_failed => 'Échec de l\'enregistrement des offres';
+	@override String get plans_not_loaded => 'Vos offres actuelles n\'ont pas pu être chargées, rien n\'a donc été modifié. Vérifiez votre connexion et réessayez.';
+	@override String get plans_lightning_not_loaded => 'Vos prix Lightning n\'ont pas pu être chargés';
 	@override String get plans_delete_title => 'Supprimer le palier ?';
 	@override String get plans_delete_desc => 'Le palier tarifaire sera définitivement supprimé. Les abonnés actuels conservent leur offre.';
 	@override String get plans_delete_confirm => 'Supprimer';
@@ -1221,6 +1223,8 @@ extension on TranslationsFr {
 			'plans_save' => 'Enregistrer',
 			'plans_save_success' => 'Offres enregistrées avec succès',
 			'plans_save_failed' => 'Échec de l\'enregistrement des offres',
+			'plans_not_loaded' => 'Vos offres actuelles n\'ont pas pu être chargées, rien n\'a donc été modifié. Vérifiez votre connexion et réessayez.',
+			'plans_lightning_not_loaded' => 'Vos prix Lightning n\'ont pas pu être chargés',
 			'plans_delete_title' => 'Supprimer le palier ?',
 			'plans_delete_desc' => 'Le palier tarifaire sera définitivement supprimé. Les abonnés actuels conservent leur offre.',
 			'plans_delete_confirm' => 'Supprimer',
@@ -1569,10 +1573,10 @@ extension on TranslationsFr {
 			'analytics_col_date' => 'Date',
 			'analytics_col_sats' => 'Sats',
 			'analytics_col_reactions' => 'Réactions',
-			'analytics_col_reposts' => 'Repartages',
-			'analytics_col_zaps' => 'Zaps',
 			_ => null,
 		} ?? switch (path) {
+			'analytics_col_reposts' => 'Repartages',
+			'analytics_col_zaps' => 'Zaps',
 			'analytics_kind_note' => 'Note',
 			'analytics_kind_article' => 'Article',
 			'analytics_kind_draft' => 'Brouillon',

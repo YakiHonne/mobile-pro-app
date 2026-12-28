@@ -716,6 +716,12 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// en: 'Failed to save plans'
 	String get plans_save_failed => 'Failed to save plans';
 
+	/// en: 'Your current plans couldn't be loaded, so nothing was changed. Check your connection and try again.'
+	String get plans_not_loaded => 'Your current plans couldn\'t be loaded, so nothing was changed. Check your connection and try again.';
+
+	/// en: 'Your Lightning prices couldn't be loaded'
+	String get plans_lightning_not_loaded => 'Your Lightning prices couldn\'t be loaded';
+
 	/// en: 'Delete tier?'
 	String get plans_delete_title => 'Delete tier?';
 
@@ -3407,6 +3413,8 @@ extension on Translations {
 			'plans_save' => 'Save',
 			'plans_save_success' => 'Plans saved successfully',
 			'plans_save_failed' => 'Failed to save plans',
+			'plans_not_loaded' => 'Your current plans couldn\'t be loaded, so nothing was changed. Check your connection and try again.',
+			'plans_lightning_not_loaded' => 'Your Lightning prices couldn\'t be loaded',
 			'plans_delete_title' => 'Delete tier?',
 			'plans_delete_desc' => 'This will permanently remove the pricing tier. Existing subscribers keep their plan.',
 			'plans_delete_confirm' => 'Delete',
@@ -3692,10 +3700,10 @@ extension on Translations {
 			'settings_language_label' => 'Language',
 			'settings_pref_gossip' => 'Gossip protocol',
 			'settings_pref_gossip_desc' => 'Connect to relays where your contacts post, for a richer feed.',
-			'settings_pref_link_preview' => 'Link previews',
-			'settings_pref_image_preview' => 'Image previews',
 			_ => null,
 		} ?? switch (path) {
+			'settings_pref_link_preview' => 'Link previews',
+			'settings_pref_image_preview' => 'Image previews',
 			'settings_pref_video_preview' => 'Video previews',
 			'settings_section_keys' => 'Keys',
 			'settings_plan_period' => '/ month',
@@ -4206,10 +4214,10 @@ extension on Translations {
 			'desktopResizePanes' => 'Resize panes',
 			'desktopPixels' => ({required Object count}) => '${count} pixels',
 			'desktopRefreshContent' => 'Refresh content',
-			'addZapGoal' => 'Add a zap goal',
-			'zapGoalLabel' => 'Zap goal',
 			_ => null,
 		} ?? switch (path) {
+			'addZapGoal' => 'Add a zap goal',
+			'zapGoalLabel' => 'Zap goal',
 			'zapGoalHelp' => 'Set a target in sats and let people fund it with zaps.',
 			'zapGoalAmount' => 'Goal amount',
 			'zapGoalDescription' => 'What is this goal for?',

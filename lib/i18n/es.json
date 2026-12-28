@@ -161,6 +161,8 @@
   "plans_save": "Guardar",
   "plans_save_success": "Planes guardados correctamente",
   "plans_save_failed": "No se pudieron guardar los planes",
+  "plans_not_loaded": "No se pudieron cargar tus planes actuales, así que no se cambió nada. Comprueba tu conexión e inténtalo de nuevo.",
+  "plans_lightning_not_loaded": "No se pudieron cargar tus precios de Lightning",
   "plans_delete_title": "¿Eliminar el nivel?",
   "plans_delete_desc": "Se eliminará permanentemente el nivel de precio. Los suscriptores actuales conservan su plan.",
   "plans_delete_confirm": "Eliminar",

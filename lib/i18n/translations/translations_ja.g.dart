@@ -201,6 +201,8 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get plans_save => '保存';
 	@override String get plans_save_success => 'プランを保存しました';
 	@override String get plans_save_failed => 'プランの保存に失敗しました';
+	@override String get plans_not_loaded => '現在のプランを読み込めなかったため、何も変更されていません。接続を確認して、もう一度お試しください。';
+	@override String get plans_lightning_not_loaded => 'Lightning の価格を読み込めませんでした';
 	@override String get plans_delete_title => 'ティアを削除しますか？';
 	@override String get plans_delete_desc => 'この料金ティアは完全に削除されます。既存の購読者のプランはそのまま維持されます。';
 	@override String get plans_delete_confirm => '削除';
@@ -1221,6 +1223,8 @@ extension on TranslationsJa {
 			'plans_save' => '保存',
 			'plans_save_success' => 'プランを保存しました',
 			'plans_save_failed' => 'プランの保存に失敗しました',
+			'plans_not_loaded' => '現在のプランを読み込めなかったため、何も変更されていません。接続を確認して、もう一度お試しください。',
+			'plans_lightning_not_loaded' => 'Lightning の価格を読み込めませんでした',
 			'plans_delete_title' => 'ティアを削除しますか？',
 			'plans_delete_desc' => 'この料金ティアは完全に削除されます。既存の購読者のプランはそのまま維持されます。',
 			'plans_delete_confirm' => '削除',
@@ -1569,10 +1573,10 @@ extension on TranslationsJa {
 			'analytics_col_date' => '日付',
 			'analytics_col_sats' => 'Sats',
 			'analytics_col_reactions' => 'リアクション',
-			'analytics_col_reposts' => 'リポスト',
-			'analytics_col_zaps' => 'Zaps',
 			_ => null,
 		} ?? switch (path) {
+			'analytics_col_reposts' => 'リポスト',
+			'analytics_col_zaps' => 'Zaps',
 			'analytics_kind_note' => 'ノート',
 			'analytics_kind_article' => '記事',
 			'analytics_kind_draft' => '下書き',

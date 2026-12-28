@@ -70,7 +70,10 @@ Future<bool> canMarkPremium(BuildContext context) async {
 
   final gaps = premiumGaps(
     plans: plansState.plans,
-    plansLoadFailed: plansState.status == PlansStatus.error,
+    plansLoadFailed:
+        plansState.status == PlansStatus.error ||
+        !plansState.isLightningKnown ||
+        !plansState.isFiatKnown,
     hasNip63Relay: results[1] as bool?,
   );
   if (gaps.isEmpty) return true;

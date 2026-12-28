@@ -263,6 +263,8 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get plans_save => 'Salva';
 	@override String get plans_save_success => 'Piani salvati con successo';
 	@override String get plans_save_failed => 'Impossibile salvare i piani';
+	@override String get plans_not_loaded => 'Impossibile caricare i tuoi piani attuali, quindi non è stato modificato nulla. Controlla la connessione e riprova.';
+	@override String get plans_lightning_not_loaded => 'Impossibile caricare i tuoi prezzi Lightning';
 	@override String get plans_delete_title => 'Eliminare il livello?';
 	@override String get plans_delete_desc => 'Questo rimuoverà definitivamente il livello di prezzo. Gli abbonati attuali mantengono il loro piano.';
 	@override String get plans_delete_confirm => 'Elimina';
@@ -1277,6 +1279,8 @@ extension on TranslationsIt {
 			'plans_save' => 'Salva',
 			'plans_save_success' => 'Piani salvati con successo',
 			'plans_save_failed' => 'Impossibile salvare i piani',
+			'plans_not_loaded' => 'Impossibile caricare i tuoi piani attuali, quindi non è stato modificato nulla. Controlla la connessione e riprova.',
+			'plans_lightning_not_loaded' => 'Impossibile caricare i tuoi prezzi Lightning',
 			'plans_delete_title' => 'Eliminare il livello?',
 			'plans_delete_desc' => 'Questo rimuoverà definitivamente il livello di prezzo. Gli abbonati attuali mantengono il loro piano.',
 			'plans_delete_confirm' => 'Elimina',
@@ -1563,10 +1567,10 @@ extension on TranslationsIt {
 			'settings_plan_period' => '/ mese',
 			'settings_subscription_coming_soon' => 'La gestione degli abbonamenti sarà presto disponibile.',
 			'sub_current_plan' => 'Piano attuale',
-			'sub_current' => 'Piano attuale',
-			'sub_trial_active' => ({required Object date}) => 'Prova attiva — termina il ${date}',
 			_ => null,
 		} ?? switch (path) {
+			'sub_current' => 'Piano attuale',
+			'sub_trial_active' => ({required Object date}) => 'Prova attiva — termina il ${date}',
 			'sub_ending_on' => ({required Object date}) => 'Abbonamento in scadenza il ${date} — tornerà a Gratuito',
 			'sub_next_renewal' => 'Prossimo rinnovo',
 			'sub_payment_method' => 'Metodo di pagamento',

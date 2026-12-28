@@ -19,20 +19,32 @@ import 'widgets/provider_section.dart';
 import 'widgets/save_bar.dart';
 
 class PlansScreen extends StatelessWidget {
-  const PlansScreen({super.key, this.scrollController, this.topInsetOverride});
+  const PlansScreen({
+    super.key,
+    this.scrollController,
+    this.topInsetOverride,
+    this.createCubit = PlansCubit.new,
+  });
 
   final ScrollController? scrollController;
 
   /// Overrides the `HomeNav` top inset (used when embedded below a tab bar).
   final double? topInsetOverride;
+  final PlansCubit Function() createCubit;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => PlansCubit()..load(),
-      child: _PlansBody(
-        scrollController: scrollController,
-        topInsetOverride: topInsetOverride,
+      create: (_) => createCubit()..load(),
+      child: BlocSelector<PlansCubit, PlansState, bool>(
+        selector: (state) => state.status == PlansStatus.saving,
+        builder: (_, isSaving) => AbsorbPointer(
+          absorbing: isSaving,
+          child: _PlansBody(
+            scrollController: scrollController,
+            topInsetOverride: topInsetOverride,
+          ),
+        ),
       ),
     );
   }
@@ -54,12 +66,30 @@ class _PlansBodyState extends State<_PlansBody> {
   late List<YakiProPrice> _fiat;
   late List<YakiProPrice> _ln;
   bool _initialized = false;
+  bool _isFiatKnown = true;
+  bool _isLightningKnown = true;
 
   void _syncFromState(PlansState s) {
+    _syncFiat(s);
+    _syncLightning(s);
+  }
+
+  void _syncFiat(PlansState s) {
     _enableFiat = s.plans.isFiatEnabled;
-    _enableLn = s.plans.isLnEnabled;
     _fiat = List.from(s.plans.fiat);
+  }
+
+  void _syncLightning(PlansState s) {
+    _enableLn = s.plans.isLnEnabled;
     _ln = List.from(s.plans.ln);
+  }
+
+  /// Without this, prices that arrive on a later load look deleted by the user.
+  void _syncNewlyKnown(PlansState s) {
+    if (!_isFiatKnown && s.isFiatKnown) _syncFiat(s);
+    if (!_isLightningKnown && s.isLightningKnown) _syncLightning(s);
+    _isFiatKnown = s.isFiatKnown;
+    _isLightningKnown = s.isLightningKnown;
   }
 
   bool _hasPendingChanges(PlansState s) {
@@ -98,6 +128,7 @@ class _PlansBodyState extends State<_PlansBody> {
           _syncFromState(state);
           _initialized = true;
         }
+        if (state.status == PlansStatus.loaded) _syncNewlyKnown(state);
         if (state.status == PlansStatus.error && state.errorMessage != null) {
           BotToastUtils.showError(state.errorMessage!);
         }
@@ -137,19 +168,7 @@ class _PlansBodyState extends State<_PlansBody> {
                 onRemoveLocal: (i) => setState(() {
                   _fiat = List.from(_fiat)..removeAt(i);
                 }),
-                onDelete: (priceId) async {
-                  await cubit.removeProduct(
-                    priceId: priceId,
-                    method: 'fiat',
-                    currentFiat: _fiat,
-                    currentCrypto: const [],
-                    currentLn: _ln,
-                    enableFiat: _enableFiat,
-                    enableCrypto: false,
-                    enableLn: _enableLn,
-                  );
-                  if (mounted) _syncFromState(cubit.state);
-                },
+                onDelete: (priceId) => _remove(priceId, 'fiat'),
               )
             : null;
         final lnSection = _enableLn
@@ -161,19 +180,7 @@ class _PlansBodyState extends State<_PlansBody> {
                 onRemoveLocal: (i) => setState(() {
                   _ln = List.from(_ln)..removeAt(i);
                 }),
-                onDelete: (priceId) async {
-                  await cubit.removeProduct(
-                    priceId: priceId,
-                    method: 'lightning',
-                    currentFiat: _fiat,
-                    currentCrypto: const [],
-                    currentLn: _ln,
-                    enableFiat: _enableFiat,
-                    enableCrypto: false,
-                    enableLn: _enableLn,
-                  );
-                  if (mounted) _syncFromState(cubit.state);
-                },
+                onDelete: (priceId) => _remove(priceId, 'lightning'),
               )
             : null;
 
@@ -266,15 +273,23 @@ class _PlansBodyState extends State<_PlansBody> {
                               locked: !isPaid,
                               child: PlansGroupCard(
                                 children: [
-                                  PlansProviderRow(
-                                    label: context.t.plans_lightning,
-                                    sublabel:
-                                        context.t.plans_lightning_subtitle,
-                                    enabled: _enableLn,
-                                    canToggle: isPaid || _enableLn,
-                                    onToggle: (v) =>
-                                        setState(() => _enableLn = v),
-                                  ),
+                                  if (state.isLightningKnown)
+                                    PlansProviderRow(
+                                      label: context.t.plans_lightning,
+                                      sublabel:
+                                          context.t.plans_lightning_subtitle,
+                                      enabled: _enableLn,
+                                      canToggle: isPaid || _enableLn,
+                                      onToggle: (v) =>
+                                          setState(() => _enableLn = v),
+                                    )
+                                  else
+                                    PlansNotLoadedRow(
+                                      label: context.t.plans_lightning,
+                                      message:
+                                          context.t.plans_lightning_not_loaded,
+                                      onRetry: isBusy ? null : cubit.load,
+                                    ),
                                 ],
                               ),
                             ),
@@ -337,10 +352,34 @@ class _PlansBodyState extends State<_PlansBody> {
     );
   }
 
+  void _showFailure(PlansState state) => BotToastUtils.showError(
+    state.isBlockedByLoad
+        ? context.t.plans_not_loaded
+        : context.t.plans_save_failed,
+  );
+
+  Future<void> _remove(String priceId, String method) async {
+    final cubit = context.read<PlansCubit>();
+    final ok = await cubit.removeProduct(
+      priceId: priceId,
+      method: method,
+      currentFiat: _fiat,
+      currentCrypto: const [],
+      currentLn: _ln,
+      enableFiat: _enableFiat,
+      enableCrypto: false,
+      enableLn: _enableLn,
+    );
+    if (!mounted) return;
+    if (!ok) _showFailure(cubit.state);
+    if (!cubit.state.isBlockedByLoad) {
+      setState(() => _syncFromState(cubit.state));
+    }
+  }
+
   Future<void> _save() async {
     final cubit = context.read<PlansCubit>();
     final successMsg = context.t.plans_save_success;
-    final failMsg = context.t.plans_save_failed;
     final ok = await cubit.save(
       fiat: _fiat,
       crypto: const [],
@@ -354,7 +393,7 @@ class _PlansBodyState extends State<_PlansBody> {
       BotToastUtils.showSuccess(successMsg);
       _syncFromState(cubit.state);
     } else {
-      BotToastUtils.showError(failMsg);
+      _showFailure(cubit.state);
     }
   }
 

@@ -263,6 +263,8 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get plans_save => 'บันทึก';
 	@override String get plans_save_success => 'บันทึกแผนเรียบร้อยแล้ว';
 	@override String get plans_save_failed => 'ไม่สามารถบันทึกแผนได้';
+	@override String get plans_not_loaded => 'ไม่สามารถโหลดแผนปัจจุบันของคุณได้ จึงไม่มีการเปลี่ยนแปลงใด ๆ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง';
+	@override String get plans_lightning_not_loaded => 'ไม่สามารถโหลดราคา Lightning ของคุณได้';
 	@override String get plans_delete_title => 'ลบระดับราคานี้หรือไม่?';
 	@override String get plans_delete_desc => 'การดำเนินการนี้จะลบระดับราคาอย่างถาวร ผู้สมัครปัจจุบันจะยังคงใช้แผนของตนได้';
 	@override String get plans_delete_confirm => 'ลบ';
@@ -1277,6 +1279,8 @@ extension on TranslationsTh {
 			'plans_save' => 'บันทึก',
 			'plans_save_success' => 'บันทึกแผนเรียบร้อยแล้ว',
 			'plans_save_failed' => 'ไม่สามารถบันทึกแผนได้',
+			'plans_not_loaded' => 'ไม่สามารถโหลดแผนปัจจุบันของคุณได้ จึงไม่มีการเปลี่ยนแปลงใด ๆ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง',
+			'plans_lightning_not_loaded' => 'ไม่สามารถโหลดราคา Lightning ของคุณได้',
 			'plans_delete_title' => 'ลบระดับราคานี้หรือไม่?',
 			'plans_delete_desc' => 'การดำเนินการนี้จะลบระดับราคาอย่างถาวร ผู้สมัครปัจจุบันจะยังคงใช้แผนของตนได้',
 			'plans_delete_confirm' => 'ลบ',
@@ -1563,10 +1567,10 @@ extension on TranslationsTh {
 			'settings_plan_period' => '/ เดือน',
 			'settings_subscription_coming_soon' => 'การจัดการการสมัครสมาชิกกำลังจะมาเร็ว ๆ นี้',
 			'sub_current_plan' => 'แผนปัจจุบัน',
-			'sub_current' => 'แผนปัจจุบัน',
-			'sub_trial_active' => ({required Object date}) => 'ทดลองใช้อยู่ — สิ้นสุด ${date}',
 			_ => null,
 		} ?? switch (path) {
+			'sub_current' => 'แผนปัจจุบัน',
+			'sub_trial_active' => ({required Object date}) => 'ทดลองใช้อยู่ — สิ้นสุด ${date}',
 			'sub_ending_on' => ({required Object date}) => 'การสมัครสมาชิกจะสิ้นสุดในวันที่ ${date} — จะกลับไปเป็นแบบฟรี',
 			'sub_next_renewal' => 'การต่ออายุครั้งถัดไป',
 			'sub_payment_method' => 'วิธีการชำระเงิน',

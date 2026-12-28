@@ -263,6 +263,8 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get plans_save => 'Salvar';
 	@override String get plans_save_success => 'Planos salvos com sucesso';
 	@override String get plans_save_failed => 'Falha ao salvar planos';
+	@override String get plans_not_loaded => 'Não foi possível carregar seus planos atuais, então nada foi alterado. Verifique sua conexão e tente novamente.';
+	@override String get plans_lightning_not_loaded => 'Não foi possível carregar seus preços Lightning';
 	@override String get plans_delete_title => 'Excluir nível?';
 	@override String get plans_delete_desc => 'Isso removerá permanentemente o nível de preço. Assinantes atuais mantêm seu plano.';
 	@override String get plans_delete_confirm => 'Excluir';
@@ -1277,6 +1279,8 @@ extension on TranslationsPt {
 			'plans_save' => 'Salvar',
 			'plans_save_success' => 'Planos salvos com sucesso',
 			'plans_save_failed' => 'Falha ao salvar planos',
+			'plans_not_loaded' => 'Não foi possível carregar seus planos atuais, então nada foi alterado. Verifique sua conexão e tente novamente.',
+			'plans_lightning_not_loaded' => 'Não foi possível carregar seus preços Lightning',
 			'plans_delete_title' => 'Excluir nível?',
 			'plans_delete_desc' => 'Isso removerá permanentemente o nível de preço. Assinantes atuais mantêm seu plano.',
 			'plans_delete_confirm' => 'Excluir',
@@ -1563,10 +1567,10 @@ extension on TranslationsPt {
 			'settings_plan_period' => '/ mês',
 			'settings_subscription_coming_soon' => 'Gerenciamento de assinatura em breve.',
 			'sub_current_plan' => 'Plano atual',
-			'sub_current' => 'Plano atual',
-			'sub_trial_active' => ({required Object date}) => 'Teste ativo — termina em ${date}',
 			_ => null,
 		} ?? switch (path) {
+			'sub_current' => 'Plano atual',
+			'sub_trial_active' => ({required Object date}) => 'Teste ativo — termina em ${date}',
 			'sub_ending_on' => ({required Object date}) => 'Assinatura terminando em ${date} — voltará para Gratuito',
 			'sub_next_renewal' => 'Próxima renovação',
 			'sub_payment_method' => 'Método de pagamento',
