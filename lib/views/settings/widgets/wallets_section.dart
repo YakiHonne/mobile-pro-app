@@ -33,7 +33,11 @@ class WalletsSection extends HookWidget {
     final wallets = useState(<NwcWalletModel>[]);
 
     final load = useCallback(() async {
-      wallets.value = await loadNwcWallets();
+      try {
+        wallets.value = await loadNwcWallets();
+      } catch (_) {
+        BotToastUtils.showError(t.somethingWentWrong);
+      }
     }, const []);
 
     useEffect(() {
@@ -206,7 +210,11 @@ class _ManageWalletsSheet extends HookWidget {
     final wallets = useState(<NwcWalletModel>[]);
 
     final load = useCallback(() async {
-      wallets.value = await loadNwcWallets();
+      try {
+        wallets.value = await loadNwcWallets();
+      } catch (_) {
+        BotToastUtils.showError(t.somethingWentWrong);
+      }
     }, const []);
 
     useEffect(() {
@@ -425,10 +433,15 @@ class _DeleteWalletDialog extends HookWidget {
         TextButton(
           onPressed: exported.value
               ? () async {
-                  await localDatabaseRepository.deleteNwcWallet(
-                    currentSigner?.getPublicKey() ?? '',
-                    wallet,
-                  );
+                  try {
+                    await localDatabaseRepository.deleteNwcWallet(
+                      currentSigner?.getPublicKey() ?? '',
+                      wallet,
+                    );
+                  } catch (_) {
+                    BotToastUtils.showError(t.somethingWentWrong);
+                    return;
+                  }
                   if (context.mounted) Navigator.pop(context, true);
                   BotToastUtils.showSuccess(t.walletDeleted);
                 }

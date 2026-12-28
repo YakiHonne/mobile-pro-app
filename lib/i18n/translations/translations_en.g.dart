@@ -197,6 +197,9 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// en: 'Logging out'
 	String get loggingOut => 'Logging out';
 
+	/// en: 'You are signed out, but your key could not be removed from this device yet. Reopen the app to try again.'
+	String get logoutKeyNotRemoved => 'You are signed out, but your key could not be removed from this device yet. Reopen the app to try again.';
+
 	/// en: 'Disconnecting'
 	String get disconnecting => 'Disconnecting';
 
@@ -3029,6 +3032,9 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// en: 'Wallet removed from this device'
 	String get walletDeleted => 'Wallet removed from this device';
 
+	/// en: 'The wallet was created but could not be saved on this device. Back up its connection now.'
+	String get walletNotSaved => 'The wallet was created but could not be saved on this device. Back up its connection now.';
+
 	/// en: 'Copy lightning address'
 	String get copyLightningAddress => 'Copy lightning address';
 
@@ -3178,6 +3184,39 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// en: 'Could not reach relays'
 	String get relaysNotReached => 'Could not reach relays';
+
+	/// en: 'We can’t open your account'
+	String get storage_failure_title => 'We can’t open your account';
+
+	/// en: 'YakiPro couldn’t read the key saved on this phone. This can be temporary, and nothing has been deleted.'
+	String get storage_failure_body => 'YakiPro couldn’t read the key saved on this phone. This can be temporary, and nothing has been deleted.';
+
+	/// en: 'Unlock your phone, then try again.'
+	String get storage_failure_hint => 'Unlock your phone, then try again.';
+
+	/// en: 'Still can’t open it. Restart your phone, then try again.'
+	String get storage_failure_still => 'Still can’t open it. Restart your phone, then try again.';
+
+	/// en: 'The account couldn’t be removed. Restart your phone, then try again.'
+	String get storage_failure_not_removed => 'The account couldn’t be removed. Restart your phone, then try again.';
+
+	/// en: 'Try again'
+	String get storage_failure_retry => 'Try again';
+
+	/// en: 'Remove account'
+	String get storage_failure_remove => 'Remove account';
+
+	/// en: 'Remove account from this phone?'
+	String get storage_failure_confirm_title => 'Remove account from this phone?';
+
+	/// en: 'Your saved key and wallet connections will be deleted from this phone. This can’t be undone.'
+	String get storage_failure_confirm_desc => 'Your saved key and wallet connections will be deleted from this phone. This can’t be undone.';
+
+	/// en: 'If you signed in with a private key and have no backup, you’ll lose access to the account for good.'
+	String get storage_failure_confirm_backup => 'If you signed in with a private key and have no backup, you’ll lose access to the account for good.';
+
+	/// en: 'Remove'
+	String get storage_failure_confirm_button => 'Remove';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -3240,6 +3279,7 @@ extension on Translations {
 			'errorUpdatingRelaysList' => 'Error updating relays list',
 			'loggingIn' => 'Logging in',
 			'loggingOut' => 'Logging out',
+			'logoutKeyNotRemoved' => 'You are signed out, but your key could not be removed from this device yet. Reopen the app to try again.',
 			'disconnecting' => 'Disconnecting',
 			'invalidHexKey' => 'Invalid key format',
 			'warning' => 'Warning',
@@ -3699,9 +3739,9 @@ extension on Translations {
 			'settings_text_size_label' => 'Text size',
 			'settings_language_label' => 'Language',
 			'settings_pref_gossip' => 'Gossip protocol',
-			'settings_pref_gossip_desc' => 'Connect to relays where your contacts post, for a richer feed.',
 			_ => null,
 		} ?? switch (path) {
+			'settings_pref_gossip_desc' => 'Connect to relays where your contacts post, for a richer feed.',
 			'settings_pref_link_preview' => 'Link previews',
 			'settings_pref_image_preview' => 'Image previews',
 			'settings_pref_video_preview' => 'Video previews',
@@ -4186,6 +4226,7 @@ extension on Translations {
 			'wallets' => 'Wallets',
 			'walletLinked' => 'Lightning address updated on your profile',
 			'walletDeleted' => 'Wallet removed from this device',
+			'walletNotSaved' => 'The wallet was created but could not be saved on this device. Back up its connection now.',
 			'copyLightningAddress' => 'Copy lightning address',
 			'copyNwc' => 'Copy connection string',
 			'deleteWallet' => 'Delete wallet',
@@ -4212,10 +4253,10 @@ extension on Translations {
 			'desktopCloseGuide' => 'Close writing guide',
 			'desktopOpenGuide' => 'Open writing guide',
 			'desktopResizePanes' => 'Resize panes',
-			'desktopPixels' => ({required Object count}) => '${count} pixels',
-			'desktopRefreshContent' => 'Refresh content',
 			_ => null,
 		} ?? switch (path) {
+			'desktopPixels' => ({required Object count}) => '${count} pixels',
+			'desktopRefreshContent' => 'Refresh content',
 			'addZapGoal' => 'Add a zap goal',
 			'zapGoalLabel' => 'Zap goal',
 			'zapGoalHelp' => 'Set a target in sats and let people fund it with zaps.',
@@ -4238,6 +4279,17 @@ extension on Translations {
 			'zappers' => 'Zappers',
 			'clearDate' => 'Clear date',
 			'relaysNotReached' => 'Could not reach relays',
+			'storage_failure_title' => 'We can’t open your account',
+			'storage_failure_body' => 'YakiPro couldn’t read the key saved on this phone. This can be temporary, and nothing has been deleted.',
+			'storage_failure_hint' => 'Unlock your phone, then try again.',
+			'storage_failure_still' => 'Still can’t open it. Restart your phone, then try again.',
+			'storage_failure_not_removed' => 'The account couldn’t be removed. Restart your phone, then try again.',
+			'storage_failure_retry' => 'Try again',
+			'storage_failure_remove' => 'Remove account',
+			'storage_failure_confirm_title' => 'Remove account from this phone?',
+			'storage_failure_confirm_desc' => 'Your saved key and wallet connections will be deleted from this phone. This can’t be undone.',
+			'storage_failure_confirm_backup' => 'If you signed in with a private key and have no backup, you’ll lose access to the account for good.',
+			'storage_failure_confirm_button' => 'Remove',
 			_ => null,
 		};
 	}

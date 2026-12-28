@@ -160,12 +160,26 @@ class SettingsCubit extends Cubit<SettingsState> {
         );
       }
     }
+    if (!_blockLegacyMigration) {
+      await localDatabaseRepository.preparePhoneStorage();
+    }
     final settingStr = localDatabaseRepository.getSettings();
 
     if (StringUtil.isNotBlank(settingStr)) {
-      final jsonMap = json.decode(settingStr!);
-      if (jsonMap != null) {
-        _settingData = SettingData.fromJson(jsonMap);
+      final saved = _decodeSettings(settingStr!);
+      if (saved != null) {
+        _settingData = saved;
+
+        if (!_blockLegacyMigration &&
+            await localDatabaseRepository.resumePhoneIdentityRemoval()) {
+          emit(
+            state.copyWith(
+              settingsData: _settingData,
+              refreshSettingData: !state.refreshSettingData,
+            ),
+          );
+          return;
+        }
 
         final data = await Future.wait([
           localDatabaseRepository.getNostrKey(),
@@ -232,6 +246,18 @@ class SettingsCubit extends Cubit<SettingsState> {
       }
     }
     _settingData = SettingData();
+  }
+
+  SettingData? _decodeSettings(String encoded) {
+    try {
+      final jsonMap = json.decode(encoded);
+      return jsonMap == null ? null : SettingData.fromJson(jsonMap);
+    } catch (_) {
+      if (_blockLegacyMigration) rethrow;
+      // On a phone this would look like unreadable account storage, and
+      // removing the account would not fix it.
+      return SettingData();
+    }
   }
 
   Future<void> _checkDesktopLegacyRecords() async {
@@ -314,10 +340,14 @@ class SettingsCubit extends Cubit<SettingsState> {
 
   // Migrate users who had data in the old map-based key storage.
   Future<void> _migrateFromKeyMap() async {
-    try {
-      final keyMapJson = await localDatabaseRepository.getKeysMap();
-      if (keyMapJson == null) return;
+    final keyMapJson = await localDatabaseRepository.getKeysMap();
+    if (keyMapJson == null) return;
+    final isExternalJson = await localDatabaseRepository
+        .getKeysExternalStatus();
+    final externalTypeJson = await localDatabaseRepository
+        .getExternalKeysType();
 
+    try {
       final keyMap = jsonDecode(keyMapJson) as Map<String, dynamic>?;
       if (keyMap == null || keyMap.isEmpty) return;
 
@@ -326,11 +356,6 @@ class SettingsCubit extends Cubit<SettingsState> {
           IdentityStorageFailureReason.legacyMigrationBlocked,
         );
       }
-
-      final isExternalJson = await localDatabaseRepository
-          .getKeysExternalStatus();
-      final externalTypeJson = await localDatabaseRepository
-          .getExternalKeysType();
 
       final isExternalMap = isExternalJson != null
           ? jsonDecode(isExternalJson) as Map<String, dynamic>?
@@ -356,10 +381,13 @@ class SettingsCubit extends Cubit<SettingsState> {
       await _persistKey();
 
       log('Migrated key from legacy key map storage');
-    } catch (_) {
+    } catch (e) {
       // An inaccessible or partially written store is not an empty account.
       // Abort initialization instead of continuing with uncertain identity.
-      rethrow;
+      if (_blockLegacyMigration) rethrow;
+      // On a phone the old records are untouched, so the next launch retries.
+      // Only the type: a JSON error quotes its input, which holds the key.
+      lg.i('Legacy key migration failed: ${e.runtimeType}');
     }
   }
 
@@ -457,10 +485,9 @@ class SettingsCubit extends Cubit<SettingsState> {
     BotToastUtils.showSuccess(t.loggingOut.capitalizeFirst());
 
     final c = BotToastUtils.showLoading();
+    var removed = true;
 
     try {
-      final loggedOutPubkey = _currentPubkey;
-
       _key = null;
       _isExternalSigner = false;
       _externalKeyType = null;
@@ -469,10 +496,13 @@ class SettingsCubit extends Cubit<SettingsState> {
       nc.setSigner(currentSigner);
       nostrRepository.setCurrentSignerState(null);
 
-      await localDatabaseRepository.deleteNostrKey();
-      await localDatabaseRepository.setNostrKeyIsExternal(false);
-      await localDatabaseRepository.deleteNostrKeyExternalType();
-      await localDatabaseRepository.deletePomegranateSetup();
+      try {
+        await localDatabaseRepository.removePhoneIdentity();
+      } catch (e) {
+        removed = false;
+        lg.i(e);
+      }
+      nostrRepository.remoteSigners = {};
 
       saveAndUpdate();
 
@@ -481,14 +511,11 @@ class SettingsCubit extends Cubit<SettingsState> {
       await _bestEffort(nostrRepository.clearData);
       await _bestEffort(HttpFunctionsRepository.yakiProResetDio);
       await _bestEffort(_resetUserData);
-      if (loggedOutPubkey != null) {
-        await _bestEffort(
-          () => nostrRepository.removeRemoteSigner(loggedOutPubkey),
-        );
-      }
     } finally {
       c.call();
     }
+
+    if (!removed) BotToastUtils.showError(t.logoutKeyNotRemoved);
 
     if (routerBack) {
       onPop.call();
@@ -607,26 +634,17 @@ class SettingsCubit extends Cubit<SettingsState> {
     BotToastUtils.showWarning(t.disconnecting.capitalizeFirst());
     final c = BotToastUtils.showLoading();
 
-    final loggedOutPubkey = _currentPubkey;
-
     _key = null;
     _isExternalSigner = false;
     _externalKeyType = null;
     _pomegranateSetup = null;
 
-    await localDatabaseRepository.deleteNostrKey();
-    await localDatabaseRepository.setNostrKeyIsExternal(false);
-    await localDatabaseRepository.deleteNostrKeyExternalType();
-    await localDatabaseRepository.deletePomegranateSetup();
+    await _bestEffort(localDatabaseRepository.removePhoneIdentity);
+    nostrRepository.remoteSigners = {};
 
     await nostrRepository.clearData();
     await HttpFunctionsRepository.yakiProResetDio();
     await _resetUserData();
-    if (loggedOutPubkey != null) {
-      await _bestEffort(
-        () => nostrRepository.removeRemoteSigner(loggedOutPubkey),
-      );
-    }
 
     currentSigner = null;
     nc.setSigner(currentSigner);
@@ -790,17 +808,9 @@ class SettingsCubit extends Cubit<SettingsState> {
   }) async {
     // Switching accounts must tear down the previous one as thoroughly as a
     // logout does: relays, caches, drafts and the backend session.
-    final previousPubkey = _currentPubkey;
-
     await nostrRepository.clearData();
     await HttpFunctionsRepository.yakiProResetDio();
     await _resetUserData();
-
-    if (previousPubkey != null && previousPubkey != _publicKeyFromKey(key)) {
-      await _bestEffort(
-        () => nostrRepository.removeRemoteSigner(previousPubkey),
-      );
-    }
 
     _key = key;
     _isExternalSigner = isExternalSigner;
@@ -809,25 +819,39 @@ class SettingsCubit extends Cubit<SettingsState> {
         ? pomegranateSetup
         : null;
 
-    await _mobilePersistKey();
-
-    saveAndUpdate(updateUI: fetchData);
-
     final publicKey = _publicKeyFromKey(key);
 
-    currentSigner = isExternalSigner
+    final signer = isExternalSigner
         ? (externalKeyType == ExternalKeyType.Bunker ||
                   externalKeyType == ExternalKeyType.Google)
               ? remoteSigner
               : AmberEventSigner(publicKey)
         : Bip340EventSigner(key, publicKey);
 
-    if (currentSigner is RemoteEventSigner) {
-      await nostrRepository.addRemoteSigner(
-        currentSigner! as RemoteEventSigner,
-      );
+    try {
+      await localDatabaseRepository.removePhoneIdentity();
+      // Otherwise adding this signer would write older accounts' secrets back.
+      nostrRepository.remoteSigners = {};
+      if (signer is RemoteEventSigner) {
+        await nostrRepository.addRemoteSigner(signer);
+      }
+      await _mobilePersistKey();
+    } catch (_) {
+      _key = null;
+      _isExternalSigner = false;
+      _externalKeyType = null;
+      _pomegranateSetup = null;
+      currentSigner = null;
+      nc.setSigner(null);
+      nostrRepository.setCurrentSignerState(null);
+      nostrRepository.remoteSigners = {};
+      await _bestEffort(localDatabaseRepository.removePhoneIdentity);
+      rethrow;
     }
 
+    saveAndUpdate(updateUI: fetchData);
+
+    currentSigner = signer;
     nc.setSigner(currentSigner);
     nostrRepository.setCurrentSignerState(currentSigner);
 
@@ -838,26 +862,14 @@ class SettingsCubit extends Cubit<SettingsState> {
     if (fetchData) {}
   }
 
-  Future<void> _mobilePersistKey() async {
-    if (_key != null) {
-      await localDatabaseRepository.setNostrKey(_key!);
-    }
-    await localDatabaseRepository.setNostrKeyIsExternal(_isExternalSigner);
-    if (_isExternalSigner && _externalKeyType != null) {
-      await localDatabaseRepository.setNostrKeyExternalType(
-        _externalKeyType!.name,
-      );
-    } else {
-      await localDatabaseRepository.deleteNostrKeyExternalType();
-    }
-    if (_pomegranateSetup != null) {
-      await localDatabaseRepository.setPomegranateSetup(
-        jsonEncode(_pomegranateSetup!.toJson()),
-      );
-    } else {
-      await localDatabaseRepository.deletePomegranateSetup();
-    }
-  }
+  Future<void> _mobilePersistKey() => localDatabaseRepository.savePhoneIdentity(
+    key: _key!,
+    isExternal: _isExternalSigner,
+    externalType: _isExternalSigner ? _externalKeyType?.name : null,
+    pomegranateSetup: _pomegranateSetup == null
+        ? null
+        : jsonEncode(_pomegranateSetup!.toJson()),
+  );
 
   Future<void> _persistKey() async {
     if (!_blockLegacyMigration) {

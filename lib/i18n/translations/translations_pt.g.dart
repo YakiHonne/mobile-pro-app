@@ -90,6 +90,7 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get errorUpdatingRelaysList => 'Erro ao atualizar lista de relays';
 	@override String get loggingIn => 'Entrando';
 	@override String get loggingOut => 'Saindo';
+	@override String get logoutKeyNotRemoved => 'Você saiu, mas sua chave ainda não pôde ser removida deste dispositivo. Reabra o aplicativo para tentar novamente.';
 	@override String get disconnecting => 'Desconectando';
 	@override String get invalidHexKey => 'Formato de chave inválido';
 	@override String get warning => 'Aviso';
@@ -1017,6 +1018,7 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get wallets => 'Carteiras';
 	@override String get walletLinked => 'Endereço Lightning atualizado no seu perfil';
 	@override String get walletDeleted => 'Carteira removida deste dispositivo';
+	@override String get walletNotSaved => 'A carteira foi criada, mas não pôde ser salva neste dispositivo. Faça agora o backup da conexão.';
 	@override String get copyLightningAddress => 'Copiar endereço Lightning';
 	@override String get copyNwc => 'Copiar string de conexão';
 	@override String get deleteWallet => 'Excluir carteira';
@@ -1045,6 +1047,17 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get zappers => 'Zappers';
 	@override String get clearDate => 'Limpar data';
 	@override String get relaysNotReached => 'Não foi possível alcançar os relays';
+	@override String get storage_failure_title => 'Não conseguimos abrir sua conta';
+	@override String get storage_failure_body => 'O YakiPro não conseguiu ler a chave salva neste telefone. Pode ser algo temporário, e nada foi excluído.';
+	@override String get storage_failure_hint => 'Desbloqueie o telefone e tente novamente.';
+	@override String get storage_failure_still => 'Ainda não foi possível abrir. Reinicie o telefone e tente novamente.';
+	@override String get storage_failure_not_removed => 'Não foi possível remover a conta. Reinicie o telefone e tente novamente.';
+	@override String get storage_failure_retry => 'Tentar novamente';
+	@override String get storage_failure_remove => 'Remover conta';
+	@override String get storage_failure_confirm_title => 'Remover a conta deste telefone?';
+	@override String get storage_failure_confirm_desc => 'Sua chave salva e as conexões das carteiras serão excluídas deste telefone. Isso não pode ser desfeito.';
+	@override String get storage_failure_confirm_backup => 'Se você entrou com uma chave privada e não tem backup, perderá o acesso à conta para sempre.';
+	@override String get storage_failure_confirm_button => 'Remover';
 }
 
 /// The flat map containing all translations for locale <pt>.
@@ -1106,6 +1119,7 @@ extension on TranslationsPt {
 			'errorUpdatingRelaysList' => 'Erro ao atualizar lista de relays',
 			'loggingIn' => 'Entrando',
 			'loggingOut' => 'Saindo',
+			'logoutKeyNotRemoved' => 'Você saiu, mas sua chave ainda não pôde ser removida deste dispositivo. Reabra o aplicativo para tentar novamente.',
 			'disconnecting' => 'Desconectando',
 			'invalidHexKey' => 'Formato de chave inválido',
 			'warning' => 'Aviso',
@@ -1566,9 +1580,9 @@ extension on TranslationsPt {
 			'settings_section_keys' => 'Chaves',
 			'settings_plan_period' => '/ mês',
 			'settings_subscription_coming_soon' => 'Gerenciamento de assinatura em breve.',
-			'sub_current_plan' => 'Plano atual',
 			_ => null,
 		} ?? switch (path) {
+			'sub_current_plan' => 'Plano atual',
 			'sub_current' => 'Plano atual',
 			'sub_trial_active' => ({required Object date}) => 'Teste ativo — termina em ${date}',
 			'sub_ending_on' => ({required Object date}) => 'Assinatura terminando em ${date} — voltará para Gratuito',
@@ -2035,6 +2049,7 @@ extension on TranslationsPt {
 			'wallets' => 'Carteiras',
 			'walletLinked' => 'Endereço Lightning atualizado no seu perfil',
 			'walletDeleted' => 'Carteira removida deste dispositivo',
+			'walletNotSaved' => 'A carteira foi criada, mas não pôde ser salva neste dispositivo. Faça agora o backup da conexão.',
 			'copyLightningAddress' => 'Copiar endereço Lightning',
 			'copyNwc' => 'Copiar string de conexão',
 			'deleteWallet' => 'Excluir carteira',
@@ -2063,6 +2078,17 @@ extension on TranslationsPt {
 			'zappers' => 'Zappers',
 			'clearDate' => 'Limpar data',
 			'relaysNotReached' => 'Não foi possível alcançar os relays',
+			'storage_failure_title' => 'Não conseguimos abrir sua conta',
+			'storage_failure_body' => 'O YakiPro não conseguiu ler a chave salva neste telefone. Pode ser algo temporário, e nada foi excluído.',
+			'storage_failure_hint' => 'Desbloqueie o telefone e tente novamente.',
+			'storage_failure_still' => 'Ainda não foi possível abrir. Reinicie o telefone e tente novamente.',
+			'storage_failure_not_removed' => 'Não foi possível remover a conta. Reinicie o telefone e tente novamente.',
+			'storage_failure_retry' => 'Tentar novamente',
+			'storage_failure_remove' => 'Remover conta',
+			'storage_failure_confirm_title' => 'Remover a conta deste telefone?',
+			'storage_failure_confirm_desc' => 'Sua chave salva e as conexões das carteiras serão excluídas deste telefone. Isso não pode ser desfeito.',
+			'storage_failure_confirm_backup' => 'Se você entrou com uma chave privada e não tem backup, perderá o acesso à conta para sempre.',
+			'storage_failure_confirm_button' => 'Remover',
 			_ => null,
 		};
 	}

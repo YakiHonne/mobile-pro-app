@@ -1,6 +1,7 @@
 // ignore_for_file: non_constant_identifier_names, pattern_never_matches_value_type
 
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -24,7 +25,13 @@ class IdentityTransitionIncomplete implements Exception {
 // ==================================================
 
 class LocalDatabaseRepository {
-  LocalDatabaseRepository({FlutterSecureStorage? storage}) {
+  LocalDatabaseRepository({
+    FlutterSecureStorage? storage,
+    bool? failClosed,
+    FlutterSecureStorage Function(String namespace)? openFreshStorage,
+  }) : _failClosed = failClosed ?? isDesktopPlatform,
+       _openFreshStorage =
+           openFreshStorage ?? (Platform.isAndroid ? _openStorage : null) {
     if (storage == null) {
       _initializeSecureStorage();
     } else {
@@ -33,7 +40,15 @@ class LocalDatabaseRepository {
   }
 
   late FlutterSecureStorage secureStorage;
+
+  /// Desktop refuses every change after one storage error until a restart.
+  /// Phones only fail the call that hit the error.
+  final bool _failClosed;
   bool _secureStorageUncertain = false;
+
+  /// Android only: a broken encryption key outlives the data it protects, so
+  /// after a full removal new secrets need an area with a key of its own.
+  final FlutterSecureStorage Function(String namespace)? _openFreshStorage;
   Future<void> _secureMutationTail = Future.value();
   Map<String, String?>? _identityBaseline;
   String? _identityMarkerBaseline;
@@ -147,6 +162,9 @@ class LocalDatabaseRepository {
   static const String _externalType = 'nostr_key_external_type';
   static const String _pomegranateSetup = 'pomegranate_setup';
   static const String _identityTransition = 'identity_transition_v1';
+  static const String _storageProbe = 'storage_probe';
+  static const String _secureStorageNamespace = 'secure_storage_namespace';
+  static const String _identityRemovalPending = 'identity_removal_pending';
   static const String _remoteSigners = 'remote_signers_map';
   static const String _appWallets = 'global_app_wallets';
   static const String _yakiWalletNwc = 'yaki_wallet_nwc';
@@ -212,29 +230,47 @@ class LocalDatabaseRepository {
   // ==================================================
 
   void _initializeSecureStorage() {
-    secureStorage = FlutterSecureStorage(
-      aOptions: _getAndroidOptions(),
-      iOptions: _getIOSOptions(),
+    secureStorage = _openStorage(
+      Platform.isAndroid ? prefs.getString(_secureStorageNamespace) : null,
     );
   }
 
-  IOSOptions _getIOSOptions() => const IOSOptions(
+  static FlutterSecureStorage _openStorage(String? namespace) =>
+      FlutterSecureStorage(
+        aOptions: _getAndroidOptions(namespace),
+        iOptions: _getIOSOptions(),
+      );
+
+  static IOSOptions _getIOSOptions() => const IOSOptions(
     accountName: 'yakihonne',
     accessibility: KeychainAccessibility.first_unlock,
   );
 
-  AndroidOptions _getAndroidOptions() => AndroidOptions.defaultOptions;
+  // By default the plugin deletes whatever it fails to read, keys included.
+  static AndroidOptions _getAndroidOptions(String? namespace) =>
+      AndroidOptions(resetOnError: false, storageNamespace: namespace);
 
   // ==================================================
   // HELPER METHODS
   // ==================================================
 
+  // A phone keychain can refuse a read for a moment, e.g. right after unlock.
+  static const _phoneReadRetryDelays = [
+    Duration(milliseconds: 100),
+    Duration(milliseconds: 400),
+  ];
+
   Future<T?> _getSecureData<T>(String key) async {
-    try {
-      return await secureStorage.read(key: key) as T?;
-    } catch (_) {
-      _secureStorageUncertain = true;
-      rethrow;
+    for (var attempt = 0; ; attempt++) {
+      try {
+        return await secureStorage.read(key: key) as T?;
+      } catch (_) {
+        if (_failClosed || attempt == _phoneReadRetryDelays.length) {
+          _secureStorageUncertain = true;
+          rethrow;
+        }
+        await Future<void>.delayed(_phoneReadRetryDelays[attempt]);
+      }
     }
   }
 
@@ -330,6 +366,112 @@ class LocalDatabaseRepository {
       _identityMarkerBaseline = committed;
       _identityBaseline = Map.of(values);
     });
+  }
+
+  /// Phone only. Saves the account; the key goes last, so an interrupted save
+  /// never leaves a key described by another account's records.
+  Future<void> savePhoneIdentity({
+    required String key,
+    required bool isExternal,
+    required String? externalType,
+    required String? pomegranateSetup,
+  }) async {
+    await _mutateSecureData(_isExternal, isExternal.toString());
+    await _mutateSecureData(_externalType, externalType);
+    await _mutateSecureData(_pomegranateSetup, pomegranateSetup);
+    await _mutateSecureData(_nostrKey, key);
+  }
+
+  /// Phone only. Tries every record even if one fails. The preference outlives
+  /// a failure, so [resumePhoneIdentityRemoval] can finish on the next launch.
+  Future<void> removePhoneIdentity() async {
+    await prefs.setBool(_identityRemovalPending, true);
+    Object? failure;
+    for (final key in [
+      _nostrKey,
+      _isExternal,
+      _externalType,
+      _pomegranateSetup,
+      _remoteSigners,
+    ]) {
+      try {
+        await _mutateSecureData(key, null);
+      } catch (e) {
+        failure ??= e;
+      }
+    }
+    if (failure != null) throw failure;
+    // A flag left behind would delete the next account's key on launch.
+    if (!await prefs.remove(_identityRemovalPending)) {
+      throw StateError('Account removal could not be completed');
+    }
+  }
+
+  Future<void> _moveToFreshStorage() async {
+    final openFresh = _openFreshStorage;
+    if (openFresh == null) return;
+    final namespace = 'yakipro_${DateTime.now().millisecondsSinceEpoch}';
+    if (!await prefs.setString(_secureStorageNamespace, namespace)) {
+      throw StateError('New secure storage could not be recorded');
+    }
+    secureStorage = openFresh(namespace);
+  }
+
+  /// Android only. The plugin reports a broken encryption key on its first
+  /// call and then reads missing records as null, so without this check a
+  /// signed-out user would reach a login that can never save. Throws if
+  /// secrets are still stored; with nothing to lose it moves on by itself.
+  Future<void> preparePhoneStorage() async {
+    if (_openFreshStorage == null || await _canStoreSecrets()) return;
+    if (prefs.getBool(_identityRemovalPending) == true) {
+      await removePhoneIdentity();
+    }
+    if ((await secureStorage.readAll()).isNotEmpty) {
+      throw StateError('Secure storage cannot be opened');
+    }
+    await _moveToFreshStorage();
+  }
+
+  Future<bool> _canStoreSecrets() async {
+    try {
+      await secureStorage.readAll();
+      return true;
+    } catch (_) {
+      // One damaged record fails this too, while the rest still works.
+    }
+    try {
+      await secureStorage.write(key: _storageProbe, value: 'probe');
+      await secureStorage.delete(key: _storageProbe);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Phone only. Deletes every secret, wallets included, for storage that can
+  /// no longer be read. Throws if anything may be left.
+  Future<void> removeAllPhoneSecrets() => _queueSecureMutation(() async {
+    await secureStorage.deleteAll();
+    if ((await secureStorage.readAll()).isNotEmpty) {
+      throw StateError('Secure storage verification failed');
+    }
+    await _moveToFreshStorage();
+    // A flag left behind would delete the next account's key on launch.
+    if (!await prefs.remove(_identityRemovalPending)) {
+      throw StateError('Account removal could not be completed');
+    }
+  });
+
+  /// Whether the last session was signed out without its records being removed.
+  /// What is still stored must then be ignored, even if removal fails again.
+  Future<bool> resumePhoneIdentityRemoval() async {
+    if (prefs.getBool(_identityRemovalPending) != true) return false;
+    try {
+      await removePhoneIdentity();
+    } catch (e) {
+      lg.i('Stored account could not be removed yet: $e');
+    }
+    return true;
   }
 
   Future<Map<String, String?>> _readIdentityValues() async {
@@ -447,12 +589,12 @@ class LocalDatabaseRepository {
 
   Future<void> _queueSecureMutation(Future<void> Function() operation) {
     final mutation = _secureMutationTail.then((_) async {
-      if (_secureStorageUncertain) {
+      if (_failClosed && _secureStorageUncertain) {
         throw StateError('Secure storage requires recovery before changes');
       }
       try {
         await operation();
-        if (isDesktopPlatform && _secureStorageUncertain) {
+        if (_failClosed && _secureStorageUncertain) {
           throw StateError('Secure storage requires recovery before changes');
         }
       } catch (_) {

@@ -51,6 +51,7 @@
   "errorUpdatingRelaysList": "リレー一覧の更新に失敗しました",
   "loggingIn": "ログイン中",
   "loggingOut": "ログアウト中",
+  "logoutKeyNotRemoved": "ログアウトしましたが、この端末から鍵をまだ削除できていません。アプリを開き直すと再試行します。",
   "disconnecting": "切断中",
   "invalidHexKey": "キーの形式が正しくありません",
   "warning": "警告",
@@ -961,6 +962,7 @@
   "wallets": "ウォレット",
   "walletLinked": "プロフィールのライトニングアドレスを更新しました",
   "walletDeleted": "このデバイスからウォレットを削除しました",
+  "walletNotSaved": "ウォレットは作成されましたが、この端末に保存できませんでした。今すぐ接続情報をバックアップしてください。",
   "copyLightningAddress": "ライトニングアドレスをコピー",
   "copyNwc": "接続文字列をコピー",
   "deleteWallet": "ウォレットを削除",
@@ -1010,5 +1012,16 @@
   "sats": "sats",
   "zappers": "Zapした人",
   "clearDate": "日付をクリア",
-  "relaysNotReached": "リレーに接続できませんでした"
+  "relaysNotReached": "リレーに接続できませんでした",
+  "storage_failure_title": "アカウントを開けません",
+  "storage_failure_body": "このスマートフォンに保存された鍵を読み取れませんでした。一時的な問題の可能性があり、何も削除されていません。",
+  "storage_failure_hint": "ロックを解除してから、もう一度お試しください。",
+  "storage_failure_still": "まだ開けません。スマートフォンを再起動してから、もう一度お試しください。",
+  "storage_failure_not_removed": "アカウントを削除できませんでした。スマートフォンを再起動してから、もう一度お試しください。",
+  "storage_failure_retry": "もう一度試す",
+  "storage_failure_remove": "アカウントを削除",
+  "storage_failure_confirm_title": "このスマートフォンからアカウントを削除しますか？",
+  "storage_failure_confirm_desc": "保存された鍵とウォレットの接続情報がこのスマートフォンから削除されます。この操作は取り消せません。",
+  "storage_failure_confirm_backup": "秘密鍵でログインし、バックアップがない場合、アカウントに二度とアクセスできなくなります。",
+  "storage_failure_confirm_button": "削除"
 }

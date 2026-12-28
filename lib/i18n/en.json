@@ -51,6 +51,7 @@
   "errorUpdatingRelaysList": "Error updating relays list",
   "loggingIn": "Logging in",
   "loggingOut": "Logging out",
+  "logoutKeyNotRemoved": "You are signed out, but your key could not be removed from this device yet. Reopen the app to try again.",
   "disconnecting": "Disconnecting",
   "invalidHexKey": "Invalid key format",
   "warning": "Warning",
@@ -995,6 +996,7 @@
   "wallets": "Wallets",
   "walletLinked": "Lightning address updated on your profile",
   "walletDeleted": "Wallet removed from this device",
+  "walletNotSaved": "The wallet was created but could not be saved on this device. Back up its connection now.",
   "copyLightningAddress": "Copy lightning address",
   "copyNwc": "Copy connection string",
   "deleteWallet": "Delete wallet",
@@ -1044,5 +1046,16 @@
   "sats": "sats",
   "zappers": "Zappers",
   "clearDate": "Clear date",
-  "relaysNotReached": "Could not reach relays"
+  "relaysNotReached": "Could not reach relays",
+  "storage_failure_title": "We can’t open your account",
+  "storage_failure_body": "YakiPro couldn’t read the key saved on this phone. This can be temporary, and nothing has been deleted.",
+  "storage_failure_hint": "Unlock your phone, then try again.",
+  "storage_failure_still": "Still can’t open it. Restart your phone, then try again.",
+  "storage_failure_not_removed": "The account couldn’t be removed. Restart your phone, then try again.",
+  "storage_failure_retry": "Try again",
+  "storage_failure_remove": "Remove account",
+  "storage_failure_confirm_title": "Remove account from this phone?",
+  "storage_failure_confirm_desc": "Your saved key and wallet connections will be deleted from this phone. This can’t be undone.",
+  "storage_failure_confirm_backup": "If you signed in with a private key and have no backup, you’ll lose access to the account for good.",
+  "storage_failure_confirm_button": "Remove"
 }

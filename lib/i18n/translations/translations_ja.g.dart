@@ -91,6 +91,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get errorUpdatingRelaysList => 'リレー一覧の更新に失敗しました';
 	@override String get loggingIn => 'ログイン中';
 	@override String get loggingOut => 'ログアウト中';
+	@override String get logoutKeyNotRemoved => 'ログアウトしましたが、この端末から鍵をまだ削除できていません。アプリを開き直すと再試行します。';
 	@override String get disconnecting => '切断中';
 	@override String get invalidHexKey => 'キーの形式が正しくありません';
 	@override String get warning => '警告';
@@ -1001,6 +1002,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get wallets => 'ウォレット';
 	@override String get walletLinked => 'プロフィールのライトニングアドレスを更新しました';
 	@override String get walletDeleted => 'このデバイスからウォレットを削除しました';
+	@override String get walletNotSaved => 'ウォレットは作成されましたが、この端末に保存できませんでした。今すぐ接続情報をバックアップしてください。';
 	@override String get copyLightningAddress => 'ライトニングアドレスをコピー';
 	@override String get copyNwc => '接続文字列をコピー';
 	@override String get deleteWallet => 'ウォレットを削除';
@@ -1051,6 +1053,17 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get zappers => 'Zapした人';
 	@override String get clearDate => '日付をクリア';
 	@override String get relaysNotReached => 'リレーに接続できませんでした';
+	@override String get storage_failure_title => 'アカウントを開けません';
+	@override String get storage_failure_body => 'このスマートフォンに保存された鍵を読み取れませんでした。一時的な問題の可能性があり、何も削除されていません。';
+	@override String get storage_failure_hint => 'ロックを解除してから、もう一度お試しください。';
+	@override String get storage_failure_still => 'まだ開けません。スマートフォンを再起動してから、もう一度お試しください。';
+	@override String get storage_failure_not_removed => 'アカウントを削除できませんでした。スマートフォンを再起動してから、もう一度お試しください。';
+	@override String get storage_failure_retry => 'もう一度試す';
+	@override String get storage_failure_remove => 'アカウントを削除';
+	@override String get storage_failure_confirm_title => 'このスマートフォンからアカウントを削除しますか？';
+	@override String get storage_failure_confirm_desc => '保存された鍵とウォレットの接続情報がこのスマートフォンから削除されます。この操作は取り消せません。';
+	@override String get storage_failure_confirm_backup => '秘密鍵でログインし、バックアップがない場合、アカウントに二度とアクセスできなくなります。';
+	@override String get storage_failure_confirm_button => '削除';
 }
 
 /// The flat map containing all translations for locale <ja>.
@@ -1113,6 +1126,7 @@ extension on TranslationsJa {
 			'errorUpdatingRelaysList' => 'リレー一覧の更新に失敗しました',
 			'loggingIn' => 'ログイン中',
 			'loggingOut' => 'ログアウト中',
+			'logoutKeyNotRemoved' => 'ログアウトしましたが、この端末から鍵をまだ削除できていません。アプリを開き直すと再試行します。',
 			'disconnecting' => '切断中',
 			'invalidHexKey' => 'キーの形式が正しくありません',
 			'warning' => '警告',
@@ -1572,9 +1586,9 @@ extension on TranslationsJa {
 			'analytics_col_kind' => '種類',
 			'analytics_col_date' => '日付',
 			'analytics_col_sats' => 'Sats',
-			'analytics_col_reactions' => 'リアクション',
 			_ => null,
 		} ?? switch (path) {
+			'analytics_col_reactions' => 'リアクション',
 			'analytics_col_reposts' => 'リポスト',
 			'analytics_col_zaps' => 'Zaps',
 			'analytics_kind_note' => 'ノート',
@@ -2025,6 +2039,7 @@ extension on TranslationsJa {
 			'wallets' => 'ウォレット',
 			'walletLinked' => 'プロフィールのライトニングアドレスを更新しました',
 			'walletDeleted' => 'このデバイスからウォレットを削除しました',
+			'walletNotSaved' => 'ウォレットは作成されましたが、この端末に保存できませんでした。今すぐ接続情報をバックアップしてください。',
 			'copyLightningAddress' => 'ライトニングアドレスをコピー',
 			'copyNwc' => '接続文字列をコピー',
 			'deleteWallet' => 'ウォレットを削除',
@@ -2075,6 +2090,19 @@ extension on TranslationsJa {
 			'zappers' => 'Zapした人',
 			'clearDate' => '日付をクリア',
 			'relaysNotReached' => 'リレーに接続できませんでした',
+			'storage_failure_title' => 'アカウントを開けません',
+			'storage_failure_body' => 'このスマートフォンに保存された鍵を読み取れませんでした。一時的な問題の可能性があり、何も削除されていません。',
+			'storage_failure_hint' => 'ロックを解除してから、もう一度お試しください。',
+			'storage_failure_still' => 'まだ開けません。スマートフォンを再起動してから、もう一度お試しください。',
+			'storage_failure_not_removed' => 'アカウントを削除できませんでした。スマートフォンを再起動してから、もう一度お試しください。',
+			'storage_failure_retry' => 'もう一度試す',
+			'storage_failure_remove' => 'アカウントを削除',
+			'storage_failure_confirm_title' => 'このスマートフォンからアカウントを削除しますか？',
+			'storage_failure_confirm_desc' => '保存された鍵とウォレットの接続情報がこのスマートフォンから削除されます。この操作は取り消せません。',
+			'storage_failure_confirm_backup' => '秘密鍵でログインし、バックアップがない場合、アカウントに二度とアクセスできなくなります。',
+			_ => null,
+		} ?? switch (path) {
+			'storage_failure_confirm_button' => '削除',
 			_ => null,
 		};
 	}

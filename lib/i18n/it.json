@@ -50,6 +50,7 @@
   "errorUpdatingRelaysList": "Errore nell'aggiornamento dell'elenco dei relay",
   "loggingIn": "Accesso in corso",
   "loggingOut": "Disconnessione in corso",
+  "logoutKeyNotRemoved": "Hai effettuato la disconnessione, ma la tua chiave non è stata ancora rimossa da questo dispositivo. Riapri l'app per riprovare.",
   "disconnecting": "Disconnessione",
   "invalidHexKey": "Formato chiave non valido",
   "warning": "Attenzione",
@@ -977,6 +978,7 @@
   "wallets": "Portafogli",
   "walletLinked": "Indirizzo Lightning aggiornato sul tuo profilo",
   "walletDeleted": "Portafoglio rimosso da questo dispositivo",
+  "walletNotSaved": "Il portafoglio è stato creato, ma non è stato possibile salvarlo su questo dispositivo. Esegui ora il backup della connessione.",
   "copyLightningAddress": "Copia indirizzo Lightning",
   "copyNwc": "Copia stringa di connessione",
   "deleteWallet": "Elimina portafoglio",
@@ -1004,5 +1006,16 @@
   "sats": "sats",
   "zappers": "Zappers",
   "clearDate": "Cancella data",
-  "relaysNotReached": "Impossibile raggiungere i relay"
+  "relaysNotReached": "Impossibile raggiungere i relay",
+  "storage_failure_title": "Impossibile aprire il tuo account",
+  "storage_failure_body": "YakiPro non è riuscito a leggere la chiave salvata su questo telefono. Può essere un problema temporaneo e nulla è stato eliminato.",
+  "storage_failure_hint": "Sblocca il telefono, poi riprova.",
+  "storage_failure_still": "Ancora impossibile aprirlo. Riavvia il telefono, poi riprova.",
+  "storage_failure_not_removed": "Non è stato possibile rimuovere l’account. Riavvia il telefono, poi riprova.",
+  "storage_failure_retry": "Riprova",
+  "storage_failure_remove": "Rimuovi account",
+  "storage_failure_confirm_title": "Rimuovere l’account da questo telefono?",
+  "storage_failure_confirm_desc": "La chiave salvata e le connessioni dei portafogli verranno eliminate da questo telefono. L’operazione è irreversibile.",
+  "storage_failure_confirm_backup": "Se hai effettuato l’accesso con una chiave privata e non hai un backup, perderai per sempre l’accesso all’account.",
+  "storage_failure_confirm_button": "Rimuovi"
 }

@@ -91,6 +91,7 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get errorUpdatingRelaysList => '更新中继列表失败';
 	@override String get loggingIn => '正在登录';
 	@override String get loggingOut => '正在退出登录';
+	@override String get logoutKeyNotRemoved => '您已退出登录，但密钥尚未能从此设备中移除。请重新打开应用以重试。';
 	@override String get disconnecting => '正在断开连接';
 	@override String get invalidHexKey => '密钥格式无效';
 	@override String get warning => '警告';
@@ -1001,6 +1002,7 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get wallets => '钱包';
 	@override String get walletLinked => '已更新个人资料中的闪电地址';
 	@override String get walletDeleted => '已从本设备移除钱包';
+	@override String get walletNotSaved => '钱包已创建，但无法保存到此设备。请立即备份其连接信息。';
 	@override String get copyLightningAddress => '复制闪电地址';
 	@override String get copyNwc => '复制连接字符串';
 	@override String get deleteWallet => '删除钱包';
@@ -1051,6 +1053,17 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get zappers => '打赏者';
 	@override String get clearDate => '清除日期';
 	@override String get relaysNotReached => '无法连接中继';
+	@override String get storage_failure_title => '无法打开您的账户';
+	@override String get storage_failure_body => 'YakiPro 无法读取保存在此手机上的密钥。这可能是暂时的，没有任何内容被删除。';
+	@override String get storage_failure_hint => '请解锁手机，然后重试。';
+	@override String get storage_failure_still => '仍然无法打开。请重启手机，然后重试。';
+	@override String get storage_failure_not_removed => '无法移除账户。请重启手机，然后重试。';
+	@override String get storage_failure_retry => '重试';
+	@override String get storage_failure_remove => '移除账户';
+	@override String get storage_failure_confirm_title => '从此手机移除账户？';
+	@override String get storage_failure_confirm_desc => '您保存的密钥和钱包连接将从此手机中删除。此操作无法撤销。';
+	@override String get storage_failure_confirm_backup => '如果您使用私钥登录且没有备份，您将永久失去对该账户的访问权限。';
+	@override String get storage_failure_confirm_button => '移除';
 }
 
 /// The flat map containing all translations for locale <zh>.
@@ -1113,6 +1126,7 @@ extension on TranslationsZh {
 			'errorUpdatingRelaysList' => '更新中继列表失败',
 			'loggingIn' => '正在登录',
 			'loggingOut' => '正在退出登录',
+			'logoutKeyNotRemoved' => '您已退出登录，但密钥尚未能从此设备中移除。请重新打开应用以重试。',
 			'disconnecting' => '正在断开连接',
 			'invalidHexKey' => '密钥格式无效',
 			'warning' => '警告',
@@ -1572,9 +1586,9 @@ extension on TranslationsZh {
 			'analytics_col_kind' => '类型',
 			'analytics_col_date' => '日期',
 			'analytics_col_sats' => 'Sats',
-			'analytics_col_reactions' => '互动',
 			_ => null,
 		} ?? switch (path) {
+			'analytics_col_reactions' => '互动',
 			'analytics_col_reposts' => '转发',
 			'analytics_col_zaps' => 'Zaps',
 			'analytics_kind_note' => '笔记',
@@ -2025,6 +2039,7 @@ extension on TranslationsZh {
 			'wallets' => '钱包',
 			'walletLinked' => '已更新个人资料中的闪电地址',
 			'walletDeleted' => '已从本设备移除钱包',
+			'walletNotSaved' => '钱包已创建，但无法保存到此设备。请立即备份其连接信息。',
 			'copyLightningAddress' => '复制闪电地址',
 			'copyNwc' => '复制连接字符串',
 			'deleteWallet' => '删除钱包',
@@ -2075,6 +2090,19 @@ extension on TranslationsZh {
 			'zappers' => '打赏者',
 			'clearDate' => '清除日期',
 			'relaysNotReached' => '无法连接中继',
+			'storage_failure_title' => '无法打开您的账户',
+			'storage_failure_body' => 'YakiPro 无法读取保存在此手机上的密钥。这可能是暂时的，没有任何内容被删除。',
+			'storage_failure_hint' => '请解锁手机，然后重试。',
+			'storage_failure_still' => '仍然无法打开。请重启手机，然后重试。',
+			'storage_failure_not_removed' => '无法移除账户。请重启手机，然后重试。',
+			'storage_failure_retry' => '重试',
+			'storage_failure_remove' => '移除账户',
+			'storage_failure_confirm_title' => '从此手机移除账户？',
+			'storage_failure_confirm_desc' => '您保存的密钥和钱包连接将从此手机中删除。此操作无法撤销。',
+			'storage_failure_confirm_backup' => '如果您使用私钥登录且没有备份，您将永久失去对该账户的访问权限。',
+			_ => null,
+		} ?? switch (path) {
+			'storage_failure_confirm_button' => '移除',
 			_ => null,
 		};
 	}

@@ -162,7 +162,7 @@ class LogifyCubit extends Cubit<LogifyState> {
       return true;
     } catch (e, stack) {
       lg.i(stack);
-      if (isDesktopPlatform && isCurrentAttempt?.call() != false) {
+      if (isCurrentAttempt?.call() != false) {
         BotToastUtils.showError(
           e is IdentityStorageFailure
               ? identityMutationGuidance(

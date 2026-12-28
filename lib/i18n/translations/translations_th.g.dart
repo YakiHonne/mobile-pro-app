@@ -90,6 +90,7 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get errorUpdatingRelaysList => 'เกิดข้อผิดพลาดในการอัปเดตรายการรีเลย์';
 	@override String get loggingIn => 'กำลังเข้าสู่ระบบ';
 	@override String get loggingOut => 'กำลังออกจากระบบ';
+	@override String get logoutKeyNotRemoved => 'คุณออกจากระบบแล้ว แต่ยังลบคีย์ของคุณออกจากอุปกรณ์นี้ไม่ได้ เปิดแอปอีกครั้งเพื่อลองใหม่';
 	@override String get disconnecting => 'กำลังตัดการเชื่อมต่อ';
 	@override String get invalidHexKey => 'รูปแบบคีย์ไม่ถูกต้อง';
 	@override String get warning => 'คำเตือน';
@@ -1017,6 +1018,7 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get wallets => 'กระเป๋าเงิน';
 	@override String get walletLinked => 'อัปเดตที่อยู่ Lightning บนโปรไฟล์ของคุณแล้ว';
 	@override String get walletDeleted => 'นำกระเป๋าเงินออกจากอุปกรณ์นี้แล้ว';
+	@override String get walletNotSaved => 'สร้างกระเป๋าเงินแล้ว แต่บันทึกลงในอุปกรณ์นี้ไม่ได้ โปรดสำรองข้อมูลการเชื่อมต่อตอนนี้';
 	@override String get copyLightningAddress => 'คัดลอกที่อยู่ Lightning';
 	@override String get copyNwc => 'คัดลอกสตริงการเชื่อมต่อ';
 	@override String get deleteWallet => 'ลบกระเป๋าเงิน';
@@ -1045,6 +1047,17 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get zappers => 'ผู้ Zap';
 	@override String get clearDate => 'ล้างวันที่';
 	@override String get relaysNotReached => 'ไม่สามารถเชื่อมต่อรีเลย์ได้';
+	@override String get storage_failure_title => 'เปิดบัญชีของคุณไม่ได้';
+	@override String get storage_failure_body => 'YakiPro อ่านคีย์ที่บันทึกไว้ในโทรศัพท์เครื่องนี้ไม่ได้ อาจเป็นปัญหาชั่วคราว และยังไม่มีข้อมูลใดถูกลบ';
+	@override String get storage_failure_hint => 'ปลดล็อกโทรศัพท์ แล้วลองอีกครั้ง';
+	@override String get storage_failure_still => 'ยังเปิดไม่ได้ รีสตาร์ทโทรศัพท์ แล้วลองอีกครั้ง';
+	@override String get storage_failure_not_removed => 'นำบัญชีออกไม่ได้ รีสตาร์ทโทรศัพท์ แล้วลองอีกครั้ง';
+	@override String get storage_failure_retry => 'ลองอีกครั้ง';
+	@override String get storage_failure_remove => 'นำบัญชีออก';
+	@override String get storage_failure_confirm_title => 'นำบัญชีออกจากโทรศัพท์เครื่องนี้หรือไม่';
+	@override String get storage_failure_confirm_desc => 'คีย์ที่บันทึกไว้และการเชื่อมต่อกระเป๋าเงินจะถูกลบออกจากโทรศัพท์เครื่องนี้ และไม่สามารถย้อนกลับได้';
+	@override String get storage_failure_confirm_backup => 'หากคุณเข้าสู่ระบบด้วยคีย์ส่วนตัวและไม่มีข้อมูลสำรอง คุณจะเข้าถึงบัญชีนี้ไม่ได้อีกเลย';
+	@override String get storage_failure_confirm_button => 'นำออก';
 }
 
 /// The flat map containing all translations for locale <th>.
@@ -1106,6 +1119,7 @@ extension on TranslationsTh {
 			'errorUpdatingRelaysList' => 'เกิดข้อผิดพลาดในการอัปเดตรายการรีเลย์',
 			'loggingIn' => 'กำลังเข้าสู่ระบบ',
 			'loggingOut' => 'กำลังออกจากระบบ',
+			'logoutKeyNotRemoved' => 'คุณออกจากระบบแล้ว แต่ยังลบคีย์ของคุณออกจากอุปกรณ์นี้ไม่ได้ เปิดแอปอีกครั้งเพื่อลองใหม่',
 			'disconnecting' => 'กำลังตัดการเชื่อมต่อ',
 			'invalidHexKey' => 'รูปแบบคีย์ไม่ถูกต้อง',
 			'warning' => 'คำเตือน',
@@ -1566,9 +1580,9 @@ extension on TranslationsTh {
 			'settings_section_keys' => 'คีย์',
 			'settings_plan_period' => '/ เดือน',
 			'settings_subscription_coming_soon' => 'การจัดการการสมัครสมาชิกกำลังจะมาเร็ว ๆ นี้',
-			'sub_current_plan' => 'แผนปัจจุบัน',
 			_ => null,
 		} ?? switch (path) {
+			'sub_current_plan' => 'แผนปัจจุบัน',
 			'sub_current' => 'แผนปัจจุบัน',
 			'sub_trial_active' => ({required Object date}) => 'ทดลองใช้อยู่ — สิ้นสุด ${date}',
 			'sub_ending_on' => ({required Object date}) => 'การสมัครสมาชิกจะสิ้นสุดในวันที่ ${date} — จะกลับไปเป็นแบบฟรี',
@@ -2035,6 +2049,7 @@ extension on TranslationsTh {
 			'wallets' => 'กระเป๋าเงิน',
 			'walletLinked' => 'อัปเดตที่อยู่ Lightning บนโปรไฟล์ของคุณแล้ว',
 			'walletDeleted' => 'นำกระเป๋าเงินออกจากอุปกรณ์นี้แล้ว',
+			'walletNotSaved' => 'สร้างกระเป๋าเงินแล้ว แต่บันทึกลงในอุปกรณ์นี้ไม่ได้ โปรดสำรองข้อมูลการเชื่อมต่อตอนนี้',
 			'copyLightningAddress' => 'คัดลอกที่อยู่ Lightning',
 			'copyNwc' => 'คัดลอกสตริงการเชื่อมต่อ',
 			'deleteWallet' => 'ลบกระเป๋าเงิน',
@@ -2063,6 +2078,17 @@ extension on TranslationsTh {
 			'zappers' => 'ผู้ Zap',
 			'clearDate' => 'ล้างวันที่',
 			'relaysNotReached' => 'ไม่สามารถเชื่อมต่อรีเลย์ได้',
+			'storage_failure_title' => 'เปิดบัญชีของคุณไม่ได้',
+			'storage_failure_body' => 'YakiPro อ่านคีย์ที่บันทึกไว้ในโทรศัพท์เครื่องนี้ไม่ได้ อาจเป็นปัญหาชั่วคราว และยังไม่มีข้อมูลใดถูกลบ',
+			'storage_failure_hint' => 'ปลดล็อกโทรศัพท์ แล้วลองอีกครั้ง',
+			'storage_failure_still' => 'ยังเปิดไม่ได้ รีสตาร์ทโทรศัพท์ แล้วลองอีกครั้ง',
+			'storage_failure_not_removed' => 'นำบัญชีออกไม่ได้ รีสตาร์ทโทรศัพท์ แล้วลองอีกครั้ง',
+			'storage_failure_retry' => 'ลองอีกครั้ง',
+			'storage_failure_remove' => 'นำบัญชีออก',
+			'storage_failure_confirm_title' => 'นำบัญชีออกจากโทรศัพท์เครื่องนี้หรือไม่',
+			'storage_failure_confirm_desc' => 'คีย์ที่บันทึกไว้และการเชื่อมต่อกระเป๋าเงินจะถูกลบออกจากโทรศัพท์เครื่องนี้ และไม่สามารถย้อนกลับได้',
+			'storage_failure_confirm_backup' => 'หากคุณเข้าสู่ระบบด้วยคีย์ส่วนตัวและไม่มีข้อมูลสำรอง คุณจะเข้าถึงบัญชีนี้ไม่ได้อีกเลย',
+			'storage_failure_confirm_button' => 'นำออก',
 			_ => null,
 		};
 	}

@@ -184,15 +184,16 @@ class NostrDataRepository {
   }
 
   Future<void> loadRemoteSigners() async {
+    final signers = await localDatabaseRepository.getRemoteSigners();
+    if (signers == null) return;
     final List<String> decoded;
     try {
-      final signers = await localDatabaseRepository.getRemoteSigners();
-      if (signers == null) return;
       decoded = List<String>.from(jsonDecode(signers));
     } catch (e) {
       // Desktop reports unreadable identity storage instead of continuing.
       if (isDesktopPlatform) rethrow;
-      lg.i(e);
+      // Only the type: a JSON error quotes its input, which holds secrets.
+      lg.i('Remote signers could not be decoded: ${e.runtimeType}');
       return;
     }
 

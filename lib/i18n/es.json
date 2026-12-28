@@ -51,6 +51,7 @@
   "errorUpdatingRelaysList": "Error al actualizar la lista de relés",
   "loggingIn": "Iniciando sesión",
   "loggingOut": "Cerrando sesión",
+  "logoutKeyNotRemoved": "Has cerrado sesión, pero tu clave aún no se pudo eliminar de este dispositivo. Vuelve a abrir la aplicación para intentarlo de nuevo.",
   "disconnecting": "Desconectando",
   "invalidHexKey": "Formato de clave no válido",
   "warning": "Advertencia",
@@ -961,6 +962,7 @@
   "wallets": "Monederos",
   "walletLinked": "Dirección Lightning actualizada en tu perfil",
   "walletDeleted": "Monedero eliminado de este dispositivo",
+  "walletNotSaved": "La billetera se creó, pero no se pudo guardar en este dispositivo. Haz ahora una copia de su conexión.",
   "copyLightningAddress": "Copiar dirección Lightning",
   "copyNwc": "Copiar cadena de conexión",
   "deleteWallet": "Eliminar monedero",
@@ -1010,5 +1012,16 @@
   "sats": "sats",
   "zappers": "Zappers",
   "clearDate": "Limpiar fecha",
-  "relaysNotReached": "No se pudo contactar con los relays"
+  "relaysNotReached": "No se pudo contactar con los relays",
+  "storage_failure_title": "No podemos abrir tu cuenta",
+  "storage_failure_body": "YakiPro no pudo leer la clave guardada en este teléfono. Puede ser algo temporal y no se ha eliminado nada.",
+  "storage_failure_hint": "Desbloquea el teléfono e inténtalo de nuevo.",
+  "storage_failure_still": "Sigue sin abrirse. Reinicia el teléfono e inténtalo de nuevo.",
+  "storage_failure_not_removed": "No se pudo quitar la cuenta. Reinicia el teléfono e inténtalo de nuevo.",
+  "storage_failure_retry": "Intentar de nuevo",
+  "storage_failure_remove": "Quitar cuenta",
+  "storage_failure_confirm_title": "¿Quitar la cuenta de este teléfono?",
+  "storage_failure_confirm_desc": "Se eliminarán de este teléfono tu clave guardada y las conexiones de tus billeteras. No se puede deshacer.",
+  "storage_failure_confirm_backup": "Si iniciaste sesión con una clave privada y no tienes copia, perderás el acceso a la cuenta para siempre.",
+  "storage_failure_confirm_button": "Quitar"
 }

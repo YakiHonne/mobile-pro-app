@@ -91,6 +91,7 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get errorUpdatingRelaysList => 'Erreur lors de la mise à jour de la liste des relais';
 	@override String get loggingIn => 'Connexion en cours';
 	@override String get loggingOut => 'Déconnexion en cours';
+	@override String get logoutKeyNotRemoved => 'Vous êtes déconnecté, mais votre clé n\'a pas encore pu être supprimée de cet appareil. Rouvrez l\'application pour réessayer.';
 	@override String get disconnecting => 'Déconnexion';
 	@override String get invalidHexKey => 'Format de clé invalide';
 	@override String get warning => 'Avertissement';
@@ -1001,6 +1002,7 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get wallets => 'Portefeuilles';
 	@override String get walletLinked => 'Adresse Lightning mise à jour sur votre profil';
 	@override String get walletDeleted => 'Portefeuille supprimé de cet appareil';
+	@override String get walletNotSaved => 'Le portefeuille a été créé, mais n\'a pas pu être enregistré sur cet appareil. Sauvegardez sa connexion maintenant.';
 	@override String get copyLightningAddress => 'Copier l\'adresse Lightning';
 	@override String get copyNwc => 'Copier la chaîne de connexion';
 	@override String get deleteWallet => 'Supprimer le portefeuille';
@@ -1051,6 +1053,17 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get zappers => 'Zappers';
 	@override String get clearDate => 'Effacer la date';
 	@override String get relaysNotReached => 'Impossible de joindre les relais';
+	@override String get storage_failure_title => 'Impossible d’ouvrir votre compte';
+	@override String get storage_failure_body => 'YakiPro n’a pas pu lire la clé enregistrée sur ce téléphone. Cela peut être temporaire et rien n’a été supprimé.';
+	@override String get storage_failure_hint => 'Déverrouillez votre téléphone, puis réessayez.';
+	@override String get storage_failure_still => 'Toujours impossible de l’ouvrir. Redémarrez votre téléphone, puis réessayez.';
+	@override String get storage_failure_not_removed => 'Le compte n’a pas pu être retiré. Redémarrez votre téléphone, puis réessayez.';
+	@override String get storage_failure_retry => 'Réessayer';
+	@override String get storage_failure_remove => 'Retirer le compte';
+	@override String get storage_failure_confirm_title => 'Retirer le compte de ce téléphone ?';
+	@override String get storage_failure_confirm_desc => 'Votre clé enregistrée et les connexions de vos portefeuilles seront supprimées de ce téléphone. Cette action est irréversible.';
+	@override String get storage_failure_confirm_backup => 'Si vous vous êtes connecté avec une clé privée et n’avez pas de sauvegarde, vous perdrez définitivement l’accès au compte.';
+	@override String get storage_failure_confirm_button => 'Retirer';
 }
 
 /// The flat map containing all translations for locale <fr>.
@@ -1113,6 +1126,7 @@ extension on TranslationsFr {
 			'errorUpdatingRelaysList' => 'Erreur lors de la mise à jour de la liste des relais',
 			'loggingIn' => 'Connexion en cours',
 			'loggingOut' => 'Déconnexion en cours',
+			'logoutKeyNotRemoved' => 'Vous êtes déconnecté, mais votre clé n\'a pas encore pu être supprimée de cet appareil. Rouvrez l\'application pour réessayer.',
 			'disconnecting' => 'Déconnexion',
 			'invalidHexKey' => 'Format de clé invalide',
 			'warning' => 'Avertissement',
@@ -1572,9 +1586,9 @@ extension on TranslationsFr {
 			'analytics_col_kind' => 'Type',
 			'analytics_col_date' => 'Date',
 			'analytics_col_sats' => 'Sats',
-			'analytics_col_reactions' => 'Réactions',
 			_ => null,
 		} ?? switch (path) {
+			'analytics_col_reactions' => 'Réactions',
 			'analytics_col_reposts' => 'Repartages',
 			'analytics_col_zaps' => 'Zaps',
 			'analytics_kind_note' => 'Note',
@@ -2025,6 +2039,7 @@ extension on TranslationsFr {
 			'wallets' => 'Portefeuilles',
 			'walletLinked' => 'Adresse Lightning mise à jour sur votre profil',
 			'walletDeleted' => 'Portefeuille supprimé de cet appareil',
+			'walletNotSaved' => 'Le portefeuille a été créé, mais n\'a pas pu être enregistré sur cet appareil. Sauvegardez sa connexion maintenant.',
 			'copyLightningAddress' => 'Copier l\'adresse Lightning',
 			'copyNwc' => 'Copier la chaîne de connexion',
 			'deleteWallet' => 'Supprimer le portefeuille',
@@ -2075,6 +2090,19 @@ extension on TranslationsFr {
 			'zappers' => 'Zappers',
 			'clearDate' => 'Effacer la date',
 			'relaysNotReached' => 'Impossible de joindre les relais',
+			'storage_failure_title' => 'Impossible d’ouvrir votre compte',
+			'storage_failure_body' => 'YakiPro n’a pas pu lire la clé enregistrée sur ce téléphone. Cela peut être temporaire et rien n’a été supprimé.',
+			'storage_failure_hint' => 'Déverrouillez votre téléphone, puis réessayez.',
+			'storage_failure_still' => 'Toujours impossible de l’ouvrir. Redémarrez votre téléphone, puis réessayez.',
+			'storage_failure_not_removed' => 'Le compte n’a pas pu être retiré. Redémarrez votre téléphone, puis réessayez.',
+			'storage_failure_retry' => 'Réessayer',
+			'storage_failure_remove' => 'Retirer le compte',
+			'storage_failure_confirm_title' => 'Retirer le compte de ce téléphone ?',
+			'storage_failure_confirm_desc' => 'Votre clé enregistrée et les connexions de vos portefeuilles seront supprimées de ce téléphone. Cette action est irréversible.',
+			'storage_failure_confirm_backup' => 'Si vous vous êtes connecté avec une clé privée et n’avez pas de sauvegarde, vous perdrez définitivement l’accès au compte.',
+			_ => null,
+		} ?? switch (path) {
+			'storage_failure_confirm_button' => 'Retirer',
 			_ => null,
 		};
 	}

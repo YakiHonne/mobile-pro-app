@@ -22,6 +22,7 @@ import 'logic/settings_cubit/settings_cubit.dart';
 import 'logic/settings_cubit/identity_storage_failure.dart';
 import 'logic/theme_cubit/theme_cubit.dart';
 import 'logic/yakipro_auth_cubit/yakipro_auth_cubit.dart';
+import 'repositories/http_functions_repository.dart';
 import 'routes/navigator.dart';
 import 'utils/desktop_platform.dart';
 import 'utils/desktop_window_inset.dart';
@@ -31,6 +32,7 @@ import 'views/login/login_screen.dart';
 import 'views/main/home_screen.dart';
 import 'views/pricing/pricing_screen.dart';
 import 'views/startup/identity_storage_failure_screen.dart';
+import 'views/startup/phone_storage_failure_screen.dart';
 
 void main() async {
   SentryWidgetsFlutterBinding.ensureInitialized();
@@ -41,6 +43,24 @@ void main() async {
       initialize: AppInitializer.initApp,
     );
   } on IdentityStorageFailure catch (failure) {
+    if (!isDesktopPlatform) {
+      await _applyLanguage();
+      runApp(
+        TranslationProvider(
+          child: PhoneStorageFailureApp(
+            retry: () async {
+              await AppInitializer.finishInit();
+              await _startApp();
+            },
+            removeAccount: () async {
+              await localDatabaseRepository.removeAllPhoneSecrets();
+              await HttpFunctionsRepository.yakiProClearCookies();
+            },
+          ),
+        ),
+      );
+      return;
+    }
     Future<void> Function()? restorePrevious;
     var resumePending = false;
     if (failure.reason == IdentityStorageFailureReason.unavailable ||
@@ -66,12 +86,20 @@ void main() async {
     );
     return;
   }
+  await _startApp();
+}
+
+Future<void> _applyLanguage() async {
   final savedLanguage = await localDatabaseRepository.getLanguage();
   if (savedLanguage != null) {
     LocaleSettings.setLocaleRaw(savedLanguage);
   } else {
     LocaleSettings.useDeviceLocale();
   }
+}
+
+Future<void> _startApp() async {
+  await _applyLanguage();
 
   // Glass is permanent app-wide, so the package theme is a fixed simple theme
   // (no user quality picker yet). Wrap above the MaterialApp so every glass

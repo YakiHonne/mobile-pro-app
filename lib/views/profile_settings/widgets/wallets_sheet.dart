@@ -115,10 +115,15 @@ class _WalletsSheet extends HookWidget {
 
       // The credential still goes to secure storage: the settings manager is
       // where it is exported from later.
-      await saveCreatedWallet(
-        nwc: wallet.nwc!,
-        fallbackLud16: wallet.lightningAddress!,
-      );
+      try {
+        await saveCreatedWallet(
+          nwc: wallet.nwc!,
+          fallbackLud16: wallet.lightningAddress!,
+        );
+      } catch (_) {
+        // The backup card below is now the only copy of this credential.
+        error.value = t.walletNotSaved;
+      }
 
       final user = yakiProAuthCubit.state.user;
       if (user != null && !user.wallets.contains(name)) {

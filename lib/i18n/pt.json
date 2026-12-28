@@ -50,6 +50,7 @@
   "errorUpdatingRelaysList": "Erro ao atualizar lista de relays",
   "loggingIn": "Entrando",
   "loggingOut": "Saindo",
+  "logoutKeyNotRemoved": "Você saiu, mas sua chave ainda não pôde ser removida deste dispositivo. Reabra o aplicativo para tentar novamente.",
   "disconnecting": "Desconectando",
   "invalidHexKey": "Formato de chave inválido",
   "warning": "Aviso",
@@ -977,6 +978,7 @@
   "wallets": "Carteiras",
   "walletLinked": "Endereço Lightning atualizado no seu perfil",
   "walletDeleted": "Carteira removida deste dispositivo",
+  "walletNotSaved": "A carteira foi criada, mas não pôde ser salva neste dispositivo. Faça agora o backup da conexão.",
   "copyLightningAddress": "Copiar endereço Lightning",
   "copyNwc": "Copiar string de conexão",
   "deleteWallet": "Excluir carteira",
@@ -1004,5 +1006,16 @@
   "sats": "sats",
   "zappers": "Zappers",
   "clearDate": "Limpar data",
-  "relaysNotReached": "Não foi possível alcançar os relays"
+  "relaysNotReached": "Não foi possível alcançar os relays",
+  "storage_failure_title": "Não conseguimos abrir sua conta",
+  "storage_failure_body": "O YakiPro não conseguiu ler a chave salva neste telefone. Pode ser algo temporário, e nada foi excluído.",
+  "storage_failure_hint": "Desbloqueie o telefone e tente novamente.",
+  "storage_failure_still": "Ainda não foi possível abrir. Reinicie o telefone e tente novamente.",
+  "storage_failure_not_removed": "Não foi possível remover a conta. Reinicie o telefone e tente novamente.",
+  "storage_failure_retry": "Tentar novamente",
+  "storage_failure_remove": "Remover conta",
+  "storage_failure_confirm_title": "Remover a conta deste telefone?",
+  "storage_failure_confirm_desc": "Sua chave salva e as conexões das carteiras serão excluídas deste telefone. Isso não pode ser desfeito.",
+  "storage_failure_confirm_backup": "Se você entrou com uma chave privada e não tem backup, perderá o acesso à conta para sempre.",
+  "storage_failure_confirm_button": "Remover"
 }

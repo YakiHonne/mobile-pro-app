@@ -293,12 +293,14 @@ class HttpFunctionsRepository {
   static Dio? _yakiProDio;
   static PersistCookieJar? _yakiProCookieJar;
 
+  static Future<PersistCookieJar> _openYakiProCookieJar() async =>
+      PersistCookieJar(
+        storage: FileStorage('${await documentsPath()}/yakipro_cookies'),
+      );
+
   static Future<Dio> getYakiProDio() =>
       _memoize(() => _yakiProDioFuture, (f) => _yakiProDioFuture = f, () async {
-        final appDocPath = await documentsPath();
-        final cookieJar = PersistCookieJar(
-          storage: FileStorage('$appDocPath/yakipro_cookies'),
-        );
+        final cookieJar = await _openYakiProCookieJar();
 
         final dio = Dio(
           BaseOptions(
@@ -321,7 +323,9 @@ class HttpFunctionsRepository {
   static Future<void> yakiProClearCookies() async {
     try {
       final uri = Uri.parse(dotenv.env['YAKIPRO_API_URL']!);
-      await _yakiProCookieJar?.delete(uri, true);
+      // The session outlives the process, so it may exist before any request.
+      final jar = _yakiProCookieJar ?? await _openYakiProCookieJar();
+      await jar.delete(uri, true);
     } catch (_) {}
   }
 

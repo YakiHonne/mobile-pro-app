@@ -71,6 +71,13 @@ class AppInitializer {
     // Initialize Nostr core
 
     await _initializeNostrCore();
+
+    await finishInit();
+  }
+
+  /// Everything from the first read of account storage on. Runs again when the
+  /// user retries after a storage failure.
+  static Future<void> finishInit() async {
     // Setup cubits and global state
 
     await _setupCubitsAndGlobals();
@@ -185,10 +192,6 @@ class AppInitializer {
   /// Initialize settings cubit first (other cubits depend on it)
   static Future<void> _initializeSettings() async {
     settingsCubit = SettingsCubit();
-    if (!isDesktopPlatform) {
-      await settingsCubit.init();
-      return;
-    }
     try {
       await settingsCubit.init();
     } on IdentityStorageFailure {
@@ -202,21 +205,25 @@ class AppInitializer {
 
   /// Initialize repositories
   static Future<void> _initializeRepositories() async {
-    connectivityService = ConnectivityService();
-    connectivityService.startPeriodicChecks();
-
     nostrRepository = NostrDataRepository();
 
     try {
       await nostrRepository.loadRemoteSigners();
     } catch (e) {
-      if (isDesktopPlatform) {
+      final needsRemoteSigner =
+          settingsCubit.isExternalSignerKey &&
+          !settingsCubit.isExternalSignerAmber;
+      if (isDesktopPlatform || needsRemoteSigner) {
         throw const IdentityStorageFailure(
           IdentityStorageFailureReason.unavailable,
         );
       }
       lg.i(e);
     }
+
+    // After the step that can fail, so a retry does not start it twice.
+    connectivityService = ConnectivityService();
+    connectivityService.startPeriodicChecks();
   }
 
   /// Initialize all cubits
