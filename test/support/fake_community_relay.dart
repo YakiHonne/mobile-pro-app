@@ -30,6 +30,7 @@ class FakeCommunityRelay {
   bool isPrivate = false;
   bool isSilent = false;
   bool acceptsSignIn = true;
+  bool sendsChallenge = true;
   List<int> supportedNips = [11, 29, 42, 45];
   RelayAnswer Function(Map<String, dynamic> event) onWrite = (_) =>
       (isAccepted: true, message: '');
@@ -55,7 +56,9 @@ class FakeCommunityRelay {
     final socket = await WebSocketTransformer.upgrade(request);
     _sockets.add(socket);
     _requests[socket] = {};
-    _add(socket, jsonEncode(['AUTH', 'c${_sockets.length}']));
+    if (sendsChallenge) {
+      _add(socket, jsonEncode(['AUTH', 'c${_sockets.length}']));
+    }
     socket.listen(
       (data) => _onMessage(socket, jsonDecode(data as String) as List),
     );

@@ -10,6 +10,7 @@ import '../../utils/bot_toast_util.dart';
 import '../../utils/utils.dart';
 import '../widgets/glass/yaki_glass_nav_app_bar.dart';
 import '../widgets/glass/yaki_glass_scaffold.dart';
+import 'manage_community_page.dart';
 import 'widgets/community_common.dart';
 import 'widgets/community_numbers.dart';
 import 'widgets/community_people.dart';
@@ -48,8 +49,30 @@ class CommunityPage extends StatefulWidget {
     CreatorCommunity community,
     CreatorCommunitiesCubit cubit,
   ) => MaterialPageRoute(
-    builder: (_) => CommunityPage(community: community, cubit: cubit),
+    builder: (context) => CommunityPage(
+      community: community,
+      cubit: cubit,
+      actions: CommunityActions(
+        onManage: (community) async {
+          final isDeleted = await Navigator.of(
+            context,
+          ).push(ManageCommunityPage.route(community, cubit));
+          if (context.mounted &&
+              ((isDeleted ?? false) ||
+                  cubit.state.deleted.contains(community.groupId))) {
+            _close(context);
+          }
+        },
+      ),
+    ),
   );
+
+  /// Only while in front: closing twice would take the page below with it.
+  static void _close(BuildContext context) {
+    if (ModalRoute.of(context)?.isCurrent ?? false) {
+      Navigator.of(context).pop();
+    }
+  }
 
   @override
   State<CommunityPage> createState() => _CommunityPageState();
@@ -78,8 +101,13 @@ class _CommunityPageState extends State<CommunityPage> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<CreatorCommunitiesCubit, CreatorCommunitiesState>(
+    return BlocConsumer<CreatorCommunitiesCubit, CreatorCommunitiesState>(
       bloc: widget.cubit,
+      // Manage community was left while it was still deleting.
+      listenWhen: (before, state) =>
+          before.deleted != state.deleted &&
+          state.deleted.contains(_community.groupId),
+      listener: (context, _) => CommunityPage._close(context),
       builder: (context, state) {
         _community = state.communities.firstWhere(
           (c) => c.groupId == _community.groupId,

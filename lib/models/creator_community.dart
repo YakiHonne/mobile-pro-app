@@ -8,6 +8,10 @@ import 'creator_community_data.dart';
 /// In the order the list shows them.
 enum CommunityAccess { subscribers, inviteOnly, public }
 
+String communityLink(GroupId groupId, String relayKey, {String? inviteCode}) =>
+    '${baseUrl}communities/'
+    '${GroupLink.build(groupId, relayKey, inviteCode: inviteCode)}';
+
 class CreatorCommunity extends Equatable {
   const CreatorCommunity({
     required this.groupId,
@@ -44,9 +48,7 @@ class CreatorCommunity extends Equatable {
   /// relay's own key, which signs that description.
   String? get yakiHonneLink {
     final relayKey = info?.event?.pubkey;
-    return relayKey == null
-        ? null
-        : '${baseUrl}communities/${GroupLink.build(groupId, relayKey)}';
+    return relayKey == null ? null : communityLink(groupId, relayKey);
   }
 
   int get changes => isForSubscribers ? data?.changes ?? 0 : 0;
@@ -61,6 +63,15 @@ class CreatorCommunity extends Equatable {
     isForSubscribers: isForSubscribers,
     data: data,
   );
+
+  CreatorCommunity withDetails({GroupInfo? info, int? membersCount}) =>
+      CreatorCommunity(
+        groupId: groupId,
+        info: info ?? this.info,
+        membersCount: membersCount ?? this.membersCount,
+        isForSubscribers: isForSubscribers,
+        data: data,
+      );
 
   static int compare(CreatorCommunity a, CreatorCommunity b) {
     int rank(CreatorCommunity c) =>

@@ -210,7 +210,7 @@ Future<void> showCupertinoCustomDialogue({
         content: Text(
           description,
           textAlign: TextAlign.center,
-          maxLines: setDescriptionMaxLine != null ? 5 : null,
+          maxLines: setDescriptionMaxLine != null ? 20 : null,
           overflow: TextOverflow.ellipsis,
         ),
         actions: [

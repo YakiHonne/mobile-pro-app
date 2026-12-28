@@ -1111,6 +1111,72 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_manage => 'Gerenciar comunidade';
 	@override String get cm_open_yakihonne => 'Abrir no YakiHonne';
 	@override String get cm_open_yakihonne_desc => 'Converse com seus membros lá';
+	@override String get cm_access => 'Acesso';
+	@override String get cm_invites => 'Convites';
+	@override String get cm_delete => 'Apagar comunidade';
+	@override String cm_delete_title({required Object name}) => 'Apagar ${name}?';
+	@override String get cm_delete_desc => 'Desaparece para todos, com todas as mensagens. Não dá para desfazer.';
+	@override String get cm_saved => 'Alterações salvas';
+	@override String get cm_deleted => 'Comunidade apagada';
+	@override String get cm_about => 'Sobre';
+	@override String get cm_pictures_note => 'As imagens são enviadas ao seu servidor de mídia, como sua foto de perfil.';
+	@override String get cm_add_banner => 'Adicionar uma capa';
+	@override String get cm_add_picture => 'Adicionar uma imagem';
+	@override String get cm_members_only => 'Só para membros';
+	@override String get cm_members_can_post => 'Os membros podem publicar';
+	@override String get cm_polls => 'Enquetes';
+	@override String get cm_events => 'Eventos';
+	@override String get cm_zap_goals => 'Metas de zaps';
+	@override String get cm_reactions => 'Reações';
+	@override String get cm_make_public_title => 'Tornar pública?';
+	@override String get cm_make_public_desc => 'Todos poderão ler, inclusive mensagens antigas.';
+	@override String get cm_make_public => 'Tornar pública';
+	@override String get cm_invite_only_desc => 'Qualquer pessoa pode ler. Para entrar é preciso um link de convite.';
+	@override String get cm_public_desc => 'Qualquer pessoa pode ler e entrar.';
+	@override String get cm_add_person => 'Adicionar alguém: nome ou npub';
+	@override String cm_add_title({required Object name}) => 'Adicionar ${name}?';
+	@override String get cm_add_desc => 'A pessoa vira membro na hora.';
+	@override String cm_member_added({required Object name}) => '${name} agora é membro';
+	@override String cm_make_admin_title({required Object name}) => 'Tornar ${name} admin?';
+	@override String get cm_make_admin_desc => 'Admins podem mudar funções, remover pessoas e apagar a comunidade.';
+	@override String get cm_make_admin => 'Tornar admin';
+	@override String get cm_make_moderator => 'Tornar moderador';
+	@override String get cm_remove_role => 'Remover função';
+	@override String get cm_remove_member => 'Remover da comunidade';
+	@override String cm_remove_member_title({required Object name}) => 'Remover ${name}?';
+	@override String get cm_remove_member_desc => 'Não poderá voltar com um convite. Alguém que gerencia a comunidade terá que adicionar.';
+	@override String cm_member_removed({required Object name}) => '${name} foi removido';
+	@override String get cm_role_changed => 'Função alterada';
+	@override String get cm_invites_public => 'Qualquer pessoa pode entrar';
+	@override String get cm_invites_public_desc => 'Uma comunidade pública não precisa de convites. Para usá-los, mude para só com convite em Acesso.';
+	@override String get cm_invites_desc => 'Cada link funciona uma vez. Quem abrir pode entrar na hora.';
+	@override String get cm_new_link => 'Novo link de convite';
+	@override String get cm_invites_failed => 'Não foi possível carregar os convites';
+	@override String get cm_no_invites => 'Ainda não há links de convite';
+	@override String get cm_action_failed => 'Não funcionou. Tente de novo.';
+	@override String get cm_invite_copied => 'Link de convite copiado. Funciona uma vez.';
+	@override String cm_created_on({required Object date}) => 'Criado em ${date}';
+	@override String get cm_refused => 'O relay recusou.';
+	@override String get cm_sign_in_needed => 'Entre neste relay primeiro';
+	@override String get cm_no_answer => 'O relay não respondeu. Tente de novo.';
+	@override String get cm_not_allowed => 'Você não pode fazer isso. Sua função pode ter mudado.';
+	@override String get cm_already_member => 'Já é membro';
+	@override String get cm_admin => 'Admin';
+	@override String get cm_moderator => 'Moderador';
+	@override String get cm_delete_sub_desc => 'Desaparece para todos, com todas as mensagens. Não dá para desfazer. Também sai da sua assinatura.';
+	@override String get cm_info => 'Info';
+	@override String get cm_members_only_desc => 'Só membros podem ler. Para mudar quem pode entrar, desative “Parte da minha assinatura”.';
+	@override String get cm_members_only_read => 'Só membros podem ler.';
+	@override String get cm_access_locked => 'Para mudar quem pode entrar, desative “Parte da minha assinatura”.';
+	@override String get cm_open_settings => 'Abrir configurações';
+	@override String cm_codes_ready({required Object number, required Object total}) => '${number} de ${total} convites prontos para assinantes';
+	@override String get cm_codes_ready_desc => 'O YakiPro os entrega quando um assinante entra. Eles não aparecem aqui, porque compartilhar um deixa alguém entrar sem pagar.';
+	@override String get cm_invite_free => 'Convidar alguém de graça';
+	@override String get cm_plans_unknown => 'Não foi possível verificar sua assinatura, então nada foi apagado. Tente de novo.';
+	@override String cm_still_in_plans({required Object name}) => '${name} foi apagada, mas ainda está na sua assinatura';
+	@override String get cm_still_in_plans_desc => 'Sua página de assinatura ainda pode mostrá-la. Tente novamente para removê-la.';
+	@override String get cm_load_failed => 'Não foi possível carregar a comunidade';
+	@override String cm_actions({required Object name}) => 'Ações para ${name}';
 }
 
 /// The flat map containing all translations for locale <pt>.
@@ -2197,6 +2263,72 @@ extension on TranslationsPt {
 			'cm_manage' => 'Gerenciar comunidade',
 			'cm_open_yakihonne' => 'Abrir no YakiHonne',
 			'cm_open_yakihonne_desc' => 'Converse com seus membros lá',
+			'cm_access' => 'Acesso',
+			'cm_invites' => 'Convites',
+			'cm_delete' => 'Apagar comunidade',
+			'cm_delete_title' => ({required Object name}) => 'Apagar ${name}?',
+			'cm_delete_desc' => 'Desaparece para todos, com todas as mensagens. Não dá para desfazer.',
+			'cm_saved' => 'Alterações salvas',
+			'cm_deleted' => 'Comunidade apagada',
+			'cm_about' => 'Sobre',
+			'cm_pictures_note' => 'As imagens são enviadas ao seu servidor de mídia, como sua foto de perfil.',
+			'cm_add_banner' => 'Adicionar uma capa',
+			'cm_add_picture' => 'Adicionar uma imagem',
+			'cm_members_only' => 'Só para membros',
+			'cm_members_can_post' => 'Os membros podem publicar',
+			'cm_polls' => 'Enquetes',
+			'cm_events' => 'Eventos',
+			'cm_zap_goals' => 'Metas de zaps',
+			'cm_reactions' => 'Reações',
+			'cm_make_public_title' => 'Tornar pública?',
+			'cm_make_public_desc' => 'Todos poderão ler, inclusive mensagens antigas.',
+			'cm_make_public' => 'Tornar pública',
+			'cm_invite_only_desc' => 'Qualquer pessoa pode ler. Para entrar é preciso um link de convite.',
+			'cm_public_desc' => 'Qualquer pessoa pode ler e entrar.',
+			'cm_add_person' => 'Adicionar alguém: nome ou npub',
+			'cm_add_title' => ({required Object name}) => 'Adicionar ${name}?',
+			'cm_add_desc' => 'A pessoa vira membro na hora.',
+			'cm_member_added' => ({required Object name}) => '${name} agora é membro',
+			'cm_make_admin_title' => ({required Object name}) => 'Tornar ${name} admin?',
+			'cm_make_admin_desc' => 'Admins podem mudar funções, remover pessoas e apagar a comunidade.',
+			'cm_make_admin' => 'Tornar admin',
+			'cm_make_moderator' => 'Tornar moderador',
+			'cm_remove_role' => 'Remover função',
+			'cm_remove_member' => 'Remover da comunidade',
+			'cm_remove_member_title' => ({required Object name}) => 'Remover ${name}?',
+			'cm_remove_member_desc' => 'Não poderá voltar com um convite. Alguém que gerencia a comunidade terá que adicionar.',
+			'cm_member_removed' => ({required Object name}) => '${name} foi removido',
+			'cm_role_changed' => 'Função alterada',
+			'cm_invites_public' => 'Qualquer pessoa pode entrar',
+			'cm_invites_public_desc' => 'Uma comunidade pública não precisa de convites. Para usá-los, mude para só com convite em Acesso.',
+			'cm_invites_desc' => 'Cada link funciona uma vez. Quem abrir pode entrar na hora.',
+			'cm_new_link' => 'Novo link de convite',
+			'cm_invites_failed' => 'Não foi possível carregar os convites',
+			'cm_no_invites' => 'Ainda não há links de convite',
+			'cm_action_failed' => 'Não funcionou. Tente de novo.',
+			'cm_invite_copied' => 'Link de convite copiado. Funciona uma vez.',
+			'cm_created_on' => ({required Object date}) => 'Criado em ${date}',
+			'cm_refused' => 'O relay recusou.',
+			'cm_sign_in_needed' => 'Entre neste relay primeiro',
+			'cm_no_answer' => 'O relay não respondeu. Tente de novo.',
+			'cm_not_allowed' => 'Você não pode fazer isso. Sua função pode ter mudado.',
+			'cm_already_member' => 'Já é membro',
+			'cm_admin' => 'Admin',
+			'cm_moderator' => 'Moderador',
+			'cm_delete_sub_desc' => 'Desaparece para todos, com todas as mensagens. Não dá para desfazer. Também sai da sua assinatura.',
+			'cm_info' => 'Info',
+			'cm_members_only_desc' => 'Só membros podem ler. Para mudar quem pode entrar, desative “Parte da minha assinatura”.',
+			'cm_members_only_read' => 'Só membros podem ler.',
+			'cm_access_locked' => 'Para mudar quem pode entrar, desative “Parte da minha assinatura”.',
+			'cm_open_settings' => 'Abrir configurações',
+			'cm_codes_ready' => ({required Object number, required Object total}) => '${number} de ${total} convites prontos para assinantes',
+			'cm_codes_ready_desc' => 'O YakiPro os entrega quando um assinante entra. Eles não aparecem aqui, porque compartilhar um deixa alguém entrar sem pagar.',
+			'cm_invite_free' => 'Convidar alguém de graça',
+			'cm_plans_unknown' => 'Não foi possível verificar sua assinatura, então nada foi apagado. Tente de novo.',
+			'cm_still_in_plans' => ({required Object name}) => '${name} foi apagada, mas ainda está na sua assinatura',
+			'cm_still_in_plans_desc' => 'Sua página de assinatura ainda pode mostrá-la. Tente novamente para removê-la.',
+			'cm_load_failed' => 'Não foi possível carregar a comunidade',
+			'cm_actions' => ({required Object name}) => 'Ações para ${name}',
 			_ => null,
 		};
 	}

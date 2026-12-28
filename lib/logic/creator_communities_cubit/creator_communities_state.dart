@@ -9,6 +9,7 @@ class CreatorCommunitiesState extends Equatable {
     this.unreachable = const [],
     this.isBannerHidden = false,
     this.activeSubscribers,
+    this.deleted = const {},
   });
 
   final bool isLoading;
@@ -27,6 +28,9 @@ class CreatorCommunitiesState extends Equatable {
   /// Null when our API has not answered.
   final int? activeSubscribers;
 
+  /// Deleted here since the list was opened.
+  final Set<GroupId> deleted;
+
   /// The community the banner is about.
   CreatorCommunity? get toSync => isBannerHidden
       ? null
@@ -42,6 +46,7 @@ class CreatorCommunitiesState extends Equatable {
     List<String>? unreachable,
     bool? isBannerHidden,
     int? Function()? activeSubscribers,
+    Set<GroupId>? deleted,
   }) => CreatorCommunitiesState(
     isLoading: isLoading ?? this.isLoading,
     communities: communities ?? this.communities,
@@ -52,6 +57,7 @@ class CreatorCommunitiesState extends Equatable {
     activeSubscribers: activeSubscribers == null
         ? this.activeSubscribers
         : activeSubscribers(),
+    deleted: deleted ?? this.deleted,
   );
 
   @override
@@ -63,5 +69,6 @@ class CreatorCommunitiesState extends Equatable {
     unreachable,
     isBannerHidden,
     activeSubscribers,
+    deleted,
   ];
 }

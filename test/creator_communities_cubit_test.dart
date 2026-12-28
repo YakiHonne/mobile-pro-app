@@ -1,13 +1,19 @@
+import 'dart:convert';
+
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nostr_core_enhanced/db/db_wrapper.dart';
 import 'package:nostr_core_enhanced/db/nostr_cache_manager.dart';
+import 'package:nostr_core_enhanced/models/models.dart';
 import 'package:nostr_core_enhanced/nostr/nostr.dart';
 import 'package:nostr_core_enhanced/nostr_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yaki_pro/logic/creator_communities_cubit/creator_communities_cubit.dart';
 import 'package:yaki_pro/models/creator_community.dart';
+import 'package:yaki_pro/models/creator_plans.dart';
 import 'package:yaki_pro/repositories/creator_communities_api.dart';
 import 'package:yaki_pro/repositories/creator_plans_repository.dart';
+import 'package:yaki_pro/repositories/localdatabase_repository.dart';
 import 'package:yaki_pro/utils/event_authenticity.dart';
 import 'package:yaki_pro/utils/utils.dart';
 
@@ -59,6 +65,8 @@ void main() {
   late GroupsList? groupsList;
   late List<String> userRelays;
   late int apiCalls;
+  late int plansTime;
+  late List<Event> published;
   late Duration listDelay;
   final opened = <CreatorCommunitiesCubit>[];
 
@@ -121,6 +129,11 @@ void main() {
   };
 
   setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    prefs = await SharedPreferences.getInstance();
+    localDatabaseRepository = LocalDatabaseRepository();
+    published = [];
+    plansTime = 1;
     dotenv.testLoad(fileInput: 'YAKIPRO_GATEWAY_PUBKEY=gateway');
     final keys = Keychain.generate();
     currentSigner = Bip340EventSigner(keys.private, keys.public);
@@ -162,6 +175,10 @@ void main() {
             renewSession: () async => false,
           ),
           plans: CreatorPlansRepository(
+            publish: (event) async {
+              published.add(event);
+              return true;
+            },
             fetch: (creator) async => CreatorPlansFetchResult(
               events: [
                 if (planTags case final tags?)
@@ -169,7 +186,7 @@ void main() {
                     kind: 30164,
                     pubkey: creator,
                     content: '',
-                    createdAt: 1,
+                    createdAt: plansTime,
                     tags: [
                       ['d', 'gateway'],
                       ...tags,
@@ -552,5 +569,155 @@ void main() {
         isFalse,
       );
     });
+  });
+
+  test('follows what Manage community changes', () async {
+    addCommunity('s', name: 'Studio', members: 2);
+    addCommunity('o', name: 'Open');
+    planTags = [
+      ['group', 's', relay.url],
+      ['group', 'o', relay.url],
+    ];
+    final cubit = await load();
+    CreatorCommunity studio() =>
+        cubit.state.communities.firstWhere((c) => c.groupId.id == 's');
+    final manage = cubit.manage(studio());
+    expect(manage.isAccessLocked, isTrue);
+
+    relay.stored.addAll([
+      relay.event(
+        39000,
+        group: 's',
+        tags: [
+          ['name', 'Renamed'],
+        ],
+      ),
+      relay.event(
+        39002,
+        group: 's',
+        tags: [
+          for (var i = 0; i < 5; i++) ['p', '$i' * 64],
+        ],
+      ),
+    ]);
+    await manage.load();
+    expect(studio().name, 'Renamed');
+    expect(studio().membersCount, 5);
+    expect(studio().isForSubscribers, isTrue);
+    expect(cubit.state.included, hasLength(2));
+
+    // The relay can still answer with it for a moment.
+    manage.onDeleted(studio().groupId);
+    await cubit.load();
+    expect(cubit.state.communities.map((c) => c.name), ['Open']);
+    manage.onPlansPublished(
+      CreatorPlans(
+        Event.withoutSignature(
+          kind: 30164,
+          pubkey: me,
+          content: '',
+          createdAt: 2,
+          tags: [
+            ['group', 'o', relay.url],
+          ],
+        ),
+      ),
+    );
+    expect(cubit.state.included.map((c) => c.groupId.id), ['o']);
+
+    await manage.close();
+    await cubit.close();
+    manage.onChanged(GroupId('o', relay.url), membersCount: 1);
+    manage.onDeleted(GroupId('o', relay.url));
+  });
+
+  test('sends plans that were left over after deleting', () async {
+    addCommunity('s', name: 'Studio');
+    planTags = [
+      ['group', 's', relay.url],
+    ];
+    Future<String> plans(int createdAt, {bool isForged = false}) async {
+      final event = Event.withoutSignature(
+        kind: 30164,
+        pubkey: me,
+        content: '',
+        createdAt: createdAt,
+        tags: [
+          ['d', 'gateway'],
+        ],
+      );
+      await currentSigner!.sign(event);
+      if (isForged) event.sig = '0' * 128;
+      return jsonEncode(event.toJson());
+    }
+
+    await localDatabaseRepository.setPendingPlans(me, await plans(2));
+    expect((await load()).state.included, isEmpty);
+    expect(published, hasLength(1));
+    expect(localDatabaseRepository.getPendingPlans(me), isNull);
+
+    plansTime = 2;
+    // Not when newer ones exist, and only what the user signed.
+    for (final event in [
+      await plans(1),
+      await plans(3, isForged: true),
+      'broken',
+    ]) {
+      await localDatabaseRepository.setPendingPlans(me, event);
+      expect((await load()).state.included, hasLength(1));
+      expect(localDatabaseRepository.getPendingPlans(me), isNull);
+    }
+    expect(published, hasLength(1));
+  });
+
+  test('the next change of the plans builds on the ones left over', () async {
+    final pending = Event.withoutSignature(
+      kind: 30164,
+      pubkey: me,
+      content: '',
+      createdAt: 5,
+      tags: [
+        ['d', 'gateway'],
+        ['group', 'kept', relay.url],
+      ],
+    );
+    await currentSigner!.sign(pending);
+    await localDatabaseRepository.setPendingPlans(
+      me,
+      jsonEncode(pending.toJson()),
+    );
+    Future<OwnPlans> loadPlans({required bool isReliable}) =>
+        CreatorPlansRepository(
+          fetch: (_) async => CreatorPlansFetchResult(
+            events: const [],
+            asked: 1,
+            answered: isReliable ? 1 : 0,
+          ),
+        ).load(me);
+    expect((await loadPlans(isReliable: true)).plans?.event.id, pending.id);
+    expect((await loadPlans(isReliable: false)).isKnown, isFalse);
+  });
+
+  test('a slow answer does not bring replaced plans back', () async {
+    addCommunity('s', name: 'Studio');
+    planTags = [
+      ['group', 's', relay.url],
+    ];
+    final cubit = await load();
+    final manage = cubit.manage(cubit.state.communities.single);
+    manage.onPlansPublished(
+      CreatorPlans(
+        Event.withoutSignature(
+          kind: 30164,
+          pubkey: me,
+          content: '',
+          createdAt: 2,
+          tags: const [],
+        ),
+      ),
+    );
+    await cubit.load();
+    expect(cubit.state.included, isEmpty);
+    await manage.close();
   });
 }

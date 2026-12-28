@@ -12,12 +12,16 @@ class YakiGlassTitlePill extends StatelessWidget {
   const YakiGlassTitlePill({
     super.key,
     required this.title,
+    this.subtitle,
     this.style,
     this.maxWidthFactor = 0.6,
     this.glass = true,
   });
 
   final String title;
+
+  /// A second, smaller line.
+  final String? subtitle;
   final TextStyle? style;
 
   /// Maximum pill width as a fraction of the screen width.
@@ -34,7 +38,8 @@ class YakiGlassTitlePill extends StatelessWidget {
         style ??
         theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700);
 
-    final text = Text(
+    final subtitle = this.subtitle;
+    final Widget text = Text(
       title,
       textAlign: TextAlign.center,
       maxLines: 1,
@@ -52,6 +57,27 @@ class YakiGlassTitlePill extends StatelessWidget {
             ),
     );
 
+    final lines = subtitle == null
+        ? text
+        // Two lines must stay inside the bar, whatever the text size.
+        : MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.1,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                text,
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.highlightColor,
+                  ),
+                ),
+              ],
+            ),
+          );
+
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxWidth: MediaQuery.sizeOf(context).width * maxWidthFactor,
@@ -67,10 +93,10 @@ class YakiGlassTitlePill extends StatelessWidget {
                   horizontal: 14,
                   vertical: 5,
                 ),
-                child: text,
+                child: lines,
               ),
             )
-          : Center(child: text),
+          : Center(child: lines),
     );
   }
 }

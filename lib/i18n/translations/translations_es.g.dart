@@ -1117,6 +1117,72 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_manage => 'Gestionar comunidad';
 	@override String get cm_open_yakihonne => 'Abrir en YakiHonne';
 	@override String get cm_open_yakihonne_desc => 'Chatea allí con tus miembros';
+	@override String get cm_access => 'Acceso';
+	@override String get cm_invites => 'Invitaciones';
+	@override String get cm_delete => 'Eliminar comunidad';
+	@override String cm_delete_title({required Object name}) => '¿Eliminar ${name}?';
+	@override String get cm_delete_desc => 'Desaparece para todos, con todos sus mensajes. No se puede deshacer.';
+	@override String get cm_saved => 'Cambios guardados';
+	@override String get cm_deleted => 'Comunidad eliminada';
+	@override String get cm_about => 'Descripción';
+	@override String get cm_pictures_note => 'Las imágenes se suben a tu servidor multimedia, como tu foto de perfil.';
+	@override String get cm_add_banner => 'Añadir una portada';
+	@override String get cm_add_picture => 'Añadir una imagen';
+	@override String get cm_members_only => 'Solo miembros';
+	@override String get cm_members_can_post => 'Los miembros pueden publicar';
+	@override String get cm_polls => 'Encuestas';
+	@override String get cm_events => 'Eventos';
+	@override String get cm_zap_goals => 'Metas de zaps';
+	@override String get cm_reactions => 'Reacciones';
+	@override String get cm_make_public_title => '¿Hacerla pública?';
+	@override String get cm_make_public_desc => 'Todos podrán leerla, incluidos los mensajes antiguos.';
+	@override String get cm_make_public => 'Hacer pública';
+	@override String get cm_invite_only_desc => 'Cualquiera puede leer. Para unirse hace falta un enlace de invitación.';
+	@override String get cm_public_desc => 'Cualquiera puede leer y unirse.';
+	@override String get cm_add_person => 'Añadir a alguien: nombre o npub';
+	@override String cm_add_title({required Object name}) => '¿Añadir a ${name}?';
+	@override String get cm_add_desc => 'Se convierte en miembro al instante.';
+	@override String cm_member_added({required Object name}) => '${name} ya es miembro';
+	@override String cm_make_admin_title({required Object name}) => '¿Hacer admin a ${name}?';
+	@override String get cm_make_admin_desc => 'Los admins pueden cambiar roles, quitar personas y eliminar la comunidad.';
+	@override String get cm_make_admin => 'Hacer admin';
+	@override String get cm_make_moderator => 'Hacer moderador';
+	@override String get cm_remove_role => 'Quitar rol';
+	@override String get cm_remove_member => 'Quitar de la comunidad';
+	@override String cm_remove_member_title({required Object name}) => '¿Quitar a ${name}?';
+	@override String get cm_remove_member_desc => 'No podrá volver con una invitación. Tendrá que añadirle alguien que gestione la comunidad.';
+	@override String cm_member_removed({required Object name}) => 'Se quitó a ${name}';
+	@override String get cm_role_changed => 'Rol cambiado';
+	@override String get cm_invites_public => 'Cualquiera puede unirse';
+	@override String get cm_invites_public_desc => 'Una comunidad pública no necesita invitaciones. Para usarlas, cámbiala a solo con invitación en Acceso.';
+	@override String get cm_invites_desc => 'Cada enlace funciona una vez. Quien lo abra puede unirse al instante.';
+	@override String get cm_new_link => 'Nuevo enlace de invitación';
+	@override String get cm_invites_failed => 'No se pudieron cargar las invitaciones';
+	@override String get cm_no_invites => 'Aún no hay enlaces de invitación';
+	@override String get cm_action_failed => 'No funcionó. Inténtalo de nuevo.';
+	@override String get cm_invite_copied => 'Enlace de invitación copiado. Funciona una vez.';
+	@override String cm_created_on({required Object date}) => 'Creado el ${date}';
+	@override String get cm_refused => 'El relé lo rechazó.';
+	@override String get cm_sign_in_needed => 'Primero inicia sesión en este relé';
+	@override String get cm_no_answer => 'El relé no respondió. Inténtalo de nuevo.';
+	@override String get cm_not_allowed => 'No puedes hacer esto. Puede que tu rol haya cambiado.';
+	@override String get cm_already_member => 'Ya es miembro';
+	@override String get cm_admin => 'Admin';
+	@override String get cm_moderator => 'Moderador';
+	@override String get cm_delete_sub_desc => 'Desaparece para todos, con todos sus mensajes. No se puede deshacer. También se quita de tu suscripción.';
+	@override String get cm_info => 'Info';
+	@override String get cm_members_only_desc => 'Solo los miembros pueden leerla. Para cambiar quién puede unirse, desactiva “Parte de mi suscripción”.';
+	@override String get cm_members_only_read => 'Solo los miembros pueden leerla.';
+	@override String get cm_access_locked => 'Para cambiar quién puede unirse, desactiva “Parte de mi suscripción”.';
+	@override String get cm_open_settings => 'Abrir ajustes';
+	@override String cm_codes_ready({required Object number, required Object total}) => '${number} de ${total} invitaciones listas para suscriptores';
+	@override String get cm_codes_ready_desc => 'YakiPro las entrega cuando se une un suscriptor. No aparecen aquí porque compartir una deja entrar a alguien sin pagar.';
+	@override String get cm_invite_free => 'Invitar a alguien gratis';
+	@override String get cm_plans_unknown => 'No se pudo comprobar tu suscripción, así que no se eliminó nada. Inténtalo de nuevo.';
+	@override String cm_still_in_plans({required Object name}) => '${name} se eliminó, pero sigue en tu suscripción';
+	@override String get cm_still_in_plans_desc => 'Puede que tu página de suscripción aún la muestre. Reintenta para quitarla.';
+	@override String get cm_load_failed => 'No se pudo cargar la comunidad';
+	@override String cm_actions({required Object name}) => 'Acciones para ${name}';
 }
 
 /// The flat map containing all translations for locale <es>.
@@ -2209,6 +2275,72 @@ extension on TranslationsEs {
 			'cm_manage' => 'Gestionar comunidad',
 			'cm_open_yakihonne' => 'Abrir en YakiHonne',
 			'cm_open_yakihonne_desc' => 'Chatea allí con tus miembros',
+			'cm_access' => 'Acceso',
+			'cm_invites' => 'Invitaciones',
+			'cm_delete' => 'Eliminar comunidad',
+			'cm_delete_title' => ({required Object name}) => '¿Eliminar ${name}?',
+			'cm_delete_desc' => 'Desaparece para todos, con todos sus mensajes. No se puede deshacer.',
+			'cm_saved' => 'Cambios guardados',
+			'cm_deleted' => 'Comunidad eliminada',
+			'cm_about' => 'Descripción',
+			'cm_pictures_note' => 'Las imágenes se suben a tu servidor multimedia, como tu foto de perfil.',
+			'cm_add_banner' => 'Añadir una portada',
+			'cm_add_picture' => 'Añadir una imagen',
+			'cm_members_only' => 'Solo miembros',
+			'cm_members_can_post' => 'Los miembros pueden publicar',
+			'cm_polls' => 'Encuestas',
+			'cm_events' => 'Eventos',
+			'cm_zap_goals' => 'Metas de zaps',
+			'cm_reactions' => 'Reacciones',
+			'cm_make_public_title' => '¿Hacerla pública?',
+			'cm_make_public_desc' => 'Todos podrán leerla, incluidos los mensajes antiguos.',
+			'cm_make_public' => 'Hacer pública',
+			'cm_invite_only_desc' => 'Cualquiera puede leer. Para unirse hace falta un enlace de invitación.',
+			'cm_public_desc' => 'Cualquiera puede leer y unirse.',
+			'cm_add_person' => 'Añadir a alguien: nombre o npub',
+			'cm_add_title' => ({required Object name}) => '¿Añadir a ${name}?',
+			'cm_add_desc' => 'Se convierte en miembro al instante.',
+			'cm_member_added' => ({required Object name}) => '${name} ya es miembro',
+			'cm_make_admin_title' => ({required Object name}) => '¿Hacer admin a ${name}?',
+			'cm_make_admin_desc' => 'Los admins pueden cambiar roles, quitar personas y eliminar la comunidad.',
+			'cm_make_admin' => 'Hacer admin',
+			'cm_make_moderator' => 'Hacer moderador',
+			'cm_remove_role' => 'Quitar rol',
+			'cm_remove_member' => 'Quitar de la comunidad',
+			'cm_remove_member_title' => ({required Object name}) => '¿Quitar a ${name}?',
+			'cm_remove_member_desc' => 'No podrá volver con una invitación. Tendrá que añadirle alguien que gestione la comunidad.',
+			'cm_member_removed' => ({required Object name}) => 'Se quitó a ${name}',
+			'cm_role_changed' => 'Rol cambiado',
+			'cm_invites_public' => 'Cualquiera puede unirse',
+			'cm_invites_public_desc' => 'Una comunidad pública no necesita invitaciones. Para usarlas, cámbiala a solo con invitación en Acceso.',
+			'cm_invites_desc' => 'Cada enlace funciona una vez. Quien lo abra puede unirse al instante.',
+			'cm_new_link' => 'Nuevo enlace de invitación',
+			'cm_invites_failed' => 'No se pudieron cargar las invitaciones',
+			'cm_no_invites' => 'Aún no hay enlaces de invitación',
+			'cm_action_failed' => 'No funcionó. Inténtalo de nuevo.',
+			'cm_invite_copied' => 'Enlace de invitación copiado. Funciona una vez.',
+			'cm_created_on' => ({required Object date}) => 'Creado el ${date}',
+			'cm_refused' => 'El relé lo rechazó.',
+			'cm_sign_in_needed' => 'Primero inicia sesión en este relé',
+			'cm_no_answer' => 'El relé no respondió. Inténtalo de nuevo.',
+			'cm_not_allowed' => 'No puedes hacer esto. Puede que tu rol haya cambiado.',
+			'cm_already_member' => 'Ya es miembro',
+			'cm_admin' => 'Admin',
+			'cm_moderator' => 'Moderador',
+			'cm_delete_sub_desc' => 'Desaparece para todos, con todos sus mensajes. No se puede deshacer. También se quita de tu suscripción.',
+			'cm_info' => 'Info',
+			'cm_members_only_desc' => 'Solo los miembros pueden leerla. Para cambiar quién puede unirse, desactiva “Parte de mi suscripción”.',
+			'cm_members_only_read' => 'Solo los miembros pueden leerla.',
+			'cm_access_locked' => 'Para cambiar quién puede unirse, desactiva “Parte de mi suscripción”.',
+			'cm_open_settings' => 'Abrir ajustes',
+			'cm_codes_ready' => ({required Object number, required Object total}) => '${number} de ${total} invitaciones listas para suscriptores',
+			'cm_codes_ready_desc' => 'YakiPro las entrega cuando se une un suscriptor. No aparecen aquí porque compartir una deja entrar a alguien sin pagar.',
+			'cm_invite_free' => 'Invitar a alguien gratis',
+			'cm_plans_unknown' => 'No se pudo comprobar tu suscripción, así que no se eliminó nada. Inténtalo de nuevo.',
+			'cm_still_in_plans' => ({required Object name}) => '${name} se eliminó, pero sigue en tu suscripción',
+			'cm_still_in_plans_desc' => 'Puede que tu página de suscripción aún la muestre. Reintenta para quitarla.',
+			'cm_load_failed' => 'No se pudo cargar la comunidad',
+			'cm_actions' => ({required Object name}) => 'Acciones para ${name}',
 			_ => null,
 		};
 	}

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:equatable/equatable.dart';
 import 'package:nostr_core_enhanced/nostr/nostr.dart';
 import 'package:nostr_core_enhanced/utils/utils.dart';
@@ -61,7 +63,8 @@ class CreatorPlansRepository {
       final result = await (_fetch ?? _fetchFromRelays).call(creator);
       if (!result.isReliable) return const OwnPlans.notLoaded();
       final plans = CreatorPlans.newestOf(
-        result.events,
+        // Whoever changes the plans next must build on it.
+        [...result.events, ?pendingOf(creator)],
         creator: creator,
         gateway: yakiProGatewayPubkey,
       );
@@ -69,6 +72,19 @@ class CreatorPlansRepository {
     } catch (e) {
       lg.e('CreatorPlansRepository.load: $e');
       return const OwnPlans.notLoaded();
+    }
+  }
+
+  /// Signed when a community was deleted, but not on the relays yet.
+  Event? pendingOf(String creator) {
+    try {
+      final saved = localDatabaseRepository.getPendingPlans(creator);
+      if (saved == null) return null;
+      final event = Event.fromJson(jsonDecode(saved) as Map<String, dynamic>);
+      return event.pubkey == creator && isAuthentic(event) ? event : null;
+    } catch (e) {
+      lg.i('CreatorPlansRepository.pendingOf: ${e.runtimeType}');
+      return null;
     }
   }
 

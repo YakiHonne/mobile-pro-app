@@ -1117,6 +1117,72 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_manage => '管理社区';
 	@override String get cm_open_yakihonne => '在 YakiHonne 中打开';
 	@override String get cm_open_yakihonne_desc => '在那里与成员聊天';
+	@override String get cm_access => '访问权限';
+	@override String get cm_invites => '邀请';
+	@override String get cm_delete => '删除社区';
+	@override String cm_delete_title({required Object name}) => '删除 ${name}？';
+	@override String get cm_delete_desc => '社区及其所有消息将对所有人消失，且无法撤销。';
+	@override String get cm_saved => '更改已保存';
+	@override String get cm_deleted => '社区已删除';
+	@override String get cm_about => '简介';
+	@override String get cm_pictures_note => '图片会上传到你的媒体服务器，与头像相同。';
+	@override String get cm_add_banner => '添加横幅';
+	@override String get cm_add_picture => '添加图片';
+	@override String get cm_members_only => '仅限成员';
+	@override String get cm_members_can_post => '成员可发布';
+	@override String get cm_polls => '投票';
+	@override String get cm_events => '活动';
+	@override String get cm_zap_goals => '打闪目标';
+	@override String get cm_reactions => '表情回应';
+	@override String get cm_make_public_title => '设为公开？';
+	@override String get cm_make_public_desc => '所有人都可以阅读，包括以前的消息。';
+	@override String get cm_make_public => '设为公开';
+	@override String get cm_invite_only_desc => '任何人都可以阅读，加入需要邀请链接。';
+	@override String get cm_public_desc => '任何人都可以阅读和加入。';
+	@override String get cm_add_person => '添加成员：名称或 npub';
+	@override String cm_add_title({required Object name}) => '添加 ${name}？';
+	@override String get cm_add_desc => '对方会立即成为成员。';
+	@override String cm_member_added({required Object name}) => '${name} 已成为成员';
+	@override String cm_make_admin_title({required Object name}) => '将 ${name} 设为管理员？';
+	@override String get cm_make_admin_desc => '管理员可以更改角色、移除成员和删除社区。';
+	@override String get cm_make_admin => '设为管理员';
+	@override String get cm_make_moderator => '设为版主';
+	@override String get cm_remove_role => '移除角色';
+	@override String get cm_remove_member => '移出社区';
+	@override String cm_remove_member_title({required Object name}) => '移除 ${name}？';
+	@override String get cm_remove_member_desc => '对方无法通过邀请返回，需要由管理社区的人重新添加。';
+	@override String cm_member_removed({required Object name}) => '已移除 ${name}';
+	@override String get cm_role_changed => '角色已更改';
+	@override String get cm_invites_public => '任何人都可以加入';
+	@override String get cm_invites_public_desc => '公开社区不需要邀请。如需使用，请在“访问权限”中改为仅限邀请。';
+	@override String get cm_invites_desc => '每个链接仅可使用一次，打开的人可立即加入。';
+	@override String get cm_new_link => '新邀请链接';
+	@override String get cm_invites_failed => '无法加载邀请';
+	@override String get cm_no_invites => '还没有邀请链接';
+	@override String get cm_action_failed => '操作失败，请重试。';
+	@override String get cm_invite_copied => '邀请链接已复制，仅可使用一次。';
+	@override String cm_created_on({required Object date}) => '创建于 ${date}';
+	@override String get cm_refused => '中继拒绝了此操作。';
+	@override String get cm_sign_in_needed => '请先登录此中继';
+	@override String get cm_no_answer => '中继没有响应，请重试。';
+	@override String get cm_not_allowed => '你无法执行此操作，你的角色可能已更改。';
+	@override String get cm_already_member => '已是成员';
+	@override String get cm_admin => '管理员';
+	@override String get cm_moderator => '版主';
+	@override String get cm_delete_sub_desc => '社区及其所有消息将对所有人消失，且无法撤销。它也会从你的订阅中移除。';
+	@override String get cm_info => '信息';
+	@override String get cm_members_only_desc => '只有成员可以阅读。如需更改谁可以加入，请关闭“包含在我的订阅中”。';
+	@override String get cm_members_only_read => '只有成员可以阅读。';
+	@override String get cm_access_locked => '如需更改谁可以加入，请关闭“包含在我的订阅中”。';
+	@override String get cm_open_settings => '打开设置';
+	@override String cm_codes_ready({required Object number, required Object total}) => '订阅者邀请可用 ${number}/${total}';
+	@override String get cm_codes_ready_desc => '订阅者加入时由 YakiPro 发放。这里不会列出，因为分享其中一个会让人无需付费就能加入。';
+	@override String get cm_invite_free => '免费邀请某人';
+	@override String get cm_plans_unknown => '无法检查你的订阅，因此没有删除任何内容。请重试。';
+	@override String cm_still_in_plans({required Object name}) => '${name} 已删除，但仍在你的订阅中';
+	@override String get cm_still_in_plans_desc => '你的订阅页面可能仍会显示它。请重试以将其移除。';
+	@override String get cm_load_failed => '无法加载社区';
+	@override String cm_actions({required Object name}) => '对 ${name} 的操作';
 }
 
 /// The flat map containing all translations for locale <zh>.
@@ -2209,6 +2275,72 @@ extension on TranslationsZh {
 			'cm_manage' => '管理社区',
 			'cm_open_yakihonne' => '在 YakiHonne 中打开',
 			'cm_open_yakihonne_desc' => '在那里与成员聊天',
+			'cm_access' => '访问权限',
+			'cm_invites' => '邀请',
+			'cm_delete' => '删除社区',
+			'cm_delete_title' => ({required Object name}) => '删除 ${name}？',
+			'cm_delete_desc' => '社区及其所有消息将对所有人消失，且无法撤销。',
+			'cm_saved' => '更改已保存',
+			'cm_deleted' => '社区已删除',
+			'cm_about' => '简介',
+			'cm_pictures_note' => '图片会上传到你的媒体服务器，与头像相同。',
+			'cm_add_banner' => '添加横幅',
+			'cm_add_picture' => '添加图片',
+			'cm_members_only' => '仅限成员',
+			'cm_members_can_post' => '成员可发布',
+			'cm_polls' => '投票',
+			'cm_events' => '活动',
+			'cm_zap_goals' => '打闪目标',
+			'cm_reactions' => '表情回应',
+			'cm_make_public_title' => '设为公开？',
+			'cm_make_public_desc' => '所有人都可以阅读，包括以前的消息。',
+			'cm_make_public' => '设为公开',
+			'cm_invite_only_desc' => '任何人都可以阅读，加入需要邀请链接。',
+			'cm_public_desc' => '任何人都可以阅读和加入。',
+			'cm_add_person' => '添加成员：名称或 npub',
+			'cm_add_title' => ({required Object name}) => '添加 ${name}？',
+			'cm_add_desc' => '对方会立即成为成员。',
+			'cm_member_added' => ({required Object name}) => '${name} 已成为成员',
+			'cm_make_admin_title' => ({required Object name}) => '将 ${name} 设为管理员？',
+			'cm_make_admin_desc' => '管理员可以更改角色、移除成员和删除社区。',
+			'cm_make_admin' => '设为管理员',
+			'cm_make_moderator' => '设为版主',
+			'cm_remove_role' => '移除角色',
+			'cm_remove_member' => '移出社区',
+			'cm_remove_member_title' => ({required Object name}) => '移除 ${name}？',
+			'cm_remove_member_desc' => '对方无法通过邀请返回，需要由管理社区的人重新添加。',
+			'cm_member_removed' => ({required Object name}) => '已移除 ${name}',
+			'cm_role_changed' => '角色已更改',
+			'cm_invites_public' => '任何人都可以加入',
+			'cm_invites_public_desc' => '公开社区不需要邀请。如需使用，请在“访问权限”中改为仅限邀请。',
+			'cm_invites_desc' => '每个链接仅可使用一次，打开的人可立即加入。',
+			'cm_new_link' => '新邀请链接',
+			'cm_invites_failed' => '无法加载邀请',
+			'cm_no_invites' => '还没有邀请链接',
+			'cm_action_failed' => '操作失败，请重试。',
+			'cm_invite_copied' => '邀请链接已复制，仅可使用一次。',
+			'cm_created_on' => ({required Object date}) => '创建于 ${date}',
+			'cm_refused' => '中继拒绝了此操作。',
+			'cm_sign_in_needed' => '请先登录此中继',
+			'cm_no_answer' => '中继没有响应，请重试。',
+			'cm_not_allowed' => '你无法执行此操作，你的角色可能已更改。',
+			'cm_already_member' => '已是成员',
+			'cm_admin' => '管理员',
+			'cm_moderator' => '版主',
+			'cm_delete_sub_desc' => '社区及其所有消息将对所有人消失，且无法撤销。它也会从你的订阅中移除。',
+			'cm_info' => '信息',
+			'cm_members_only_desc' => '只有成员可以阅读。如需更改谁可以加入，请关闭“包含在我的订阅中”。',
+			'cm_members_only_read' => '只有成员可以阅读。',
+			'cm_access_locked' => '如需更改谁可以加入，请关闭“包含在我的订阅中”。',
+			'cm_open_settings' => '打开设置',
+			'cm_codes_ready' => ({required Object number, required Object total}) => '订阅者邀请可用 ${number}/${total}',
+			'cm_codes_ready_desc' => '订阅者加入时由 YakiPro 发放。这里不会列出，因为分享其中一个会让人无需付费就能加入。',
+			'cm_invite_free' => '免费邀请某人',
+			'cm_plans_unknown' => '无法检查你的订阅，因此没有删除任何内容。请重试。',
+			'cm_still_in_plans' => ({required Object name}) => '${name} 已删除，但仍在你的订阅中',
+			'cm_still_in_plans_desc' => '你的订阅页面可能仍会显示它。请重试以将其移除。',
+			'cm_load_failed' => '无法加载社区',
+			'cm_actions' => ({required Object name}) => '对 ${name} 的操作',
 			_ => null,
 		};
 	}

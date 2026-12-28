@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../models/creator_community.dart';
+import '../../../utils/theme/glass_settings.dart';
 import '../../../utils/utils.dart';
 import '../../widgets/common_thumbnail.dart';
 
@@ -261,6 +263,94 @@ class CommunityRowText extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Without [onChanged] it is shown but locked.
+class CommunitySwitch extends StatelessWidget {
+  const CommunitySwitch({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final toggle = GlassSwitch(
+      value: value,
+      onChanged: onChanged ?? (_) {},
+      useOwnLayer: true,
+      settings: GlassSettings.glassSwitch(context),
+      activeColor: Theme.of(context).primaryColor,
+      semanticLabel: label,
+    );
+    if (onChanged != null) return toggle;
+    // The switch itself cannot tell a screen reader that it is locked.
+    return Semantics(
+      label: label,
+      toggled: value,
+      enabled: false,
+      excludeSemantics: true,
+      child: IgnorePointer(
+        child: Opacity(opacity: kCommunityLockedOpacity, child: toggle),
+      ),
+    );
+  }
+}
+
+/// One of several choices, as a card with a radio button.
+class CommunityOption extends StatelessWidget {
+  const CommunityOption({
+    super.key,
+    required this.isSelected,
+    required this.onTap,
+    required this.child,
+  });
+
+  final bool isSelected;
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final radius = BorderRadius.circular(16);
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: isSelected,
+      child: InkWell(
+        borderRadius: radius,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: theme.cardColor,
+            borderRadius: radius,
+            border: Border.all(
+              color: isSelected ? theme.primaryColor : theme.dividerColor,
+              width: isSelected ? 1 : 0.5,
+            ),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 11,
+            children: [
+              Icon(
+                isSelected ? LucideIcons.circleDot : LucideIcons.circle,
+                size: 20,
+                color: isSelected ? theme.primaryColor : theme.highlightColor,
+              ),
+              Expanded(child: child),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

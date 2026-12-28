@@ -22,7 +22,10 @@ class RelayCommunities {
 
 /// Finds the communities the user manages, straight from their relays.
 class CreatorCommunitiesRepository {
-  CreatorCommunitiesRepository({GroupRelayService? relays}) {
+  CreatorCommunitiesRepository({
+    GroupRelayService? relays,
+    GroupsListService? lists,
+  }) : _givenLists = lists {
     this.relays =
         relays ??
         GroupRelayService(
@@ -40,17 +43,23 @@ class CreatorCommunitiesRepository {
   final Set<String> _signInRelays = {};
   bool _isDisposed = false;
 
-  late final GroupsListService lists = GroupsListService(
-    fetch: _fetchList,
-    cached: _cachedList,
-    save: nc.db.saveEvent,
-    publish: (event) => NostrFunctionsRepository.sendEvent(
-      event: event,
-      setProgress: false,
-      relays: {...constantRelays, ...currentUserRelayList.writes}.toList(),
-      relyOnUnsentEvents: false,
-    ),
-  );
+  bool get isDisposed => _isDisposed;
+
+  final GroupsListService? _givenLists;
+
+  late final GroupsListService lists =
+      _givenLists ??
+      GroupsListService(
+        fetch: _fetchList,
+        cached: _cachedList,
+        save: nc.db.saveEvent,
+        publish: (event) => NostrFunctionsRepository.sendEvent(
+          event: event,
+          setProgress: false,
+          relays: {...constantRelays, ...currentUserRelayList.writes}.toList(),
+          relyOnUnsentEvents: false,
+        ),
+      );
 
   static Future<GroupsListFetchResult> _fetchList(String pubkey) async {
     final result = await GroupsListService.coreFetch(
@@ -79,6 +88,13 @@ class CreatorCommunitiesRepository {
     if (before == GroupAuthStatus.signedIn) return true;
     if (before == GroupAuthStatus.failed) return relays.signIn(group);
     return (await relays.open(group)).auth != GroupAuthStatus.failed;
+  }
+
+  /// The user chose to manage a community here, so its relay may ask who they
+  /// are. After a refusal this asks again.
+  Future<bool> signInToManage(GroupId groupId) {
+    allowSignIn(groupId.relay);
+    return _signInIfAllowed(groupId.relay);
   }
 
   Future<GroupsList?> loadGroupsList(String pubkey) async =>

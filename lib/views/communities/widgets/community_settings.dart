@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../models/creator_community.dart';
-import '../../../utils/theme/glass_settings.dart';
 import '../../../utils/utils.dart';
 import '../../widgets/adaptive_modal.dart';
 import '../../widgets/modal_sheet_container.dart';
@@ -134,30 +132,7 @@ class _SwitchRow extends StatelessWidget {
   Widget build(BuildContext context) => _SettingRow(
     title: title,
     subtitle: subtitle,
-    trailing: onChanged == null
-        // The switch itself cannot tell a screen reader that it is locked.
-        ? Semantics(
-            label: title,
-            toggled: value,
-            enabled: false,
-            excludeSemantics: true,
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: kCommunityLockedOpacity,
-                child: _toggle(context),
-              ),
-            ),
-          )
-        : _toggle(context),
-  );
-
-  Widget _toggle(BuildContext context) => GlassSwitch(
-    value: value,
-    onChanged: onChanged ?? (_) {},
-    useOwnLayer: true,
-    settings: GlassSettings.glassSwitch(context),
-    activeColor: Theme.of(context).primaryColor,
-    semanticLabel: title,
+    trailing: CommunitySwitch(label: title, value: value, onChanged: onChanged),
   );
 }
 
@@ -276,57 +251,27 @@ class _GraceDaysSheet extends StatelessWidget {
 
   Widget _option(BuildContext context, int days) {
     final theme = Theme.of(context);
-    final isSelected = days == selected;
-    final radius = BorderRadius.circular(16);
-    return Semantics(
-      inMutuallyExclusiveGroup: true,
-      checked: isSelected,
-      child: InkWell(
-        borderRadius: radius,
-        onTap: () => Navigator.of(context).pop(days),
-        child: Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-            color: theme.cardColor,
-            borderRadius: radius,
-            border: Border.all(
-              color: isSelected ? theme.primaryColor : theme.dividerColor,
-              width: isSelected ? 1 : 0.5,
+    return CommunityOption(
+      isSelected: days == selected,
+      onTap: () => Navigator.of(context).pop(days),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
+        children: [
+          Text(
+            communityGraceDaysLabel(context, days),
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w700,
             ),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 11,
-            children: [
-              Icon(
-                isSelected ? LucideIcons.circleDot : LucideIcons.circle,
-                size: 20,
-                color: isSelected ? theme.primaryColor : theme.highlightColor,
+          if (days == 0)
+            Text(
+              context.t.cm_right_away_desc,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.highlightColor,
               ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 4,
-                  children: [
-                    Text(
-                      communityGraceDaysLabel(context, days),
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    if (days == 0)
-                      Text(
-                        context.t.cm_right_away_desc,
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: theme.highlightColor,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+            ),
+        ],
       ),
     );
   }

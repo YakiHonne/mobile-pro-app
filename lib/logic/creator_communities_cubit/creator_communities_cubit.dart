@@ -7,10 +7,12 @@ import 'package:nostr_core_enhanced/nostr/nostr.dart';
 
 import '../../models/creator_community.dart';
 import '../../models/creator_community_data.dart';
+import '../../models/creator_plans.dart';
 import '../../repositories/creator_communities_api.dart';
 import '../../repositories/creator_communities_repository.dart';
 import '../../repositories/creator_plans_repository.dart';
 import '../../utils/utils.dart';
+import '../manage_community_cubit/manage_community_cubit.dart';
 
 part 'creator_communities_state.dart';
 
@@ -55,6 +57,10 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
   OwnPlans _plans = const OwnPlans.notLoaded();
   CreatorCommunitiesData? _data;
   int _generation = 0;
+  Set<String> _required = const {};
+
+  /// An answer that was on its way must not bring these back.
+  final Set<GroupId> _deleted = {};
 
   bool _wasLoaded = false;
 
@@ -66,9 +72,9 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
     final generation = ++_generation;
     bool isCurrent() =>
         !isClosed && generation == _generation && _currentPubkey == pubkey;
-    final plans = await _plansRepository.load(pubkey);
+    final plans = await _loadPlans(pubkey);
     if (!isCurrent()) return;
-    if (plans.isKnown || !_plans.isKnown) _plans = plans;
+    _usePlans(plans, pubkey);
     _emit(const {});
     await _loadMissingDetails(isCurrent);
     if (isCurrent()) _emit(const {}, isLoading: false);
@@ -94,7 +100,7 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
 
     emit(state.copyWith(isLoading: true));
     final asked = <String, Future<void>>{};
-    final required = <String>{};
+    final required = _required = <String>{};
 
     Future<void> ask(String relay) => asked.putIfAbsent(relay, () async {
       final result = await _repository.managedBy(pubkey, relay);
@@ -119,9 +125,9 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
     }
 
     Future<void> askPlans() async {
-      final plans = await _plansRepository.load(pubkey);
+      final plans = await _loadPlans(pubkey);
       if (!isCurrent()) return;
-      if (plans.isKnown || !_plans.isKnown) _plans = plans;
+      _usePlans(plans, pubkey);
       _emit(required);
       await askAll(_included.map((g) => g.relay));
     }
@@ -170,6 +176,41 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
     _emit(required, isLoading: false);
   }
 
+  /// Sends plans that were signed when a community was deleted but did not
+  /// reach the relays, unless the user saved newer ones since.
+  Future<OwnPlans> _loadPlans(String pubkey) async {
+    final loaded = await _plansRepository.load(pubkey);
+    if (!loaded.isKnown || currentSigner?.getPublicKey() != pubkey) {
+      return loaded;
+    }
+    final saved = localDatabaseRepository.getPendingPlans(pubkey);
+    if (saved == null) return loaded;
+    final pending = _plansRepository.pendingOf(pubkey);
+    if (pending != null && loaded.plans?.event.id == pending.id) {
+      try {
+        if (!await _plansRepository.publish(pending)) return loaded;
+      } catch (e) {
+        _logError(e);
+        return loaded;
+      }
+    }
+    // Another deletion can have saved its own in the meantime.
+    if (localDatabaseRepository.getPendingPlans(pubkey) == saved) {
+      await localDatabaseRepository.setPendingPlans(pubkey, null);
+    }
+    return loaded;
+  }
+
+  /// A slow answer must not bring back plans that were replaced since.
+  void _usePlans(OwnPlans plans, String pubkey) {
+    final current = _plans.plans?.event;
+    if (current != null && current.pubkey == pubkey) {
+      final next = plans.plans?.event;
+      if (next == null || next.createdAt < current.createdAt) return;
+    }
+    if (plans.isKnown || !_plans.isKnown) _plans = plans;
+  }
+
   static void _logError(Object e) =>
       lg.i('CreatorCommunitiesCubit.load: ${e.runtimeType}');
 
@@ -202,6 +243,51 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
     }
   }
 
+  ManageCommunityCubit manage(CreatorCommunity community) {
+    final groupId = community.groupId;
+    return ManageCommunityCubit(
+      community: community,
+      repository: _repository,
+      plans: _plansRepository,
+      isForSubscribers: () =>
+          state.communities
+              .where((c) => c.groupId == groupId)
+              .firstOrNull
+              ?.isForSubscribers ??
+          community.isForSubscribers,
+      knownPlans: () => _plans.isKnown ? _plans : null,
+      onChanged: _update,
+      onDeleted: _remove,
+      onPlansPublished: _replacePlans,
+    );
+  }
+
+  void _update(GroupId groupId, {GroupInfo? info, int? membersCount}) {
+    if (isClosed) return;
+    CreatorCommunity updated(CreatorCommunity community) =>
+        community.groupId == groupId
+        ? community.withDetails(info: info, membersCount: membersCount)
+        : community;
+    for (final relay in _byRelay.keys.toList()) {
+      _byRelay[relay] = _byRelay[relay]!.map(updated).toList();
+    }
+    _extraDetails.updateAll((_, community) => updated(community));
+    _emit(_required);
+  }
+
+  void _remove(GroupId groupId) {
+    if (isClosed) return;
+    _deleted.add(groupId);
+    emit(state.copyWith(deleted: {..._deleted}));
+    _emit(_required);
+  }
+
+  void _replacePlans(CreatorPlans plans) {
+    if (isClosed) return;
+    _plans = OwnPlans.loaded(plans);
+    _emit(_required);
+  }
+
   void hideBanner() {
     _hiddenBanners.add(_currentPubkey);
     emit(state.copyWith(isBannerHidden: true));
@@ -220,7 +306,9 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
   void _emit(Set<String> required, {bool? isLoading}) {
     final all = {
       for (final list in _byRelay.values)
-        for (final community in list) community.groupId: community,
+        for (final community in list)
+          if (!_deleted.contains(community.groupId))
+            community.groupId: community,
     };
     emit(
       state.copyWith(

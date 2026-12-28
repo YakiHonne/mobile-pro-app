@@ -204,6 +204,8 @@ class LocalDatabaseRepository {
   static const String _unsentEvents = 'unsent_events';
   static const String _unsentEventsPubkeys = 'unsent_events_pubkeys';
   static const String _appViewConfig = 'app_view_config';
+  static const String _pendingPlans = 'pending_plans';
+  static const String _sharedInviteCodes = 'shared_invite_codes';
   static const String _mediaManager = 'media_manager';
 
   // Features & Services
@@ -1109,6 +1111,30 @@ class LocalDatabaseRepository {
   // ==================================================
   // CONTENT & COMMUNICATION
   // ==================================================
+
+  /// Invite codes made here to share. Codes kept for subscribers look the same,
+  /// so this is the only way to tell them apart.
+  List<String> getSharedInviteCodes(String pubkey, String community) =>
+      _getPrefsData<List<String>>('$pubkey-$_sharedInviteCodes-$community') ??
+      const [];
+
+  Future<void> setSharedInviteCodes(
+    String pubkey,
+    String community,
+    List<String> codes,
+  ) async {
+    await _setPrefsData('$pubkey-$_sharedInviteCodes-$community', codes);
+  }
+
+  /// A signed kind 30164 that still has to reach the relays.
+  String? getPendingPlans(String pubkey) =>
+      _getPrefsData<String>('$pubkey-$_pendingPlans');
+
+  Future<void> setPendingPlans(String pubkey, String? event) async {
+    event == null
+        ? await prefs.remove('$pubkey-$_pendingPlans')
+        : await _setPrefsData('$pubkey-$_pendingPlans', event);
+  }
 
   /// App view config
   String? getAppViewConfig(String pubkey) {

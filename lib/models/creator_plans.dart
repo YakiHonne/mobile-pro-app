@@ -87,6 +87,15 @@ class CreatorPlans extends Equatable {
         if (tag.isNotEmpty && !_pricingTags.contains(tag.first)) [...tag],
   ];
 
+  /// Every other tag is kept, also the ones this app does not know.
+  List<List<String>> tagsWithoutCommunity(GroupId groupId) => [
+    for (final tag in event.tags)
+      if (tag.length < 3 ||
+          tag[0] != 'group' ||
+          GroupId(tag[1], tag[2]) != groupId)
+        [...tag],
+  ];
+
   /// Later than the event it replaces: relays keep the older one otherwise.
   static Event replacing(
     CreatorPlans? current, {

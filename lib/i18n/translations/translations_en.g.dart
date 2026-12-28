@@ -3376,6 +3376,204 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// en: 'Chat with your members there'
 	String get cm_open_yakihonne_desc => 'Chat with your members there';
+
+	/// en: 'Access'
+	String get cm_access => 'Access';
+
+	/// en: 'Invites'
+	String get cm_invites => 'Invites';
+
+	/// en: 'Delete community'
+	String get cm_delete => 'Delete community';
+
+	/// en: 'Delete {{name}}?'
+	String cm_delete_title({required Object name}) => 'Delete ${name}?';
+
+	/// en: 'It disappears for everyone, with all its messages. This can’t be undone.'
+	String get cm_delete_desc => 'It disappears for everyone, with all its messages. This can’t be undone.';
+
+	/// en: 'Changes saved'
+	String get cm_saved => 'Changes saved';
+
+	/// en: 'Community deleted'
+	String get cm_deleted => 'Community deleted';
+
+	/// en: 'About'
+	String get cm_about => 'About';
+
+	/// en: 'Pictures are uploaded to your media server, like your profile picture.'
+	String get cm_pictures_note => 'Pictures are uploaded to your media server, like your profile picture.';
+
+	/// en: 'Add a banner'
+	String get cm_add_banner => 'Add a banner';
+
+	/// en: 'Add a picture'
+	String get cm_add_picture => 'Add a picture';
+
+	/// en: 'Members only'
+	String get cm_members_only => 'Members only';
+
+	/// en: 'Members can post'
+	String get cm_members_can_post => 'Members can post';
+
+	/// en: 'Polls'
+	String get cm_polls => 'Polls';
+
+	/// en: 'Events'
+	String get cm_events => 'Events';
+
+	/// en: 'Zap goals'
+	String get cm_zap_goals => 'Zap goals';
+
+	/// en: 'Reactions'
+	String get cm_reactions => 'Reactions';
+
+	/// en: 'Make it public?'
+	String get cm_make_public_title => 'Make it public?';
+
+	/// en: 'Everyone will be able to read it, including older messages.'
+	String get cm_make_public_desc => 'Everyone will be able to read it, including older messages.';
+
+	/// en: 'Make public'
+	String get cm_make_public => 'Make public';
+
+	/// en: 'Anyone can read. Joining needs an invite link.'
+	String get cm_invite_only_desc => 'Anyone can read. Joining needs an invite link.';
+
+	/// en: 'Anyone can read and join.'
+	String get cm_public_desc => 'Anyone can read and join.';
+
+	/// en: 'Add someone: name or npub'
+	String get cm_add_person => 'Add someone: name or npub';
+
+	/// en: 'Add {{name}}?'
+	String cm_add_title({required Object name}) => 'Add ${name}?';
+
+	/// en: 'They become a member right away.'
+	String get cm_add_desc => 'They become a member right away.';
+
+	/// en: '{{name}} is a member now'
+	String cm_member_added({required Object name}) => '${name} is a member now';
+
+	/// en: 'Make {{name}} an admin?'
+	String cm_make_admin_title({required Object name}) => 'Make ${name} an admin?';
+
+	/// en: 'Admins can change roles, remove people and delete the community.'
+	String get cm_make_admin_desc => 'Admins can change roles, remove people and delete the community.';
+
+	/// en: 'Make admin'
+	String get cm_make_admin => 'Make admin';
+
+	/// en: 'Make moderator'
+	String get cm_make_moderator => 'Make moderator';
+
+	/// en: 'Remove role'
+	String get cm_remove_role => 'Remove role';
+
+	/// en: 'Remove from community'
+	String get cm_remove_member => 'Remove from community';
+
+	/// en: 'Remove {{name}}?'
+	String cm_remove_member_title({required Object name}) => 'Remove ${name}?';
+
+	/// en: 'They can’t come back with an invite. Someone who manages the community has to add them.'
+	String get cm_remove_member_desc => 'They can’t come back with an invite. Someone who manages the community has to add them.';
+
+	/// en: '{{name}} was removed'
+	String cm_member_removed({required Object name}) => '${name} was removed';
+
+	/// en: 'Role changed'
+	String get cm_role_changed => 'Role changed';
+
+	/// en: 'Anyone can join'
+	String get cm_invites_public => 'Anyone can join';
+
+	/// en: 'A public community doesn’t need invites. To use them, change it to invite only in Access.'
+	String get cm_invites_public_desc => 'A public community doesn’t need invites. To use them, change it to invite only in Access.';
+
+	/// en: 'Each link works once. Whoever opens it can join right away.'
+	String get cm_invites_desc => 'Each link works once. Whoever opens it can join right away.';
+
+	/// en: 'New invite link'
+	String get cm_new_link => 'New invite link';
+
+	/// en: 'The invites couldn’t be loaded'
+	String get cm_invites_failed => 'The invites couldn’t be loaded';
+
+	/// en: 'No invite links yet'
+	String get cm_no_invites => 'No invite links yet';
+
+	/// en: 'That didn’t work. Please try again.'
+	String get cm_action_failed => 'That didn’t work. Please try again.';
+
+	/// en: 'Invite link copied. It works once.'
+	String get cm_invite_copied => 'Invite link copied. It works once.';
+
+	/// en: 'Created {{date}}'
+	String cm_created_on({required Object date}) => 'Created ${date}';
+
+	/// en: 'The relay refused this.'
+	String get cm_refused => 'The relay refused this.';
+
+	/// en: 'Sign in to this relay first'
+	String get cm_sign_in_needed => 'Sign in to this relay first';
+
+	/// en: 'The relay didn’t answer. Please try again.'
+	String get cm_no_answer => 'The relay didn’t answer. Please try again.';
+
+	/// en: 'You can’t do this. Your role may have changed.'
+	String get cm_not_allowed => 'You can’t do this. Your role may have changed.';
+
+	/// en: 'Already a member'
+	String get cm_already_member => 'Already a member';
+
+	/// en: 'Admin'
+	String get cm_admin => 'Admin';
+
+	/// en: 'Moderator'
+	String get cm_moderator => 'Moderator';
+
+	/// en: 'It disappears for everyone, with all its messages. This can’t be undone. It is also taken out of your subscription.'
+	String get cm_delete_sub_desc => 'It disappears for everyone, with all its messages. This can’t be undone. It is also taken out of your subscription.';
+
+	/// en: 'Info'
+	String get cm_info => 'Info';
+
+	/// en: 'Only members can read it. To change who can join, turn off “Part of my subscription”.'
+	String get cm_members_only_desc => 'Only members can read it. To change who can join, turn off “Part of my subscription”.';
+
+	/// en: 'Only members can read it.'
+	String get cm_members_only_read => 'Only members can read it.';
+
+	/// en: 'To change who can join, turn off “Part of my subscription”.'
+	String get cm_access_locked => 'To change who can join, turn off “Part of my subscription”.';
+
+	/// en: 'Open settings'
+	String get cm_open_settings => 'Open settings';
+
+	/// en: '{{number}} of {{total}} invites ready for subscribers'
+	String cm_codes_ready({required Object number, required Object total}) => '${number} of ${total} invites ready for subscribers';
+
+	/// en: 'YakiPro gives them out when a subscriber joins. They aren’t listed here, because sharing one lets someone in without paying.'
+	String get cm_codes_ready_desc => 'YakiPro gives them out when a subscriber joins. They aren’t listed here, because sharing one lets someone in without paying.';
+
+	/// en: 'Invite someone for free'
+	String get cm_invite_free => 'Invite someone for free';
+
+	/// en: 'Your subscription couldn’t be checked, so nothing was deleted. Please try again.'
+	String get cm_plans_unknown => 'Your subscription couldn’t be checked, so nothing was deleted. Please try again.';
+
+	/// en: '{{name}} is deleted, but still in your subscription'
+	String cm_still_in_plans({required Object name}) => '${name} is deleted, but still in your subscription';
+
+	/// en: 'Your subscribe page may still show it. Try again to take it out.'
+	String get cm_still_in_plans_desc => 'Your subscribe page may still show it. Try again to take it out.';
+
+	/// en: 'The community couldn’t be loaded'
+	String get cm_load_failed => 'The community couldn’t be loaded';
+
+	/// en: 'Actions for {{name}}'
+	String cm_actions({required Object name}) => 'Actions for ${name}';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -4502,6 +4700,72 @@ extension on Translations {
 			'cm_manage' => 'Manage community',
 			'cm_open_yakihonne' => 'Open in YakiHonne',
 			'cm_open_yakihonne_desc' => 'Chat with your members there',
+			'cm_access' => 'Access',
+			'cm_invites' => 'Invites',
+			'cm_delete' => 'Delete community',
+			'cm_delete_title' => ({required Object name}) => 'Delete ${name}?',
+			'cm_delete_desc' => 'It disappears for everyone, with all its messages. This can’t be undone.',
+			'cm_saved' => 'Changes saved',
+			'cm_deleted' => 'Community deleted',
+			'cm_about' => 'About',
+			'cm_pictures_note' => 'Pictures are uploaded to your media server, like your profile picture.',
+			'cm_add_banner' => 'Add a banner',
+			'cm_add_picture' => 'Add a picture',
+			'cm_members_only' => 'Members only',
+			'cm_members_can_post' => 'Members can post',
+			'cm_polls' => 'Polls',
+			'cm_events' => 'Events',
+			'cm_zap_goals' => 'Zap goals',
+			'cm_reactions' => 'Reactions',
+			'cm_make_public_title' => 'Make it public?',
+			'cm_make_public_desc' => 'Everyone will be able to read it, including older messages.',
+			'cm_make_public' => 'Make public',
+			'cm_invite_only_desc' => 'Anyone can read. Joining needs an invite link.',
+			'cm_public_desc' => 'Anyone can read and join.',
+			'cm_add_person' => 'Add someone: name or npub',
+			'cm_add_title' => ({required Object name}) => 'Add ${name}?',
+			'cm_add_desc' => 'They become a member right away.',
+			'cm_member_added' => ({required Object name}) => '${name} is a member now',
+			'cm_make_admin_title' => ({required Object name}) => 'Make ${name} an admin?',
+			'cm_make_admin_desc' => 'Admins can change roles, remove people and delete the community.',
+			'cm_make_admin' => 'Make admin',
+			'cm_make_moderator' => 'Make moderator',
+			'cm_remove_role' => 'Remove role',
+			'cm_remove_member' => 'Remove from community',
+			'cm_remove_member_title' => ({required Object name}) => 'Remove ${name}?',
+			'cm_remove_member_desc' => 'They can’t come back with an invite. Someone who manages the community has to add them.',
+			'cm_member_removed' => ({required Object name}) => '${name} was removed',
+			'cm_role_changed' => 'Role changed',
+			'cm_invites_public' => 'Anyone can join',
+			'cm_invites_public_desc' => 'A public community doesn’t need invites. To use them, change it to invite only in Access.',
+			'cm_invites_desc' => 'Each link works once. Whoever opens it can join right away.',
+			'cm_new_link' => 'New invite link',
+			'cm_invites_failed' => 'The invites couldn’t be loaded',
+			'cm_no_invites' => 'No invite links yet',
+			'cm_action_failed' => 'That didn’t work. Please try again.',
+			'cm_invite_copied' => 'Invite link copied. It works once.',
+			'cm_created_on' => ({required Object date}) => 'Created ${date}',
+			'cm_refused' => 'The relay refused this.',
+			'cm_sign_in_needed' => 'Sign in to this relay first',
+			'cm_no_answer' => 'The relay didn’t answer. Please try again.',
+			'cm_not_allowed' => 'You can’t do this. Your role may have changed.',
+			'cm_already_member' => 'Already a member',
+			'cm_admin' => 'Admin',
+			'cm_moderator' => 'Moderator',
+			'cm_delete_sub_desc' => 'It disappears for everyone, with all its messages. This can’t be undone. It is also taken out of your subscription.',
+			'cm_info' => 'Info',
+			'cm_members_only_desc' => 'Only members can read it. To change who can join, turn off “Part of my subscription”.',
+			'cm_members_only_read' => 'Only members can read it.',
+			'cm_access_locked' => 'To change who can join, turn off “Part of my subscription”.',
+			'cm_open_settings' => 'Open settings',
+			'cm_codes_ready' => ({required Object number, required Object total}) => '${number} of ${total} invites ready for subscribers',
+			'cm_codes_ready_desc' => 'YakiPro gives them out when a subscriber joins. They aren’t listed here, because sharing one lets someone in without paying.',
+			'cm_invite_free' => 'Invite someone for free',
+			'cm_plans_unknown' => 'Your subscription couldn’t be checked, so nothing was deleted. Please try again.',
+			'cm_still_in_plans' => ({required Object name}) => '${name} is deleted, but still in your subscription',
+			'cm_still_in_plans_desc' => 'Your subscribe page may still show it. Try again to take it out.',
+			'cm_load_failed' => 'The community couldn’t be loaded',
+			'cm_actions' => ({required Object name}) => 'Actions for ${name}',
 			_ => null,
 		};
 	}

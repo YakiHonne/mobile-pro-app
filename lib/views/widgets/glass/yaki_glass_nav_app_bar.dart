@@ -17,6 +17,7 @@ class YakiGlassNavAppBar extends StatelessWidget
   const YakiGlassNavAppBar({
     super.key,
     required this.title,
+    this.subtitle,
     this.onBack,
     this.leadingIcon = LucideIcons.chevronLeft,
     this.actions,
@@ -28,6 +29,7 @@ class YakiGlassNavAppBar extends StatelessWidget
   });
 
   final String title;
+  final String? subtitle;
   final VoidCallback? onBack;
 
   /// Icon shown in the leading button. Defaults to a back chevron; pass
@@ -66,7 +68,11 @@ class YakiGlassNavAppBar extends StatelessWidget
         ),
       ),
       title: showsTitle
-          ? YakiGlassTitlePill(title: title, style: titleStyle)
+          ? YakiGlassTitlePill(
+              title: title,
+              subtitle: subtitle,
+              style: titleStyle,
+            )
           : null,
       // Balance the leading button so the title stays centred.
       actions: [
