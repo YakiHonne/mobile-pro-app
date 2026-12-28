@@ -720,4 +720,88 @@ void main() {
     expect(cubit.state.included, isEmpty);
     await manage.close();
   });
+
+  group('a community made here', () {
+    CreatorCommunity made(String id, {bool isForSubscribers = false}) {
+      final groupId = GroupId(id, relay.url);
+      return CreatorCommunity(
+        groupId: groupId,
+        info: GroupInfo(groupId: groupId, name: 'Made here'),
+        isForSubscribers: isForSubscribers,
+      );
+    }
+
+    test('stays while an older answer comes in', () async {
+      addCommunity('old', name: 'Old');
+      listDelay = const Duration(milliseconds: 200);
+      final cubit = await load(
+        start: (cubit) async {
+          final loading = cubit.load();
+          final create = cubit.create();
+          create.onCreated(made('new'));
+          expect(cubit.state.communities.single.name, 'Made here');
+          await loading;
+          await create.close();
+        },
+      );
+      expect(cubit.state.communities.map((c) => c.name), ['Made here', 'Old']);
+    });
+
+    test('follows the relay after the next load', () async {
+      final cubit = await load();
+      final create = cubit.create()..onCreated(made('new'));
+      final manage = cubit.manage(made('new'));
+      manage.onChanged(made('new').groupId, membersCount: 4);
+      expect(cubit.state.communities.single.membersCount, 4);
+      addCommunity('new', name: 'From the relay');
+      await cubit.load();
+      expect(cubit.state.communities.single.name, 'From the relay');
+      relay.stored.clear();
+      await cubit.load();
+      expect(cubit.state.communities, isEmpty);
+      await create.close();
+      await manage.close();
+    });
+
+    test('for subscribers gets its numbers and can be deleted', () async {
+      final cubit = await load();
+      final calls = apiCalls;
+      final create = cubit.create();
+      final groupId = made('s').groupId;
+      create.onPlansPublished(
+        CreatorPlans(
+          Event.withoutSignature(
+            kind: 30164,
+            pubkey: me,
+            content: '',
+            createdAt: 9,
+            tags: [
+              ['group', groupId.id, groupId.relay],
+            ],
+          ),
+        ),
+      );
+      addCommunity('s', name: 'Studio');
+      apiBody = {
+        'communities': [apiCommunity('s')],
+      };
+      create.onCreated(made('s', isForSubscribers: true));
+      expect(cubit.state.communities.single.isForSubscribers, isTrue);
+      await eventually(
+        () => cubit.state.communities.single.data?.freeCodes == 10,
+      );
+      expect(apiCalls, calls + 1);
+      final manage = cubit.manage(made('s'))..onDeleted(groupId);
+      expect(cubit.state.communities, isEmpty);
+      await create.close();
+      await manage.close();
+    });
+
+    test('that was left half made is looked up again', () async {
+      final cubit = await load();
+      final calls = apiCalls;
+      cubit.create().onLeftUnfinished();
+      await eventually(() => apiCalls > calls && !cubit.state.isLoading);
+    });
+  });
 }

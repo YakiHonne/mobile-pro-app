@@ -47,6 +47,9 @@ class CreatorPlans extends Equatable {
   bool hasPrices(String method) =>
       event.tags.any((t) => t.length > 1 && t[0] == 'price' && t[1] == method);
 
+  bool get hasAnyPrice =>
+      event.tags.any((t) => t.length > 1 && t[0] == 'price');
+
   /// Communities that are part of the subscription.
   Set<GroupId> get communities => {
     for (final t in event.tags)
@@ -94,6 +97,11 @@ class CreatorPlans extends Equatable {
           tag[0] != 'group' ||
           GroupId(tag[1], tag[2]) != groupId)
         [...tag],
+  ];
+
+  List<List<String>> tagsWithCommunity(GroupId groupId) => [
+    ...tagsWithoutCommunity(groupId),
+    ['group', groupId.id, groupId.relay],
   ];
 
   /// Later than the event it replaces: relays keep the older one otherwise.

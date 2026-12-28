@@ -1183,6 +1183,40 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_still_in_plans_desc => '你的订阅页面可能仍会显示它。请重试以将其移除。';
 	@override String get cm_load_failed => '无法加载社区';
 	@override String cm_actions({required Object name}) => '对 ${name} 的操作';
+	@override String get cm_create_title => '创建社区';
+	@override String cm_step_basics({required Object index, required Object total}) => '第 ${index}/${total} 步：基本信息';
+	@override String cm_step_access({required Object index, required Object total}) => '第 ${index}/${total} 步：访问权限';
+	@override String cm_step_relay({required Object index, required Object total}) => '第 ${index}/${total} 步：中继';
+	@override String cm_step_review({required Object index, required Object total}) => '第 ${index}/${total} 步：确认';
+	@override String get cm_subscribers_desc => '只有你的付费订阅者可以阅读和发布。他们凭订阅加入。';
+	@override String get cm_needs_plans => '你需要先有订阅方案。';
+	@override String get cm_set_up_plans => '设置方案';
+	@override String get cm_own_plans_failed => '无法加载你的方案。点按重试。';
+	@override String get cm_not_in_plans => '社区已创建，但尚未加入你的方案。点按“创建社区”即可完成。';
+	@override String get cm_relay_premium => 'YakiHonne 的高级中继，推荐使用。';
+	@override String get cm_relay_yours => '来自你的某个社区。';
+	@override String get cm_relay_can => '你可以在此创建';
+	@override String get cm_relay_asks => '创建时由中继决定';
+	@override String get cm_relay_invite => '需要此中继的邀请';
+	@override String get cm_relay_plan => '需要付费方案';
+	@override String get cm_relay_no_groups => '此中继不支持社区';
+	@override String get cm_relay_no_subs => '不支持订阅';
+	@override String get cm_relay_offline => '中继没有响应';
+	@override String get cm_see_plans => '查看方案';
+	@override String get cm_relay => '中继';
+	@override String get cm_can_post_list => '消息、话题、投票、活动、打闪目标';
+	@override String cm_approve({required Object number}) => '签名器将请你批准 ${number} 个事件。完成前请保持应用打开。';
+	@override String cm_approve_more({required Object number}) => '签名器还将请你批准 ${number} 个事件。完成前请保持应用打开。';
+	@override String get cm_approve_one_more => '签名器还将请你批准 1 个事件。完成前请保持应用打开。';
+	@override String get cm_keep_open => '完成前请保持应用打开。';
+	@override String get cm_create => '创建社区';
+	@override String get cm_created => '你的社区已就绪';
+	@override String get cm_create_stopped => '操作中途停止。点按“创建社区”可从中断处继续。';
+	@override String get cm_create_refused => '此中继不允许你创建社区。';
+	@override String cm_sign_in_title({required Object relay}) => '登录 ${relay}？';
+	@override String get cm_sign_in_desc => '此中继需要先确认你的身份，才能让你创建社区。请在签名器中批准。';
+	@override String get cm_sign_in => '登录';
+	@override String get cm_not_now => '暂不';
 }
 
 /// The flat map containing all translations for locale <zh>.
@@ -2341,6 +2375,40 @@ extension on TranslationsZh {
 			'cm_still_in_plans_desc' => '你的订阅页面可能仍会显示它。请重试以将其移除。',
 			'cm_load_failed' => '无法加载社区',
 			'cm_actions' => ({required Object name}) => '对 ${name} 的操作',
+			'cm_create_title' => '创建社区',
+			'cm_step_basics' => ({required Object index, required Object total}) => '第 ${index}/${total} 步：基本信息',
+			'cm_step_access' => ({required Object index, required Object total}) => '第 ${index}/${total} 步：访问权限',
+			'cm_step_relay' => ({required Object index, required Object total}) => '第 ${index}/${total} 步：中继',
+			'cm_step_review' => ({required Object index, required Object total}) => '第 ${index}/${total} 步：确认',
+			'cm_subscribers_desc' => '只有你的付费订阅者可以阅读和发布。他们凭订阅加入。',
+			'cm_needs_plans' => '你需要先有订阅方案。',
+			'cm_set_up_plans' => '设置方案',
+			'cm_own_plans_failed' => '无法加载你的方案。点按重试。',
+			'cm_not_in_plans' => '社区已创建，但尚未加入你的方案。点按“创建社区”即可完成。',
+			'cm_relay_premium' => 'YakiHonne 的高级中继，推荐使用。',
+			'cm_relay_yours' => '来自你的某个社区。',
+			'cm_relay_can' => '你可以在此创建',
+			'cm_relay_asks' => '创建时由中继决定',
+			'cm_relay_invite' => '需要此中继的邀请',
+			'cm_relay_plan' => '需要付费方案',
+			'cm_relay_no_groups' => '此中继不支持社区',
+			'cm_relay_no_subs' => '不支持订阅',
+			'cm_relay_offline' => '中继没有响应',
+			'cm_see_plans' => '查看方案',
+			'cm_relay' => '中继',
+			'cm_can_post_list' => '消息、话题、投票、活动、打闪目标',
+			'cm_approve' => ({required Object number}) => '签名器将请你批准 ${number} 个事件。完成前请保持应用打开。',
+			'cm_approve_more' => ({required Object number}) => '签名器还将请你批准 ${number} 个事件。完成前请保持应用打开。',
+			'cm_approve_one_more' => '签名器还将请你批准 1 个事件。完成前请保持应用打开。',
+			'cm_keep_open' => '完成前请保持应用打开。',
+			'cm_create' => '创建社区',
+			'cm_created' => '你的社区已就绪',
+			'cm_create_stopped' => '操作中途停止。点按“创建社区”可从中断处继续。',
+			'cm_create_refused' => '此中继不允许你创建社区。',
+			'cm_sign_in_title' => ({required Object relay}) => '登录 ${relay}？',
+			'cm_sign_in_desc' => '此中继需要先确认你的身份，才能让你创建社区。请在签名器中批准。',
+			'cm_sign_in' => '登录',
+			'cm_not_now' => '暂不',
 			_ => null,
 		};
 	}

@@ -311,9 +311,13 @@ class CommunityOption extends StatelessWidget {
     required this.isSelected,
     required this.onTap,
     required this.child,
+    this.isLocked = false,
   });
 
   final bool isSelected;
+
+  /// Cannot be chosen; the card says why, and [onTap] can help.
+  final bool isLocked;
   final VoidCallback? onTap;
   final Widget child;
 
@@ -322,8 +326,10 @@ class CommunityOption extends StatelessWidget {
     final theme = Theme.of(context);
     final radius = BorderRadius.circular(16);
     return Semantics(
-      inMutuallyExclusiveGroup: true,
-      checked: isSelected,
+      inMutuallyExclusiveGroup: !isLocked,
+      checked: isLocked ? null : isSelected,
+      button: isLocked && onTap != null ? true : null,
+      enabled: onTap != null,
       child: InkWell(
         borderRadius: radius,
         onTap: onTap,
@@ -342,7 +348,11 @@ class CommunityOption extends StatelessWidget {
             spacing: 11,
             children: [
               Icon(
-                isSelected ? LucideIcons.circleDot : LucideIcons.circle,
+                isLocked
+                    ? LucideIcons.lock
+                    : isSelected
+                    ? LucideIcons.circleDot
+                    : LucideIcons.circle,
                 size: 20,
                 color: isSelected ? theme.primaryColor : theme.highlightColor,
               ),

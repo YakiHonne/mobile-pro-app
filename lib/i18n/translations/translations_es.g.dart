@@ -1183,6 +1183,40 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_still_in_plans_desc => 'Puede que tu página de suscripción aún la muestre. Reintenta para quitarla.';
 	@override String get cm_load_failed => 'No se pudo cargar la comunidad';
 	@override String cm_actions({required Object name}) => 'Acciones para ${name}';
+	@override String get cm_create_title => 'Crear una comunidad';
+	@override String cm_step_basics({required Object index, required Object total}) => 'Paso ${index} de ${total}: lo básico';
+	@override String cm_step_access({required Object index, required Object total}) => 'Paso ${index} de ${total}: acceso';
+	@override String cm_step_relay({required Object index, required Object total}) => 'Paso ${index} de ${total}: relé';
+	@override String cm_step_review({required Object index, required Object total}) => 'Paso ${index} de ${total}: revisión';
+	@override String get cm_subscribers_desc => 'Solo tus suscriptores de pago pueden leer y publicar. Se unen con su suscripción.';
+	@override String get cm_needs_plans => 'Primero necesitas planes de suscripción.';
+	@override String get cm_set_up_plans => 'Configurar planes';
+	@override String get cm_own_plans_failed => 'No se pudieron cargar tus planes. Toca para intentarlo de nuevo.';
+	@override String get cm_not_in_plans => 'Tu comunidad está creada, pero aún no está en tus planes. Toca Crear comunidad para terminar.';
+	@override String get cm_relay_premium => 'El relé premium de YakiHonne. Recomendado.';
+	@override String get cm_relay_yours => 'De una de tus comunidades.';
+	@override String get cm_relay_can => 'Puedes crear aquí';
+	@override String get cm_relay_asks => 'El relé responde al crear';
+	@override String get cm_relay_invite => 'Necesitas una invitación a este relé';
+	@override String get cm_relay_plan => 'Necesita un plan de pago';
+	@override String get cm_relay_no_groups => 'Este relé no admite comunidades';
+	@override String get cm_relay_no_subs => 'No funciona con suscripciones';
+	@override String get cm_relay_offline => 'El relé no responde';
+	@override String get cm_see_plans => 'Ver planes';
+	@override String get cm_relay => 'Relé';
+	@override String get cm_can_post_list => 'Mensajes, hilos, encuestas, eventos y metas de zaps';
+	@override String cm_approve({required Object number}) => 'Tu firmador te pedirá aprobar ${number} eventos. Mantén la app abierta hasta que termine.';
+	@override String cm_approve_more({required Object number}) => 'Tu firmador te pedirá aprobar ${number} eventos más. Mantén la app abierta hasta que termine.';
+	@override String get cm_approve_one_more => 'Tu firmador te pedirá aprobar 1 evento más. Mantén la app abierta hasta que termine.';
+	@override String get cm_keep_open => 'Mantén la app abierta hasta que termine.';
+	@override String get cm_create => 'Crear comunidad';
+	@override String get cm_created => 'Tu comunidad está lista';
+	@override String get cm_create_stopped => 'Se detuvo a mitad. Toca Crear comunidad para continuar donde se quedó.';
+	@override String get cm_create_refused => 'Este relé no te deja crear una comunidad.';
+	@override String cm_sign_in_title({required Object relay}) => '¿Iniciar sesión en ${relay}?';
+	@override String get cm_sign_in_desc => 'Este relé pregunta quién eres antes de dejarte crear una comunidad. Lo apruebas en tu firmador.';
+	@override String get cm_sign_in => 'Iniciar sesión';
+	@override String get cm_not_now => 'Ahora no';
 }
 
 /// The flat map containing all translations for locale <es>.
@@ -2341,6 +2375,40 @@ extension on TranslationsEs {
 			'cm_still_in_plans_desc' => 'Puede que tu página de suscripción aún la muestre. Reintenta para quitarla.',
 			'cm_load_failed' => 'No se pudo cargar la comunidad',
 			'cm_actions' => ({required Object name}) => 'Acciones para ${name}',
+			'cm_create_title' => 'Crear una comunidad',
+			'cm_step_basics' => ({required Object index, required Object total}) => 'Paso ${index} de ${total}: lo básico',
+			'cm_step_access' => ({required Object index, required Object total}) => 'Paso ${index} de ${total}: acceso',
+			'cm_step_relay' => ({required Object index, required Object total}) => 'Paso ${index} de ${total}: relé',
+			'cm_step_review' => ({required Object index, required Object total}) => 'Paso ${index} de ${total}: revisión',
+			'cm_subscribers_desc' => 'Solo tus suscriptores de pago pueden leer y publicar. Se unen con su suscripción.',
+			'cm_needs_plans' => 'Primero necesitas planes de suscripción.',
+			'cm_set_up_plans' => 'Configurar planes',
+			'cm_own_plans_failed' => 'No se pudieron cargar tus planes. Toca para intentarlo de nuevo.',
+			'cm_not_in_plans' => 'Tu comunidad está creada, pero aún no está en tus planes. Toca Crear comunidad para terminar.',
+			'cm_relay_premium' => 'El relé premium de YakiHonne. Recomendado.',
+			'cm_relay_yours' => 'De una de tus comunidades.',
+			'cm_relay_can' => 'Puedes crear aquí',
+			'cm_relay_asks' => 'El relé responde al crear',
+			'cm_relay_invite' => 'Necesitas una invitación a este relé',
+			'cm_relay_plan' => 'Necesita un plan de pago',
+			'cm_relay_no_groups' => 'Este relé no admite comunidades',
+			'cm_relay_no_subs' => 'No funciona con suscripciones',
+			'cm_relay_offline' => 'El relé no responde',
+			'cm_see_plans' => 'Ver planes',
+			'cm_relay' => 'Relé',
+			'cm_can_post_list' => 'Mensajes, hilos, encuestas, eventos y metas de zaps',
+			'cm_approve' => ({required Object number}) => 'Tu firmador te pedirá aprobar ${number} eventos. Mantén la app abierta hasta que termine.',
+			'cm_approve_more' => ({required Object number}) => 'Tu firmador te pedirá aprobar ${number} eventos más. Mantén la app abierta hasta que termine.',
+			'cm_approve_one_more' => 'Tu firmador te pedirá aprobar 1 evento más. Mantén la app abierta hasta que termine.',
+			'cm_keep_open' => 'Mantén la app abierta hasta que termine.',
+			'cm_create' => 'Crear comunidad',
+			'cm_created' => 'Tu comunidad está lista',
+			'cm_create_stopped' => 'Se detuvo a mitad. Toca Crear comunidad para continuar donde se quedó.',
+			'cm_create_refused' => 'Este relé no te deja crear una comunidad.',
+			'cm_sign_in_title' => ({required Object relay}) => '¿Iniciar sesión en ${relay}?',
+			'cm_sign_in_desc' => 'Este relé pregunta quién eres antes de dejarte crear una comunidad. Lo apruebas en tu firmador.',
+			'cm_sign_in' => 'Iniciar sesión',
+			'cm_not_now' => 'Ahora no',
 			_ => null,
 		};
 	}

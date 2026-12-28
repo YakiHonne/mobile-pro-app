@@ -10,6 +10,7 @@ import '../../../utils/theme/no_hover_theme.dart';
 import '../../../utils/utils.dart';
 import '../../communities/communities_tab.dart';
 import '../../communities/community_page.dart';
+import '../../communities/create_community_page.dart';
 import '../../pricing/pricing_screen.dart';
 import '../../subscription/widgets/subscription_section.dart';
 import '../../subscription/widgets/usage_section.dart';
@@ -119,10 +120,16 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
     );
   }
 
-  void _createCommunity() {
-    // An unknown user must not lock a paying creator out.
-    if (!(yakiProAuthCubit.state.user?.isActivePaidSub ?? true)) _openPricing();
-  }
+  void _createCommunity(CreatorCommunitiesCubit communities) =>
+      DesktopPaneNavigation.push(
+        context,
+        CreateCommunityPage.route(
+          communities,
+          onOpenPlans: () {
+            if (mounted) _tabs.animateTo(0);
+          },
+        ),
+      );
 
   void _openPricing() {
     DesktopPaneNavigation.push(context, PricingScreen.route());
@@ -159,7 +166,7 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
                   scrollController: _communitiesController,
                   topInset: contentTopInset,
                   bottomInset: insets?.bottomInset ?? kDefaultPadding * 2,
-                  onCreate: _createCommunity,
+                  onCreate: () => _createCommunity(communities),
                   onOpen: (community) => DesktopPaneNavigation.push(
                     context,
                     CommunityPage.route(community, communities),

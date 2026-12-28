@@ -12,6 +12,7 @@ import '../../repositories/creator_communities_api.dart';
 import '../../repositories/creator_communities_repository.dart';
 import '../../repositories/creator_plans_repository.dart';
 import '../../utils/utils.dart';
+import '../create_community_cubit/create_community_cubit.dart';
 import '../manage_community_cubit/manage_community_cubit.dart';
 
 part 'creator_communities_state.dart';
@@ -62,6 +63,9 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
   /// An answer that was on its way must not bring these back.
   final Set<GroupId> _deleted = {};
 
+  /// Made here, until the relay lists them.
+  final Map<GroupId, CreatorCommunity> _created = {};
+
   bool _wasLoaded = false;
 
   /// For the Plans tab: only what is in the subscription, without anything the
@@ -99,6 +103,7 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
         !isClosed && generation == _generation && _currentPubkey == pubkey;
 
     emit(state.copyWith(isLoading: true));
+    final createdBefore = _created.keys.toSet();
     final asked = <String, Future<void>>{};
     final required = _required = <String>{};
 
@@ -108,6 +113,9 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
       if (result.isReachable) {
         _unreachable.remove(relay);
         _byRelay[relay] = result.communities;
+        _created.removeWhere(
+          (id, _) => id.relay == relay && createdBefore.contains(id),
+        );
       } else {
         _unreachable.add(relay);
         if (result.communities.isNotEmpty) {
@@ -221,6 +229,7 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
     final known = {
       for (final list in _byRelay.values)
         for (final community in list) community.groupId,
+      ..._created.keys,
     };
     final byRelay = <String, List<String>>{};
     for (final groupId in _included) {
@@ -262,6 +271,25 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
     );
   }
 
+  CreateCommunityCubit create() => CreateCommunityCubit(
+    repository: _repository,
+    plans: _plansRepository,
+    api: _api,
+    premiumRelay: premiumRelay,
+    knownPlans: () => _plans.isKnown ? _plans : null,
+    onPlansPublished: _replacePlans,
+    onCreated: _add,
+    onLeftUnfinished: () => unawaited(load()),
+  );
+
+  void _add(CreatorCommunity community) {
+    if (isClosed) return;
+    _created[community.groupId] = community;
+    _emit(_required);
+    // Its numbers come from our API.
+    if (community.isForSubscribers) unawaited(load());
+  }
+
   void _update(GroupId groupId, {GroupInfo? info, int? membersCount}) {
     if (isClosed) return;
     CreatorCommunity updated(CreatorCommunity community) =>
@@ -272,6 +300,7 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
       _byRelay[relay] = _byRelay[relay]!.map(updated).toList();
     }
     _extraDetails.updateAll((_, community) => updated(community));
+    _created.updateAll((_, community) => updated(community));
     _emit(_required);
   }
 
@@ -305,7 +334,7 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
 
   void _emit(Set<String> required, {bool? isLoading}) {
     final all = {
-      for (final list in _byRelay.values)
+      for (final list in [_created.values, ..._byRelay.values])
         for (final community in list)
           if (!_deleted.contains(community.groupId))
             community.groupId: community,

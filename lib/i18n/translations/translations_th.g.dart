@@ -1177,6 +1177,40 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_still_in_plans_desc => 'หน้าสมัครรับของคุณอาจยังแสดงชุมชนนี้ ลองอีกครั้งเพื่อนำออก';
 	@override String get cm_load_failed => 'โหลดชุมชนไม่ได้';
 	@override String cm_actions({required Object name}) => 'การดำเนินการสำหรับ ${name}';
+	@override String get cm_create_title => 'สร้างชุมชน';
+	@override String cm_step_basics({required Object index, required Object total}) => 'ขั้นที่ ${index} จาก ${total}: ข้อมูลพื้นฐาน';
+	@override String cm_step_access({required Object index, required Object total}) => 'ขั้นที่ ${index} จาก ${total}: การเข้าถึง';
+	@override String cm_step_relay({required Object index, required Object total}) => 'ขั้นที่ ${index} จาก ${total}: รีเลย์';
+	@override String cm_step_review({required Object index, required Object total}) => 'ขั้นที่ ${index} จาก ${total}: ตรวจสอบ';
+	@override String get cm_subscribers_desc => 'เฉพาะผู้สมัครรับแบบชำระเงินของคุณเท่านั้นที่อ่านและโพสต์ได้ พวกเขาเข้าร่วมด้วยการสมัครรับของตน';
+	@override String get cm_needs_plans => 'คุณต้องมีแผนสมัครรับก่อน';
+	@override String get cm_set_up_plans => 'ตั้งค่าแผน';
+	@override String get cm_own_plans_failed => 'โหลดแผนของคุณไม่ได้ แตะเพื่อลองอีกครั้ง';
+	@override String get cm_not_in_plans => 'สร้างชุมชนของคุณแล้ว แต่ยังไม่อยู่ในแผนของคุณ แตะสร้างชุมชนเพื่อทำให้เสร็จ';
+	@override String get cm_relay_premium => 'รีเลย์พรีเมียมของ YakiHonne แนะนำ';
+	@override String get cm_relay_yours => 'จากชุมชนหนึ่งของคุณ';
+	@override String get cm_relay_can => 'คุณสร้างที่นี่ได้';
+	@override String get cm_relay_asks => 'รีเลย์จะตอบเมื่อคุณสร้าง';
+	@override String get cm_relay_invite => 'ต้องได้รับเชิญเข้ารีเลย์นี้';
+	@override String get cm_relay_plan => 'ต้องใช้แผนแบบชำระเงิน';
+	@override String get cm_relay_no_groups => 'รีเลย์นี้ไม่รองรับชุมชน';
+	@override String get cm_relay_no_subs => 'ใช้กับการสมัครรับไม่ได้';
+	@override String get cm_relay_offline => 'รีเลย์ไม่ตอบสนอง';
+	@override String get cm_see_plans => 'ดูแผน';
+	@override String get cm_relay => 'รีเลย์';
+	@override String get cm_can_post_list => 'ข้อความ เธรด โพล กิจกรรม เป้าหมาย zap';
+	@override String cm_approve({required Object number}) => 'แอปลงนามของคุณจะขอให้อนุมัติ ${number} รายการ เปิดแอปค้างไว้จนกว่าจะเสร็จ';
+	@override String cm_approve_more({required Object number}) => 'แอปลงนามของคุณจะขอให้อนุมัติอีก ${number} รายการ เปิดแอปค้างไว้จนกว่าจะเสร็จ';
+	@override String get cm_approve_one_more => 'แอปลงนามของคุณจะขอให้อนุมัติอีก 1 รายการ เปิดแอปค้างไว้จนกว่าจะเสร็จ';
+	@override String get cm_keep_open => 'เปิดแอปค้างไว้จนกว่าจะเสร็จ';
+	@override String get cm_create => 'สร้างชุมชน';
+	@override String get cm_created => 'ชุมชนของคุณพร้อมแล้ว';
+	@override String get cm_create_stopped => 'หยุดกลางคัน แตะสร้างชุมชนเพื่อทำต่อจากเดิม';
+	@override String get cm_create_refused => 'รีเลย์นี้ไม่อนุญาตให้คุณสร้างชุมชน';
+	@override String cm_sign_in_title({required Object relay}) => 'ลงชื่อเข้าใช้ ${relay} ไหม';
+	@override String get cm_sign_in_desc => 'รีเลย์นี้ต้องทราบว่าคุณเป็นใครก่อนให้คุณสร้างชุมชน คุณอนุมัติได้ในแอปลงนามของคุณ';
+	@override String get cm_sign_in => 'ลงชื่อเข้าใช้';
+	@override String get cm_not_now => 'ไว้ทีหลัง';
 }
 
 /// The flat map containing all translations for locale <th>.
@@ -2329,6 +2363,40 @@ extension on TranslationsTh {
 			'cm_still_in_plans_desc' => 'หน้าสมัครรับของคุณอาจยังแสดงชุมชนนี้ ลองอีกครั้งเพื่อนำออก',
 			'cm_load_failed' => 'โหลดชุมชนไม่ได้',
 			'cm_actions' => ({required Object name}) => 'การดำเนินการสำหรับ ${name}',
+			'cm_create_title' => 'สร้างชุมชน',
+			'cm_step_basics' => ({required Object index, required Object total}) => 'ขั้นที่ ${index} จาก ${total}: ข้อมูลพื้นฐาน',
+			'cm_step_access' => ({required Object index, required Object total}) => 'ขั้นที่ ${index} จาก ${total}: การเข้าถึง',
+			'cm_step_relay' => ({required Object index, required Object total}) => 'ขั้นที่ ${index} จาก ${total}: รีเลย์',
+			'cm_step_review' => ({required Object index, required Object total}) => 'ขั้นที่ ${index} จาก ${total}: ตรวจสอบ',
+			'cm_subscribers_desc' => 'เฉพาะผู้สมัครรับแบบชำระเงินของคุณเท่านั้นที่อ่านและโพสต์ได้ พวกเขาเข้าร่วมด้วยการสมัครรับของตน',
+			'cm_needs_plans' => 'คุณต้องมีแผนสมัครรับก่อน',
+			'cm_set_up_plans' => 'ตั้งค่าแผน',
+			'cm_own_plans_failed' => 'โหลดแผนของคุณไม่ได้ แตะเพื่อลองอีกครั้ง',
+			'cm_not_in_plans' => 'สร้างชุมชนของคุณแล้ว แต่ยังไม่อยู่ในแผนของคุณ แตะสร้างชุมชนเพื่อทำให้เสร็จ',
+			'cm_relay_premium' => 'รีเลย์พรีเมียมของ YakiHonne แนะนำ',
+			'cm_relay_yours' => 'จากชุมชนหนึ่งของคุณ',
+			'cm_relay_can' => 'คุณสร้างที่นี่ได้',
+			'cm_relay_asks' => 'รีเลย์จะตอบเมื่อคุณสร้าง',
+			'cm_relay_invite' => 'ต้องได้รับเชิญเข้ารีเลย์นี้',
+			'cm_relay_plan' => 'ต้องใช้แผนแบบชำระเงิน',
+			'cm_relay_no_groups' => 'รีเลย์นี้ไม่รองรับชุมชน',
+			'cm_relay_no_subs' => 'ใช้กับการสมัครรับไม่ได้',
+			'cm_relay_offline' => 'รีเลย์ไม่ตอบสนอง',
+			'cm_see_plans' => 'ดูแผน',
+			'cm_relay' => 'รีเลย์',
+			'cm_can_post_list' => 'ข้อความ เธรด โพล กิจกรรม เป้าหมาย zap',
+			'cm_approve' => ({required Object number}) => 'แอปลงนามของคุณจะขอให้อนุมัติ ${number} รายการ เปิดแอปค้างไว้จนกว่าจะเสร็จ',
+			'cm_approve_more' => ({required Object number}) => 'แอปลงนามของคุณจะขอให้อนุมัติอีก ${number} รายการ เปิดแอปค้างไว้จนกว่าจะเสร็จ',
+			'cm_approve_one_more' => 'แอปลงนามของคุณจะขอให้อนุมัติอีก 1 รายการ เปิดแอปค้างไว้จนกว่าจะเสร็จ',
+			'cm_keep_open' => 'เปิดแอปค้างไว้จนกว่าจะเสร็จ',
+			'cm_create' => 'สร้างชุมชน',
+			'cm_created' => 'ชุมชนของคุณพร้อมแล้ว',
+			'cm_create_stopped' => 'หยุดกลางคัน แตะสร้างชุมชนเพื่อทำต่อจากเดิม',
+			'cm_create_refused' => 'รีเลย์นี้ไม่อนุญาตให้คุณสร้างชุมชน',
+			'cm_sign_in_title' => ({required Object relay}) => 'ลงชื่อเข้าใช้ ${relay} ไหม',
+			'cm_sign_in_desc' => 'รีเลย์นี้ต้องทราบว่าคุณเป็นใครก่อนให้คุณสร้างชุมชน คุณอนุมัติได้ในแอปลงนามของคุณ',
+			'cm_sign_in' => 'ลงชื่อเข้าใช้',
+			'cm_not_now' => 'ไว้ทีหลัง',
 			_ => null,
 		};
 	}

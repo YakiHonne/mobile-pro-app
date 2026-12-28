@@ -3574,6 +3574,108 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// en: 'Actions for {{name}}'
 	String cm_actions({required Object name}) => 'Actions for ${name}';
+
+	/// en: 'Create a community'
+	String get cm_create_title => 'Create a community';
+
+	/// en: 'Step {{index}} of {{total}}: basics'
+	String cm_step_basics({required Object index, required Object total}) => 'Step ${index} of ${total}: basics';
+
+	/// en: 'Step {{index}} of {{total}}: access'
+	String cm_step_access({required Object index, required Object total}) => 'Step ${index} of ${total}: access';
+
+	/// en: 'Step {{index}} of {{total}}: relay'
+	String cm_step_relay({required Object index, required Object total}) => 'Step ${index} of ${total}: relay';
+
+	/// en: 'Step {{index}} of {{total}}: review'
+	String cm_step_review({required Object index, required Object total}) => 'Step ${index} of ${total}: review';
+
+	/// en: 'Only your paying subscribers can read and post. They join with their subscription.'
+	String get cm_subscribers_desc => 'Only your paying subscribers can read and post. They join with their subscription.';
+
+	/// en: 'You need subscription plans first.'
+	String get cm_needs_plans => 'You need subscription plans first.';
+
+	/// en: 'Set up plans'
+	String get cm_set_up_plans => 'Set up plans';
+
+	/// en: 'Your plans couldn’t be loaded. Tap to try again.'
+	String get cm_own_plans_failed => 'Your plans couldn’t be loaded. Tap to try again.';
+
+	/// en: 'Your community is made, but it isn’t in your plans yet. Tap Create community to finish.'
+	String get cm_not_in_plans => 'Your community is made, but it isn’t in your plans yet. Tap Create community to finish.';
+
+	/// en: 'YakiHonne’s premium relay. Recommended.'
+	String get cm_relay_premium => 'YakiHonne’s premium relay. Recommended.';
+
+	/// en: 'From one of your communities.'
+	String get cm_relay_yours => 'From one of your communities.';
+
+	/// en: 'You can create here'
+	String get cm_relay_can => 'You can create here';
+
+	/// en: 'The relay answers when you create'
+	String get cm_relay_asks => 'The relay answers when you create';
+
+	/// en: 'Needs an invite to this relay'
+	String get cm_relay_invite => 'Needs an invite to this relay';
+
+	/// en: 'Needs a paid plan'
+	String get cm_relay_plan => 'Needs a paid plan';
+
+	/// en: 'No communities on this relay'
+	String get cm_relay_no_groups => 'No communities on this relay';
+
+	/// en: 'Doesn’t work with subscriptions'
+	String get cm_relay_no_subs => 'Doesn’t work with subscriptions';
+
+	/// en: 'The relay isn’t answering'
+	String get cm_relay_offline => 'The relay isn’t answering';
+
+	/// en: 'See plans'
+	String get cm_see_plans => 'See plans';
+
+	/// en: 'Relay'
+	String get cm_relay => 'Relay';
+
+	/// en: 'Messages, threads, polls, events, zap goals'
+	String get cm_can_post_list => 'Messages, threads, polls, events, zap goals';
+
+	/// en: 'Your signer will ask you to approve {{number}} events. Keep the app open until it’s done.'
+	String cm_approve({required Object number}) => 'Your signer will ask you to approve ${number} events. Keep the app open until it’s done.';
+
+	/// en: 'Your signer will ask you to approve {{number}} more events. Keep the app open until it’s done.'
+	String cm_approve_more({required Object number}) => 'Your signer will ask you to approve ${number} more events. Keep the app open until it’s done.';
+
+	/// en: 'Your signer will ask you to approve 1 more event. Keep the app open until it’s done.'
+	String get cm_approve_one_more => 'Your signer will ask you to approve 1 more event. Keep the app open until it’s done.';
+
+	/// en: 'Keep the app open until it’s done.'
+	String get cm_keep_open => 'Keep the app open until it’s done.';
+
+	/// en: 'Create community'
+	String get cm_create => 'Create community';
+
+	/// en: 'Your community is ready'
+	String get cm_created => 'Your community is ready';
+
+	/// en: 'It stopped partway. Tap Create community to continue where it left off.'
+	String get cm_create_stopped => 'It stopped partway. Tap Create community to continue where it left off.';
+
+	/// en: 'This relay doesn’t let you create a community.'
+	String get cm_create_refused => 'This relay doesn’t let you create a community.';
+
+	/// en: 'Sign in to {{relay}}?'
+	String cm_sign_in_title({required Object relay}) => 'Sign in to ${relay}?';
+
+	/// en: 'This relay asks who you are before you can create a community on it. You approve this in your signer.'
+	String get cm_sign_in_desc => 'This relay asks who you are before you can create a community on it. You approve this in your signer.';
+
+	/// en: 'Sign in'
+	String get cm_sign_in => 'Sign in';
+
+	/// en: 'Not now'
+	String get cm_not_now => 'Not now';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -4766,6 +4868,40 @@ extension on Translations {
 			'cm_still_in_plans_desc' => 'Your subscribe page may still show it. Try again to take it out.',
 			'cm_load_failed' => 'The community couldn’t be loaded',
 			'cm_actions' => ({required Object name}) => 'Actions for ${name}',
+			'cm_create_title' => 'Create a community',
+			'cm_step_basics' => ({required Object index, required Object total}) => 'Step ${index} of ${total}: basics',
+			'cm_step_access' => ({required Object index, required Object total}) => 'Step ${index} of ${total}: access',
+			'cm_step_relay' => ({required Object index, required Object total}) => 'Step ${index} of ${total}: relay',
+			'cm_step_review' => ({required Object index, required Object total}) => 'Step ${index} of ${total}: review',
+			'cm_subscribers_desc' => 'Only your paying subscribers can read and post. They join with their subscription.',
+			'cm_needs_plans' => 'You need subscription plans first.',
+			'cm_set_up_plans' => 'Set up plans',
+			'cm_own_plans_failed' => 'Your plans couldn’t be loaded. Tap to try again.',
+			'cm_not_in_plans' => 'Your community is made, but it isn’t in your plans yet. Tap Create community to finish.',
+			'cm_relay_premium' => 'YakiHonne’s premium relay. Recommended.',
+			'cm_relay_yours' => 'From one of your communities.',
+			'cm_relay_can' => 'You can create here',
+			'cm_relay_asks' => 'The relay answers when you create',
+			'cm_relay_invite' => 'Needs an invite to this relay',
+			'cm_relay_plan' => 'Needs a paid plan',
+			'cm_relay_no_groups' => 'No communities on this relay',
+			'cm_relay_no_subs' => 'Doesn’t work with subscriptions',
+			'cm_relay_offline' => 'The relay isn’t answering',
+			'cm_see_plans' => 'See plans',
+			'cm_relay' => 'Relay',
+			'cm_can_post_list' => 'Messages, threads, polls, events, zap goals',
+			'cm_approve' => ({required Object number}) => 'Your signer will ask you to approve ${number} events. Keep the app open until it’s done.',
+			'cm_approve_more' => ({required Object number}) => 'Your signer will ask you to approve ${number} more events. Keep the app open until it’s done.',
+			'cm_approve_one_more' => 'Your signer will ask you to approve 1 more event. Keep the app open until it’s done.',
+			'cm_keep_open' => 'Keep the app open until it’s done.',
+			'cm_create' => 'Create community',
+			'cm_created' => 'Your community is ready',
+			'cm_create_stopped' => 'It stopped partway. Tap Create community to continue where it left off.',
+			'cm_create_refused' => 'This relay doesn’t let you create a community.',
+			'cm_sign_in_title' => ({required Object relay}) => 'Sign in to ${relay}?',
+			'cm_sign_in_desc' => 'This relay asks who you are before you can create a community on it. You approve this in your signer.',
+			'cm_sign_in' => 'Sign in',
+			'cm_not_now' => 'Not now',
 			_ => null,
 		};
 	}

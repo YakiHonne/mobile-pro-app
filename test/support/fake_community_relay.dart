@@ -28,6 +28,7 @@ class FakeCommunityRelay {
   final List<List<dynamic>> received = [];
   bool _isStopped = false;
   bool isPrivate = false;
+  bool hidesInfo = false;
   bool isSilent = false;
   bool acceptsSignIn = true;
   bool sendsChallenge = true;
@@ -129,7 +130,9 @@ class FakeCommunityRelay {
   }
 
   bool _isVisible(WebSocket socket, Map<String, dynamic> event) =>
-      !isPrivate || event['kind'] == 39000 || _signedIn.contains(socket);
+      !isPrivate ||
+      (event['kind'] == 39000 && !hidesInfo) ||
+      _signedIn.contains(socket);
 
   static bool _matches(Map<String, dynamic> filter, Map<String, dynamic> e) {
     for (final entry in filter.entries) {

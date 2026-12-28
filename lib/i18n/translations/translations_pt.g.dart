@@ -1177,6 +1177,40 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_still_in_plans_desc => 'Sua página de assinatura ainda pode mostrá-la. Tente novamente para removê-la.';
 	@override String get cm_load_failed => 'Não foi possível carregar a comunidade';
 	@override String cm_actions({required Object name}) => 'Ações para ${name}';
+	@override String get cm_create_title => 'Criar uma comunidade';
+	@override String cm_step_basics({required Object index, required Object total}) => 'Passo ${index} de ${total}: o básico';
+	@override String cm_step_access({required Object index, required Object total}) => 'Passo ${index} de ${total}: acesso';
+	@override String cm_step_relay({required Object index, required Object total}) => 'Passo ${index} de ${total}: relay';
+	@override String cm_step_review({required Object index, required Object total}) => 'Passo ${index} de ${total}: revisão';
+	@override String get cm_subscribers_desc => 'Só seus assinantes pagantes podem ler e publicar. Eles entram com a assinatura.';
+	@override String get cm_needs_plans => 'Primeiro você precisa de planos de assinatura.';
+	@override String get cm_set_up_plans => 'Configurar planos';
+	@override String get cm_own_plans_failed => 'Não foi possível carregar seus planos. Toque para tentar de novo.';
+	@override String get cm_not_in_plans => 'Sua comunidade foi criada, mas ainda não está nos seus planos. Toque em Criar comunidade para concluir.';
+	@override String get cm_relay_premium => 'O relay premium do YakiHonne. Recomendado.';
+	@override String get cm_relay_yours => 'De uma das suas comunidades.';
+	@override String get cm_relay_can => 'Você pode criar aqui';
+	@override String get cm_relay_asks => 'O relay responde ao criar';
+	@override String get cm_relay_invite => 'Precisa de convite para este relay';
+	@override String get cm_relay_plan => 'Precisa de um plano pago';
+	@override String get cm_relay_no_groups => 'Este relay não aceita comunidades';
+	@override String get cm_relay_no_subs => 'Não funciona com assinaturas';
+	@override String get cm_relay_offline => 'O relay não responde';
+	@override String get cm_see_plans => 'Ver planos';
+	@override String get cm_relay => 'Relay';
+	@override String get cm_can_post_list => 'Mensagens, tópicos, enquetes, eventos, metas de zaps';
+	@override String cm_approve({required Object number}) => 'Seu assinador vai pedir que você aprove ${number} eventos. Mantenha o app aberto até terminar.';
+	@override String cm_approve_more({required Object number}) => 'Seu assinador vai pedir que você aprove mais ${number} eventos. Mantenha o app aberto até terminar.';
+	@override String get cm_approve_one_more => 'Seu assinador vai pedir que você aprove mais 1 evento. Mantenha o app aberto até terminar.';
+	@override String get cm_keep_open => 'Mantenha o app aberto até terminar.';
+	@override String get cm_create => 'Criar comunidade';
+	@override String get cm_created => 'Sua comunidade está pronta';
+	@override String get cm_create_stopped => 'Parou no meio. Toque em Criar comunidade para continuar de onde parou.';
+	@override String get cm_create_refused => 'Este relay não permite que você crie uma comunidade.';
+	@override String cm_sign_in_title({required Object relay}) => 'Entrar em ${relay}?';
+	@override String get cm_sign_in_desc => 'Este relay pergunta quem você é antes de deixar você criar uma comunidade. Você aprova isso no seu assinador.';
+	@override String get cm_sign_in => 'Entrar';
+	@override String get cm_not_now => 'Agora não';
 }
 
 /// The flat map containing all translations for locale <pt>.
@@ -2329,6 +2363,40 @@ extension on TranslationsPt {
 			'cm_still_in_plans_desc' => 'Sua página de assinatura ainda pode mostrá-la. Tente novamente para removê-la.',
 			'cm_load_failed' => 'Não foi possível carregar a comunidade',
 			'cm_actions' => ({required Object name}) => 'Ações para ${name}',
+			'cm_create_title' => 'Criar uma comunidade',
+			'cm_step_basics' => ({required Object index, required Object total}) => 'Passo ${index} de ${total}: o básico',
+			'cm_step_access' => ({required Object index, required Object total}) => 'Passo ${index} de ${total}: acesso',
+			'cm_step_relay' => ({required Object index, required Object total}) => 'Passo ${index} de ${total}: relay',
+			'cm_step_review' => ({required Object index, required Object total}) => 'Passo ${index} de ${total}: revisão',
+			'cm_subscribers_desc' => 'Só seus assinantes pagantes podem ler e publicar. Eles entram com a assinatura.',
+			'cm_needs_plans' => 'Primeiro você precisa de planos de assinatura.',
+			'cm_set_up_plans' => 'Configurar planos',
+			'cm_own_plans_failed' => 'Não foi possível carregar seus planos. Toque para tentar de novo.',
+			'cm_not_in_plans' => 'Sua comunidade foi criada, mas ainda não está nos seus planos. Toque em Criar comunidade para concluir.',
+			'cm_relay_premium' => 'O relay premium do YakiHonne. Recomendado.',
+			'cm_relay_yours' => 'De uma das suas comunidades.',
+			'cm_relay_can' => 'Você pode criar aqui',
+			'cm_relay_asks' => 'O relay responde ao criar',
+			'cm_relay_invite' => 'Precisa de convite para este relay',
+			'cm_relay_plan' => 'Precisa de um plano pago',
+			'cm_relay_no_groups' => 'Este relay não aceita comunidades',
+			'cm_relay_no_subs' => 'Não funciona com assinaturas',
+			'cm_relay_offline' => 'O relay não responde',
+			'cm_see_plans' => 'Ver planos',
+			'cm_relay' => 'Relay',
+			'cm_can_post_list' => 'Mensagens, tópicos, enquetes, eventos, metas de zaps',
+			'cm_approve' => ({required Object number}) => 'Seu assinador vai pedir que você aprove ${number} eventos. Mantenha o app aberto até terminar.',
+			'cm_approve_more' => ({required Object number}) => 'Seu assinador vai pedir que você aprove mais ${number} eventos. Mantenha o app aberto até terminar.',
+			'cm_approve_one_more' => 'Seu assinador vai pedir que você aprove mais 1 evento. Mantenha o app aberto até terminar.',
+			'cm_keep_open' => 'Mantenha o app aberto até terminar.',
+			'cm_create' => 'Criar comunidade',
+			'cm_created' => 'Sua comunidade está pronta',
+			'cm_create_stopped' => 'Parou no meio. Toque em Criar comunidade para continuar de onde parou.',
+			'cm_create_refused' => 'Este relay não permite que você crie uma comunidade.',
+			'cm_sign_in_title' => ({required Object relay}) => 'Entrar em ${relay}?',
+			'cm_sign_in_desc' => 'Este relay pergunta quem você é antes de deixar você criar uma comunidade. Você aprova isso no seu assinador.',
+			'cm_sign_in' => 'Entrar',
+			'cm_not_now' => 'Agora não',
 			_ => null,
 		};
 	}

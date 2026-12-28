@@ -1183,6 +1183,40 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_still_in_plans_desc => '登録ページにまだ表示される場合があります。再試行して外してください。';
 	@override String get cm_load_failed => 'コミュニティを読み込めませんでした';
 	@override String cm_actions({required Object name}) => '${name}への操作';
+	@override String get cm_create_title => 'コミュニティを作成';
+	@override String cm_step_basics({required Object index, required Object total}) => 'ステップ ${index}/${total}：基本';
+	@override String cm_step_access({required Object index, required Object total}) => 'ステップ ${index}/${total}：アクセス';
+	@override String cm_step_relay({required Object index, required Object total}) => 'ステップ ${index}/${total}：リレー';
+	@override String cm_step_review({required Object index, required Object total}) => 'ステップ ${index}/${total}：確認';
+	@override String get cm_subscribers_desc => '有料の登録者だけが閲覧と投稿をできます。登録者はサブスクリプションで参加します。';
+	@override String get cm_needs_plans => '先にサブスクリプションプランが必要です。';
+	@override String get cm_set_up_plans => 'プランを設定';
+	@override String get cm_own_plans_failed => 'プランを読み込めませんでした。タップしてもう一度お試しください。';
+	@override String get cm_not_in_plans => 'コミュニティは作成されましたが、まだプランに入っていません。「コミュニティを作成」をタップすると完了します。';
+	@override String get cm_relay_premium => 'YakiHonneのプレミアムリレー。おすすめ。';
+	@override String get cm_relay_yours => 'あなたのコミュニティのリレー。';
+	@override String get cm_relay_can => 'ここで作成できます';
+	@override String get cm_relay_asks => '作成時にリレーが判断します';
+	@override String get cm_relay_invite => 'このリレーへの招待が必要です';
+	@override String get cm_relay_plan => '有料プランが必要です';
+	@override String get cm_relay_no_groups => 'このリレーはコミュニティ非対応です';
+	@override String get cm_relay_no_subs => 'サブスクリプションに対応していません';
+	@override String get cm_relay_offline => 'リレーが応答していません';
+	@override String get cm_see_plans => 'プランを見る';
+	@override String get cm_relay => 'リレー';
+	@override String get cm_can_post_list => 'メッセージ、スレッド、投票、イベント、Zap目標';
+	@override String cm_approve({required Object number}) => '署名アプリで${number}件のイベントの承認が必要です。完了するまでアプリを開いたままにしてください。';
+	@override String cm_approve_more({required Object number}) => '署名アプリであと${number}件のイベントの承認が必要です。完了するまでアプリを開いたままにしてください。';
+	@override String get cm_approve_one_more => '署名アプリであと1件のイベントの承認が必要です。完了するまでアプリを開いたままにしてください。';
+	@override String get cm_keep_open => '完了するまでアプリを開いたままにしてください。';
+	@override String get cm_create => 'コミュニティを作成';
+	@override String get cm_created => 'コミュニティができました';
+	@override String get cm_create_stopped => '途中で止まりました。「コミュニティを作成」をタップすると続きから再開します。';
+	@override String get cm_create_refused => 'このリレーではコミュニティを作成できません。';
+	@override String cm_sign_in_title({required Object relay}) => '${relay}にサインインしますか？';
+	@override String get cm_sign_in_desc => 'このリレーでコミュニティを作成するには、本人確認が必要です。署名アプリで承認します。';
+	@override String get cm_sign_in => 'サインイン';
+	@override String get cm_not_now => '今はしない';
 }
 
 /// The flat map containing all translations for locale <ja>.
@@ -2341,6 +2375,40 @@ extension on TranslationsJa {
 			'cm_still_in_plans_desc' => '登録ページにまだ表示される場合があります。再試行して外してください。',
 			'cm_load_failed' => 'コミュニティを読み込めませんでした',
 			'cm_actions' => ({required Object name}) => '${name}への操作',
+			'cm_create_title' => 'コミュニティを作成',
+			'cm_step_basics' => ({required Object index, required Object total}) => 'ステップ ${index}/${total}：基本',
+			'cm_step_access' => ({required Object index, required Object total}) => 'ステップ ${index}/${total}：アクセス',
+			'cm_step_relay' => ({required Object index, required Object total}) => 'ステップ ${index}/${total}：リレー',
+			'cm_step_review' => ({required Object index, required Object total}) => 'ステップ ${index}/${total}：確認',
+			'cm_subscribers_desc' => '有料の登録者だけが閲覧と投稿をできます。登録者はサブスクリプションで参加します。',
+			'cm_needs_plans' => '先にサブスクリプションプランが必要です。',
+			'cm_set_up_plans' => 'プランを設定',
+			'cm_own_plans_failed' => 'プランを読み込めませんでした。タップしてもう一度お試しください。',
+			'cm_not_in_plans' => 'コミュニティは作成されましたが、まだプランに入っていません。「コミュニティを作成」をタップすると完了します。',
+			'cm_relay_premium' => 'YakiHonneのプレミアムリレー。おすすめ。',
+			'cm_relay_yours' => 'あなたのコミュニティのリレー。',
+			'cm_relay_can' => 'ここで作成できます',
+			'cm_relay_asks' => '作成時にリレーが判断します',
+			'cm_relay_invite' => 'このリレーへの招待が必要です',
+			'cm_relay_plan' => '有料プランが必要です',
+			'cm_relay_no_groups' => 'このリレーはコミュニティ非対応です',
+			'cm_relay_no_subs' => 'サブスクリプションに対応していません',
+			'cm_relay_offline' => 'リレーが応答していません',
+			'cm_see_plans' => 'プランを見る',
+			'cm_relay' => 'リレー',
+			'cm_can_post_list' => 'メッセージ、スレッド、投票、イベント、Zap目標',
+			'cm_approve' => ({required Object number}) => '署名アプリで${number}件のイベントの承認が必要です。完了するまでアプリを開いたままにしてください。',
+			'cm_approve_more' => ({required Object number}) => '署名アプリであと${number}件のイベントの承認が必要です。完了するまでアプリを開いたままにしてください。',
+			'cm_approve_one_more' => '署名アプリであと1件のイベントの承認が必要です。完了するまでアプリを開いたままにしてください。',
+			'cm_keep_open' => '完了するまでアプリを開いたままにしてください。',
+			'cm_create' => 'コミュニティを作成',
+			'cm_created' => 'コミュニティができました',
+			'cm_create_stopped' => '途中で止まりました。「コミュニティを作成」をタップすると続きから再開します。',
+			'cm_create_refused' => 'このリレーではコミュニティを作成できません。',
+			'cm_sign_in_title' => ({required Object relay}) => '${relay}にサインインしますか？',
+			'cm_sign_in_desc' => 'このリレーでコミュニティを作成するには、本人確認が必要です。署名アプリで承認します。',
+			'cm_sign_in' => 'サインイン',
+			'cm_not_now' => '今はしない',
 			_ => null,
 		};
 	}
