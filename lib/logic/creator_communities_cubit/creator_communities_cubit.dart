@@ -1,0 +1,253 @@
+import 'dart:async';
+
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nostr_core_enhanced/models/models.dart';
+import 'package:nostr_core_enhanced/nostr/nostr.dart';
+
+import '../../models/creator_community.dart';
+import '../../models/creator_community_data.dart';
+import '../../repositories/creator_communities_api.dart';
+import '../../repositories/creator_communities_repository.dart';
+import '../../repositories/creator_plans_repository.dart';
+import '../../utils/utils.dart';
+
+part 'creator_communities_state.dart';
+
+class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
+  CreatorCommunitiesCubit({
+    CreatorCommunitiesRepository? repository,
+    CreatorCommunitiesApi? api,
+    CreatorPlansRepository plans = const CreatorPlansRepository(),
+    Future<GroupsList?> Function(String pubkey)? loadGroupsList,
+    List<String> Function()? userRelays,
+    this.premiumRelay = yakiProPremiumDefaultRelay,
+  }) : _repository = repository ?? CreatorCommunitiesRepository(),
+       _api = api ?? CreatorCommunitiesApi(),
+       _plansRepository = plans,
+       _userRelays = userRelays ?? (() => currentUserRelayList.urls.toList()),
+       super(
+         CreatorCommunitiesState(
+           isBannerHidden: _hiddenBanners.contains(_currentPubkey),
+         ),
+       ) {
+    _loadGroupsList = loadGroupsList ?? _repository.loadGroupsList;
+  }
+
+  /// "Later" lasts until the app is opened again.
+  static final Set<String?> _hiddenBanners = {};
+
+  /// Logging in again can wait for a signer that never answers.
+  static const _apiTimeout = Duration(seconds: 45);
+
+  static String? get _currentPubkey => currentSigner?.getPublicKey();
+
+  final CreatorCommunitiesRepository _repository;
+  final CreatorCommunitiesApi _api;
+  final CreatorPlansRepository _plansRepository;
+  final List<String> Function() _userRelays;
+  final String premiumRelay;
+  late final Future<GroupsList?> Function(String pubkey) _loadGroupsList;
+
+  final Map<String, List<CreatorCommunity>> _byRelay = {};
+  final Map<GroupId, CreatorCommunity> _extraDetails = {};
+  final Set<String> _unreachable = {};
+  OwnPlans _plans = const OwnPlans.notLoaded();
+  CreatorCommunitiesData? _data;
+  int _generation = 0;
+
+  bool _wasLoaded = false;
+
+  /// For the Plans tab: only what is in the subscription, without anything the
+  /// user's signer would have to approve.
+  Future<void> loadIncluded() async {
+    final pubkey = _currentPubkey;
+    if (pubkey == null || isClosed) return;
+    final generation = ++_generation;
+    bool isCurrent() =>
+        !isClosed && generation == _generation && _currentPubkey == pubkey;
+    final plans = await _plansRepository.load(pubkey);
+    if (!isCurrent()) return;
+    if (plans.isKnown || !_plans.isKnown) _plans = plans;
+    _emit(const {});
+    await _loadMissingDetails(isCurrent);
+    if (isCurrent()) _emit(const {}, isLoading: false);
+  }
+
+  /// Signers outside the app show a question for every signature.
+  Future<void> loadForPlans() =>
+      _wasLoaded || currentSigner is Bip340EventSigner
+      ? load()
+      : loadIncluded();
+
+  Future<void> loadOnce() async {
+    if (!_wasLoaded) await load();
+  }
+
+  Future<void> load() async {
+    final pubkey = _currentPubkey;
+    if (pubkey == null || isClosed) return;
+    _wasLoaded = true;
+    final generation = ++_generation;
+    bool isCurrent() =>
+        !isClosed && generation == _generation && _currentPubkey == pubkey;
+
+    emit(state.copyWith(isLoading: true));
+    final asked = <String, Future<void>>{};
+    final required = <String>{};
+
+    Future<void> ask(String relay) => asked.putIfAbsent(relay, () async {
+      final result = await _repository.managedBy(pubkey, relay);
+      if (!isCurrent()) return;
+      if (result.isReachable) {
+        _unreachable.remove(relay);
+        _byRelay[relay] = result.communities;
+      } else {
+        _unreachable.add(relay);
+        if (result.communities.isNotEmpty) {
+          _byRelay[relay] = result.communities;
+        }
+      }
+      _emit(required);
+    });
+
+    Future<void> askAll(Iterable<String> relays) {
+      final all = relays.map(GroupId.normalizeRelay).toSet();
+      required.addAll(all);
+      all.forEach(_repository.allowSignIn);
+      return Future.wait(all.map(ask));
+    }
+
+    Future<void> askPlans() async {
+      final plans = await _plansRepository.load(pubkey);
+      if (!isCurrent()) return;
+      if (plans.isKnown || !_plans.isKnown) _plans = plans;
+      _emit(required);
+      await askAll(_included.map((g) => g.relay));
+    }
+
+    Future<void> askList() async {
+      final list = await _loadGroupsList(pubkey);
+      if (!isCurrent() || list == null) return;
+      await askAll({...list.groupRelays, ...list.relays});
+    }
+
+    Future<void> askApi() async {
+      final data = await _api.load().timeout(
+        _apiTimeout,
+        onTimeout: () => null,
+      );
+      if (!isCurrent()) return;
+      _data = data;
+      _emit(required);
+      await askAll(data?.communities.keys.map((g) => g.relay) ?? const []);
+    }
+
+    Future<void> askUserRelays() => Future.wait(
+      _userRelays().map(GroupId.normalizeRelay).toSet().map((relay) async {
+        if (await _repository.supportsGroups(relay) && isCurrent()) {
+          await ask(relay);
+        }
+      }),
+    );
+
+    await Future.wait(
+      [
+        askAll([premiumRelay]),
+        askPlans(),
+        askList(),
+        askApi(),
+      ].map((step) => step.catchError(_logError)),
+    );
+    if (!isCurrent()) return;
+    // Last: a relay is asked once, and only these are asked without signing in.
+    await askUserRelays().catchError(_logError);
+    if (!isCurrent()) return;
+
+    _byRelay.removeWhere((relay, _) => !asked.containsKey(relay));
+    await _loadMissingDetails(isCurrent);
+    if (!isCurrent()) return;
+    _emit(required, isLoading: false);
+  }
+
+  static void _logError(Object e) =>
+      lg.i('CreatorCommunitiesCubit.load: ${e.runtimeType}');
+
+  Set<GroupId> get _included => _plans.plans?.communities ?? const {};
+
+  /// The subscription can list a community the user is no longer admin of.
+  Future<void> _loadMissingDetails(bool Function() isCurrent) async {
+    final known = {
+      for (final list in _byRelay.values)
+        for (final community in list) community.groupId,
+    };
+    final byRelay = <String, List<String>>{};
+    for (final groupId in _included) {
+      if (!known.contains(groupId) && !_unreachable.contains(groupId.relay)) {
+        byRelay.putIfAbsent(groupId.relay, () => []).add(groupId.id);
+      }
+    }
+    try {
+      await Future.wait(
+        byRelay.entries.map((entry) async {
+          final result = await _repository.detailsOf(entry.key, entry.value);
+          if (!isCurrent()) return;
+          for (final community in result.communities) {
+            _extraDetails[community.groupId] = community;
+          }
+        }),
+      );
+    } catch (e) {
+      _logError(e);
+    }
+  }
+
+  void hideBanner() {
+    _hiddenBanners.add(_currentPubkey);
+    emit(state.copyWith(isBannerHidden: true));
+  }
+
+  CreatorCommunity _withStatus(CreatorCommunity community) {
+    final data = _data?.communities[community.groupId];
+    return community.withStatus(
+      data: data,
+      isForSubscribers: _plans.isKnown
+          ? _included.contains(community.groupId)
+          : data != null || community.info?.type == CommunityType.subscribers,
+    );
+  }
+
+  void _emit(Set<String> required, {bool? isLoading}) {
+    final all = {
+      for (final list in _byRelay.values)
+        for (final community in list) community.groupId: community,
+    };
+    emit(
+      state.copyWith(
+        isLoading: isLoading,
+        communities: all.values.map(_withStatus).toList()
+          ..sort(CreatorCommunity.compare),
+        included: [
+          for (final groupId in _included)
+            _withStatus(
+              all[groupId] ??
+                  _extraDetails[groupId] ??
+                  CreatorCommunity(groupId: groupId),
+            ),
+        ]..sort(CreatorCommunity.compare),
+        arePlansKnown: _plans.isKnown,
+        unreachable: [
+          for (final relay in _unreachable)
+            if (required.contains(relay)) GroupId('', relay).host,
+        ]..sort(),
+      ),
+    );
+  }
+
+  @override
+  Future<void> close() async {
+    _generation++;
+    await _repository.dispose();
+    return super.close();
+  }
+}

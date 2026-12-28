@@ -1064,6 +1064,33 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get storage_failure_confirm_desc => '您保存的密钥和钱包连接将从此手机中删除。此操作无法撤销。';
 	@override String get storage_failure_confirm_backup => '如果您使用私钥登录且没有备份，您将永久失去对该账户的访问权限。';
 	@override String get storage_failure_confirm_button => '移除';
+	@override String get cm_public => '公开';
+	@override String get cm_invite_only => '仅限邀请';
+	@override String get cm_subscribers => '订阅者';
+	@override String cm_members({required Object number}) => '${number} 位成员';
+	@override String get cm_one_member => '1 位成员';
+	@override String get cm_included => '你的订阅包含';
+	@override String get cm_included_posts => '高级笔记、文章和媒体';
+	@override String get cm_community => '社区';
+	@override String get cm_yours => '你的社区';
+	@override String get cm_tab => '社区';
+	@override String get cm_new => '新建社区';
+	@override String get cm_none_title => '还没有社区';
+	@override String get cm_none_desc => '为你的订阅者提供一个私密的交流空间，或创建一个对所有人开放的社区。成员在 YakiHonne 中聊天。';
+	@override String cm_unreachable({required Object relay}) => '无法连接 ${relay}';
+	@override String cm_changes({required Object number}) => '${number} 项更改待同步';
+	@override String get cm_one_change => '1 项更改待同步';
+	@override String cm_banner({required Object name, required Object number}) => '${name} 有 ${number} 项更改待同步';
+	@override String cm_banner_one({required Object name}) => '${name} 有 1 项更改待同步';
+	@override String cm_to_add({required Object number}) => '${number} 人待添加';
+	@override String get cm_to_add_one => '1 人待添加';
+	@override String cm_to_remove({required Object number}) => '${number} 人待移除';
+	@override String cm_to_refill({required Object number}) => '${number} 个邀请待补充';
+	@override String get cm_to_refill_one => '1 个邀请待补充';
+	@override String get cm_later => '稍后';
+	@override String get cm_review => '查看';
+	@override String get cm_included_note => '以上每个价格都包含此列表中的所有内容。订阅页面会将其显示在你的价格下方。';
+	@override String get cm_included_unknown => '无法加载你的社区';
 }
 
 /// The flat map containing all translations for locale <zh>.
@@ -2103,6 +2130,33 @@ extension on TranslationsZh {
 			_ => null,
 		} ?? switch (path) {
 			'storage_failure_confirm_button' => '移除',
+			'cm_public' => '公开',
+			'cm_invite_only' => '仅限邀请',
+			'cm_subscribers' => '订阅者',
+			'cm_members' => ({required Object number}) => '${number} 位成员',
+			'cm_one_member' => '1 位成员',
+			'cm_included' => '你的订阅包含',
+			'cm_included_posts' => '高级笔记、文章和媒体',
+			'cm_community' => '社区',
+			'cm_yours' => '你的社区',
+			'cm_tab' => '社区',
+			'cm_new' => '新建社区',
+			'cm_none_title' => '还没有社区',
+			'cm_none_desc' => '为你的订阅者提供一个私密的交流空间，或创建一个对所有人开放的社区。成员在 YakiHonne 中聊天。',
+			'cm_unreachable' => ({required Object relay}) => '无法连接 ${relay}',
+			'cm_changes' => ({required Object number}) => '${number} 项更改待同步',
+			'cm_one_change' => '1 项更改待同步',
+			'cm_banner' => ({required Object name, required Object number}) => '${name} 有 ${number} 项更改待同步',
+			'cm_banner_one' => ({required Object name}) => '${name} 有 1 项更改待同步',
+			'cm_to_add' => ({required Object number}) => '${number} 人待添加',
+			'cm_to_add_one' => '1 人待添加',
+			'cm_to_remove' => ({required Object number}) => '${number} 人待移除',
+			'cm_to_refill' => ({required Object number}) => '${number} 个邀请待补充',
+			'cm_to_refill_one' => '1 个邀请待补充',
+			'cm_later' => '稍后',
+			'cm_review' => '查看',
+			'cm_included_note' => '以上每个价格都包含此列表中的所有内容。订阅页面会将其显示在你的价格下方。',
+			'cm_included_unknown' => '无法加载你的社区',
 			_ => null,
 		};
 	}

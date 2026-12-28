@@ -3217,6 +3217,87 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// en: 'Remove'
 	String get storage_failure_confirm_button => 'Remove';
+
+	/// en: 'Public'
+	String get cm_public => 'Public';
+
+	/// en: 'Invite only'
+	String get cm_invite_only => 'Invite only';
+
+	/// en: 'Subscribers'
+	String get cm_subscribers => 'Subscribers';
+
+	/// en: '{{number}} members'
+	String cm_members({required Object number}) => '${number} members';
+
+	/// en: '1 member'
+	String get cm_one_member => '1 member';
+
+	/// en: 'Included with your subscription'
+	String get cm_included => 'Included with your subscription';
+
+	/// en: 'Premium notes, articles and media'
+	String get cm_included_posts => 'Premium notes, articles and media';
+
+	/// en: 'Community'
+	String get cm_community => 'Community';
+
+	/// en: 'Your communities'
+	String get cm_yours => 'Your communities';
+
+	/// en: 'Communities'
+	String get cm_tab => 'Communities';
+
+	/// en: 'New community'
+	String get cm_new => 'New community';
+
+	/// en: 'No communities yet'
+	String get cm_none_title => 'No communities yet';
+
+	/// en: 'Give your subscribers a private place to talk, or open one for everyone. Members chat in YakiHonne.'
+	String get cm_none_desc => 'Give your subscribers a private place to talk, or open one for everyone. Members chat in YakiHonne.';
+
+	/// en: 'Couldn’t reach {{relay}}'
+	String cm_unreachable({required Object relay}) => 'Couldn’t reach ${relay}';
+
+	/// en: '{{number}} changes to sync'
+	String cm_changes({required Object number}) => '${number} changes to sync';
+
+	/// en: '1 change to sync'
+	String get cm_one_change => '1 change to sync';
+
+	/// en: '{{name}} has {{number}} changes to sync'
+	String cm_banner({required Object name, required Object number}) => '${name} has ${number} changes to sync';
+
+	/// en: '{{name}} has 1 change to sync'
+	String cm_banner_one({required Object name}) => '${name} has 1 change to sync';
+
+	/// en: '{{number}} people to add'
+	String cm_to_add({required Object number}) => '${number} people to add';
+
+	/// en: '1 person to add'
+	String get cm_to_add_one => '1 person to add';
+
+	/// en: '{{number}} to remove'
+	String cm_to_remove({required Object number}) => '${number} to remove';
+
+	/// en: '{{number}} invites to refill'
+	String cm_to_refill({required Object number}) => '${number} invites to refill';
+
+	/// en: '1 invite to refill'
+	String get cm_to_refill_one => '1 invite to refill';
+
+	/// en: 'Later'
+	String get cm_later => 'Later';
+
+	/// en: 'Review'
+	String get cm_review => 'Review';
+
+	/// en: 'Every price above includes everything in this list. Subscriber pages show it under your prices.'
+	String get cm_included_note => 'Every price above includes everything in this list. Subscriber pages show it under your prices.';
+
+	/// en: 'Your communities couldn’t be loaded'
+	String get cm_included_unknown => 'Your communities couldn’t be loaded';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -4290,6 +4371,33 @@ extension on Translations {
 			'storage_failure_confirm_desc' => 'Your saved key and wallet connections will be deleted from this phone. This can’t be undone.',
 			'storage_failure_confirm_backup' => 'If you signed in with a private key and have no backup, you’ll lose access to the account for good.',
 			'storage_failure_confirm_button' => 'Remove',
+			'cm_public' => 'Public',
+			'cm_invite_only' => 'Invite only',
+			'cm_subscribers' => 'Subscribers',
+			'cm_members' => ({required Object number}) => '${number} members',
+			'cm_one_member' => '1 member',
+			'cm_included' => 'Included with your subscription',
+			'cm_included_posts' => 'Premium notes, articles and media',
+			'cm_community' => 'Community',
+			'cm_yours' => 'Your communities',
+			'cm_tab' => 'Communities',
+			'cm_new' => 'New community',
+			'cm_none_title' => 'No communities yet',
+			'cm_none_desc' => 'Give your subscribers a private place to talk, or open one for everyone. Members chat in YakiHonne.',
+			'cm_unreachable' => ({required Object relay}) => 'Couldn’t reach ${relay}',
+			'cm_changes' => ({required Object number}) => '${number} changes to sync',
+			'cm_one_change' => '1 change to sync',
+			'cm_banner' => ({required Object name, required Object number}) => '${name} has ${number} changes to sync',
+			'cm_banner_one' => ({required Object name}) => '${name} has 1 change to sync',
+			'cm_to_add' => ({required Object number}) => '${number} people to add',
+			'cm_to_add_one' => '1 person to add',
+			'cm_to_remove' => ({required Object number}) => '${number} to remove',
+			'cm_to_refill' => ({required Object number}) => '${number} invites to refill',
+			'cm_to_refill_one' => '1 invite to refill',
+			'cm_later' => 'Later',
+			'cm_review' => 'Review',
+			'cm_included_note' => 'Every price above includes everything in this list. Subscriber pages show it under your prices.',
+			'cm_included_unknown' => 'Your communities couldn’t be loaded',
 			_ => null,
 		};
 	}

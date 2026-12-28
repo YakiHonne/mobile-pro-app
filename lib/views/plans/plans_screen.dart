@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../widgets/adaptive_modal.dart';
 import '../../desktop/workspace/desktop_workspace_shell.dart';
 import 'package:flutter/material.dart';
@@ -5,11 +7,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 
+import '../../logic/creator_communities_cubit/creator_communities_cubit.dart';
 import '../../logic/plans_cubit/plans_cubit.dart';
 import '../../models/yakipro_plans_model.dart';
 import '../../utils/bot_toast_util.dart';
 import '../../utils/utils.dart';
 import '../../utils/stripe_handoff.dart';
+import '../communities/widgets/included_section.dart';
 import '../main/home_screen.dart';
 import '../pricing/pricing_screen.dart';
 import 'widgets/enable_stripe_sheet.dart';
@@ -24,6 +28,7 @@ class PlansScreen extends StatelessWidget {
     this.scrollController,
     this.topInsetOverride,
     this.createCubit = PlansCubit.new,
+    this.communities,
   });
 
   final ScrollController? scrollController;
@@ -31,6 +36,9 @@ class PlansScreen extends StatelessWidget {
   /// Overrides the `HomeNav` top inset (used when embedded below a tab bar).
   final double? topInsetOverride;
   final PlansCubit Function() createCubit;
+
+  /// Lists the communities in the subscription under the prices when given.
+  final CreatorCommunitiesCubit? communities;
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +51,7 @@ class PlansScreen extends StatelessWidget {
           child: _PlansBody(
             scrollController: scrollController,
             topInsetOverride: topInsetOverride,
+            communities: communities,
           ),
         ),
       ),
@@ -51,10 +60,15 @@ class PlansScreen extends StatelessWidget {
 }
 
 class _PlansBody extends StatefulWidget {
-  const _PlansBody({this.scrollController, this.topInsetOverride});
+  const _PlansBody({
+    this.scrollController,
+    this.topInsetOverride,
+    this.communities,
+  });
 
   final ScrollController? scrollController;
   final double? topInsetOverride;
+  final CreatorCommunitiesCubit? communities;
 
   @override
   State<_PlansBody> createState() => _PlansBodyState();
@@ -189,6 +203,7 @@ class _PlansBodyState extends State<_PlansBody> {
             children: [
               RefreshIndicator(
                 onRefresh: () async {
+                  unawaited(widget.communities?.loadForPlans());
                   await cubit.load();
                   if (mounted) {
                     _syncFromState(cubit.state);
@@ -322,6 +337,10 @@ class _PlansBodyState extends State<_PlansBody> {
                                 const SizedBox(height: kDefaultPadding / 2 + 2),
                               ],
                             ],
+                            if (widget.communities case final communities?
+                                when (_enableFiat && _fiat.isNotEmpty) ||
+                                    (_enableLn && _ln.isNotEmpty))
+                              IncludedSection(cubit: communities),
                             SizedBox(
                               height:
                                   (insets?.bottomInset ?? kDefaultPadding * 2) +

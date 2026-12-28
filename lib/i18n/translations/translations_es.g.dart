@@ -1064,6 +1064,33 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get storage_failure_confirm_desc => 'Se eliminarán de este teléfono tu clave guardada y las conexiones de tus billeteras. No se puede deshacer.';
 	@override String get storage_failure_confirm_backup => 'Si iniciaste sesión con una clave privada y no tienes copia, perderás el acceso a la cuenta para siempre.';
 	@override String get storage_failure_confirm_button => 'Quitar';
+	@override String get cm_public => 'Pública';
+	@override String get cm_invite_only => 'Solo con invitación';
+	@override String get cm_subscribers => 'Suscriptores';
+	@override String cm_members({required Object number}) => '${number} miembros';
+	@override String get cm_one_member => '1 miembro';
+	@override String get cm_included => 'Incluido en tu suscripción';
+	@override String get cm_included_posts => 'Notas, artículos y multimedia premium';
+	@override String get cm_community => 'Comunidad';
+	@override String get cm_yours => 'Tus comunidades';
+	@override String get cm_tab => 'Comunidades';
+	@override String get cm_new => 'Nueva comunidad';
+	@override String get cm_none_title => 'Aún no hay comunidades';
+	@override String get cm_none_desc => 'Ofrece a tus suscriptores un lugar privado para hablar o abre una para todos. Los miembros chatean en YakiHonne.';
+	@override String cm_unreachable({required Object relay}) => 'No se pudo conectar con ${relay}';
+	@override String cm_changes({required Object number}) => '${number} cambios por sincronizar';
+	@override String get cm_one_change => '1 cambio por sincronizar';
+	@override String cm_banner({required Object name, required Object number}) => '${name} tiene ${number} cambios por sincronizar';
+	@override String cm_banner_one({required Object name}) => '${name} tiene 1 cambio por sincronizar';
+	@override String cm_to_add({required Object number}) => '${number} personas por añadir';
+	@override String get cm_to_add_one => '1 persona por añadir';
+	@override String cm_to_remove({required Object number}) => '${number} por quitar';
+	@override String cm_to_refill({required Object number}) => '${number} invitaciones por reponer';
+	@override String get cm_to_refill_one => '1 invitación por reponer';
+	@override String get cm_later => 'Más tarde';
+	@override String get cm_review => 'Revisar';
+	@override String get cm_included_note => 'Todos los precios de arriba incluyen todo lo de esta lista. Las páginas de suscripción la muestran debajo de tus precios.';
+	@override String get cm_included_unknown => 'No se pudieron cargar tus comunidades';
 }
 
 /// The flat map containing all translations for locale <es>.
@@ -2103,6 +2130,33 @@ extension on TranslationsEs {
 			_ => null,
 		} ?? switch (path) {
 			'storage_failure_confirm_button' => 'Quitar',
+			'cm_public' => 'Pública',
+			'cm_invite_only' => 'Solo con invitación',
+			'cm_subscribers' => 'Suscriptores',
+			'cm_members' => ({required Object number}) => '${number} miembros',
+			'cm_one_member' => '1 miembro',
+			'cm_included' => 'Incluido en tu suscripción',
+			'cm_included_posts' => 'Notas, artículos y multimedia premium',
+			'cm_community' => 'Comunidad',
+			'cm_yours' => 'Tus comunidades',
+			'cm_tab' => 'Comunidades',
+			'cm_new' => 'Nueva comunidad',
+			'cm_none_title' => 'Aún no hay comunidades',
+			'cm_none_desc' => 'Ofrece a tus suscriptores un lugar privado para hablar o abre una para todos. Los miembros chatean en YakiHonne.',
+			'cm_unreachable' => ({required Object relay}) => 'No se pudo conectar con ${relay}',
+			'cm_changes' => ({required Object number}) => '${number} cambios por sincronizar',
+			'cm_one_change' => '1 cambio por sincronizar',
+			'cm_banner' => ({required Object name, required Object number}) => '${name} tiene ${number} cambios por sincronizar',
+			'cm_banner_one' => ({required Object name}) => '${name} tiene 1 cambio por sincronizar',
+			'cm_to_add' => ({required Object number}) => '${number} personas por añadir',
+			'cm_to_add_one' => '1 persona por añadir',
+			'cm_to_remove' => ({required Object number}) => '${number} por quitar',
+			'cm_to_refill' => ({required Object number}) => '${number} invitaciones por reponer',
+			'cm_to_refill_one' => '1 invitación por reponer',
+			'cm_later' => 'Más tarde',
+			'cm_review' => 'Revisar',
+			'cm_included_note' => 'Todos los precios de arriba incluyen todo lo de esta lista. Las páginas de suscripción la muestran debajo de tus precios.',
+			'cm_included_unknown' => 'No se pudieron cargar tus comunidades',
 			_ => null,
 		};
 	}

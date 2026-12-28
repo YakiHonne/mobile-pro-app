@@ -1058,6 +1058,33 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get storage_failure_confirm_desc => 'คีย์ที่บันทึกไว้และการเชื่อมต่อกระเป๋าเงินจะถูกลบออกจากโทรศัพท์เครื่องนี้ และไม่สามารถย้อนกลับได้';
 	@override String get storage_failure_confirm_backup => 'หากคุณเข้าสู่ระบบด้วยคีย์ส่วนตัวและไม่มีข้อมูลสำรอง คุณจะเข้าถึงบัญชีนี้ไม่ได้อีกเลย';
 	@override String get storage_failure_confirm_button => 'นำออก';
+	@override String get cm_public => 'สาธารณะ';
+	@override String get cm_invite_only => 'เฉพาะผู้ได้รับเชิญ';
+	@override String get cm_subscribers => 'ผู้สมัครรับ';
+	@override String cm_members({required Object number}) => 'สมาชิก ${number} คน';
+	@override String get cm_one_member => 'สมาชิก 1 คน';
+	@override String get cm_included => 'รวมอยู่ในการสมัครรับของคุณ';
+	@override String get cm_included_posts => 'โน้ต บทความ และสื่อพรีเมียม';
+	@override String get cm_community => 'ชุมชน';
+	@override String get cm_yours => 'ชุมชนของคุณ';
+	@override String get cm_tab => 'ชุมชน';
+	@override String get cm_new => 'ชุมชนใหม่';
+	@override String get cm_none_title => 'ยังไม่มีชุมชน';
+	@override String get cm_none_desc => 'มอบพื้นที่ส่วนตัวให้ผู้สมัครรับของคุณได้พูดคุย หรือเปิดให้ทุกคนเข้าร่วม สมาชิกแชตกันใน YakiHonne';
+	@override String cm_unreachable({required Object relay}) => 'เชื่อมต่อ ${relay} ไม่ได้';
+	@override String cm_changes({required Object number}) => 'มีการเปลี่ยนแปลง ${number} รายการที่ต้องซิงค์';
+	@override String get cm_one_change => 'มีการเปลี่ยนแปลง 1 รายการที่ต้องซิงค์';
+	@override String cm_banner({required Object name, required Object number}) => '${name} มีการเปลี่ยนแปลง ${number} รายการที่ต้องซิงค์';
+	@override String cm_banner_one({required Object name}) => '${name} มีการเปลี่ยนแปลง 1 รายการที่ต้องซิงค์';
+	@override String cm_to_add({required Object number}) => 'ต้องเพิ่ม ${number} คน';
+	@override String get cm_to_add_one => 'ต้องเพิ่ม 1 คน';
+	@override String cm_to_remove({required Object number}) => 'ต้องนำออก ${number} คน';
+	@override String cm_to_refill({required Object number}) => 'ต้องเติมคำเชิญ ${number} รายการ';
+	@override String get cm_to_refill_one => 'ต้องเติมคำเชิญ 1 รายการ';
+	@override String get cm_later => 'ไว้ทีหลัง';
+	@override String get cm_review => 'ตรวจสอบ';
+	@override String get cm_included_note => 'ทุกราคาด้านบนรวมทุกอย่างในรายการนี้ หน้าสมัครรับจะแสดงรายการนี้ใต้ราคาของคุณ';
+	@override String get cm_included_unknown => 'โหลดชุมชนของคุณไม่ได้';
 }
 
 /// The flat map containing all translations for locale <th>.
@@ -2089,6 +2116,35 @@ extension on TranslationsTh {
 			'storage_failure_confirm_desc' => 'คีย์ที่บันทึกไว้และการเชื่อมต่อกระเป๋าเงินจะถูกลบออกจากโทรศัพท์เครื่องนี้ และไม่สามารถย้อนกลับได้',
 			'storage_failure_confirm_backup' => 'หากคุณเข้าสู่ระบบด้วยคีย์ส่วนตัวและไม่มีข้อมูลสำรอง คุณจะเข้าถึงบัญชีนี้ไม่ได้อีกเลย',
 			'storage_failure_confirm_button' => 'นำออก',
+			'cm_public' => 'สาธารณะ',
+			'cm_invite_only' => 'เฉพาะผู้ได้รับเชิญ',
+			'cm_subscribers' => 'ผู้สมัครรับ',
+			'cm_members' => ({required Object number}) => 'สมาชิก ${number} คน',
+			'cm_one_member' => 'สมาชิก 1 คน',
+			_ => null,
+		} ?? switch (path) {
+			'cm_included' => 'รวมอยู่ในการสมัครรับของคุณ',
+			'cm_included_posts' => 'โน้ต บทความ และสื่อพรีเมียม',
+			'cm_community' => 'ชุมชน',
+			'cm_yours' => 'ชุมชนของคุณ',
+			'cm_tab' => 'ชุมชน',
+			'cm_new' => 'ชุมชนใหม่',
+			'cm_none_title' => 'ยังไม่มีชุมชน',
+			'cm_none_desc' => 'มอบพื้นที่ส่วนตัวให้ผู้สมัครรับของคุณได้พูดคุย หรือเปิดให้ทุกคนเข้าร่วม สมาชิกแชตกันใน YakiHonne',
+			'cm_unreachable' => ({required Object relay}) => 'เชื่อมต่อ ${relay} ไม่ได้',
+			'cm_changes' => ({required Object number}) => 'มีการเปลี่ยนแปลง ${number} รายการที่ต้องซิงค์',
+			'cm_one_change' => 'มีการเปลี่ยนแปลง 1 รายการที่ต้องซิงค์',
+			'cm_banner' => ({required Object name, required Object number}) => '${name} มีการเปลี่ยนแปลง ${number} รายการที่ต้องซิงค์',
+			'cm_banner_one' => ({required Object name}) => '${name} มีการเปลี่ยนแปลง 1 รายการที่ต้องซิงค์',
+			'cm_to_add' => ({required Object number}) => 'ต้องเพิ่ม ${number} คน',
+			'cm_to_add_one' => 'ต้องเพิ่ม 1 คน',
+			'cm_to_remove' => ({required Object number}) => 'ต้องนำออก ${number} คน',
+			'cm_to_refill' => ({required Object number}) => 'ต้องเติมคำเชิญ ${number} รายการ',
+			'cm_to_refill_one' => 'ต้องเติมคำเชิญ 1 รายการ',
+			'cm_later' => 'ไว้ทีหลัง',
+			'cm_review' => 'ตรวจสอบ',
+			'cm_included_note' => 'ทุกราคาด้านบนรวมทุกอย่างในรายการนี้ หน้าสมัครรับจะแสดงรายการนี้ใต้ราคาของคุณ',
+			'cm_included_unknown' => 'โหลดชุมชนของคุณไม่ได้',
 			_ => null,
 		};
 	}

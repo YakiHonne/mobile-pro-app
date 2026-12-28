@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../../desktop/workspace/desktop_workspace_shell.dart';
+import '../../../logic/creator_communities_cubit/creator_communities_cubit.dart';
 import '../../../utils/desktop_platform.dart';
 import '../../../utils/theme/no_hover_theme.dart';
 import '../../../utils/utils.dart';
+import '../../communities/communities_tab.dart';
 import '../../pricing/pricing_screen.dart';
 import '../../subscription/widgets/subscription_section.dart';
 import '../../subscription/widgets/usage_section.dart';
@@ -16,11 +20,17 @@ import '../home_screen.dart';
 /// Shared home tab for Plans and Subscribers — an inline glass tab bar
 /// switches between the two admin views.
 class PlansSubscribersScreen extends StatefulWidget {
-  const PlansSubscribersScreen({super.key, this.onActiveControllerChanged});
+  const PlansSubscribersScreen({
+    super.key,
+    this.onActiveControllerChanged,
+    this.createCommunities = CreatorCommunitiesCubit.new,
+  });
 
   /// Reports the active sub-view's scroll controller so the bottom bar can
   /// collapse on scroll.
   final ValueChanged<ScrollController>? onActiveControllerChanged;
+
+  final CreatorCommunitiesCubit Function() createCommunities;
 
   @override
   State<PlansSubscribersScreen> createState() => _PlansSubscribersScreenState();
@@ -33,6 +43,10 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
   final _subscribersController = ScrollController();
   final _subscriptionController = ScrollController();
   final _usageController = ScrollController();
+  final _communitiesController = ScrollController();
+
+  /// Phones only for now; the desktop workspace has no Communities tab yet.
+  CreatorCommunitiesCubit? _communities;
   bool _subscriptionLoaded = false;
 
   int get _selected => _tabs.index;
@@ -44,7 +58,10 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: isDesktopPlatform ? 4 : 2, vsync: this)
+    if (!isDesktopPlatform) {
+      _communities = widget.createCommunities()..loadForPlans();
+    }
+    _tabs = TabController(length: isDesktopPlatform ? 4 : 3, vsync: this)
       ..addListener(_onTabChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.onActiveControllerChanged?.call(_plansController);
@@ -59,12 +76,15 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
     _subscribersController.dispose();
     _subscriptionController.dispose();
     _usageController.dispose();
+    _communitiesController.dispose();
+    _communities?.close();
     super.dispose();
   }
 
   void _onTabChanged() {
     if (_tabs.indexIsChanging) return;
     _visited.add(_selected);
+    if (_selected == 2) unawaited(_communities?.loadOnce());
     if (isDesktopPlatform && _selected >= 2 && !_subscriptionLoaded) {
       _subscriptionLoaded = true;
       subscriptionCubit.loadViewData();
@@ -73,8 +93,11 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
     final controllers = [
       _plansController,
       _subscribersController,
-      _subscriptionController,
-      _usageController,
+      if (isDesktopPlatform) ...[
+        _subscriptionController,
+        _usageController,
+      ] else
+        _communitiesController,
     ];
     widget.onActiveControllerChanged?.call(controllers[_selected]);
   }
@@ -93,6 +116,11 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
             : SubscriptionSection(onUpgrade: _openPricing),
       ),
     );
+  }
+
+  void _createCommunity() {
+    // An unknown user must not lock a paying creator out.
+    if (!(yakiProAuthCubit.state.user?.isActivePaidSub ?? true)) _openPricing();
   }
 
   void _openPricing() {
@@ -115,6 +143,7 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
               PlansScreen(
                 scrollController: _plansController,
                 topInsetOverride: contentTopInset,
+                communities: _communities,
               ),
               if (_visited.contains(1))
                 SubscribersScreen(
@@ -123,6 +152,17 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
                 )
               else
                 const SizedBox.shrink(),
+              if (_communities case final communities?)
+                CommunitiesTab(
+                  cubit: communities,
+                  scrollController: _communitiesController,
+                  topInset: contentTopInset,
+                  bottomInset: insets?.bottomInset ?? kDefaultPadding * 2,
+                  onCreate: _createCommunity,
+                  // Their screens follow with YP-3 and YP-5.
+                  onOpen: (_) {},
+                  onReview: (_) {},
+                ),
               if (isDesktopPlatform) ...[
                 _visited.contains(2)
                     ? _desktopSubscriptionSection(
@@ -178,6 +218,7 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
                       tabs: [
                         GlassTab(label: context.t.plans_tab),
                         GlassTab(label: context.t.manage_subs_tab),
+                        GlassTab(label: context.t.cm_tab),
                       ],
                       controller: _tabs,
                       floating: true,

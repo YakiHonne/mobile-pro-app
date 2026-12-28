@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nostr_core_enhanced/nostr/nostr.dart';
 import 'package:nostr_core_enhanced/utils/utils.dart';
 
 import '../../models/yakipro_subscription_model.dart';
@@ -82,10 +83,7 @@ class YakiProAuthCubit extends Cubit<YakiProAuthState> {
     emit(state.copyWith(status: YakiProAuthStatus.loggingIn, pubkey: pubkey));
 
     try {
-      final payload = jsonEncode({'pubkey': pubkey, 'sent_at': Helpers.now});
-
-      final checkerPubkey = yakiProCheckerPubkey;
-      final password = await currentSigner!.encrypt44(payload, checkerPubkey);
+      final password = await _loginPassword(currentSigner!);
 
       if (StringUtil.isBlank(password)) {
         emit(
@@ -136,6 +134,49 @@ class YakiProAuthCubit extends Cubit<YakiProAuthState> {
           errorMessage: e.toString(),
         ),
       );
+    }
+  }
+
+  static Future<String?> _loginPassword(EventSigner signer) => signer.encrypt44(
+    jsonEncode({'pubkey': signer.getPublicKey(), 'sent_at': Helpers.now}),
+    yakiProCheckerPubkey,
+  );
+
+  (EventSigner, Future<bool>)? _renewal;
+
+  /// Logs in again after the API ended the session. Unlike [loginToBackend] it
+  /// emits nothing: a status change would send the user to the login screen.
+  Future<bool> renewSession() async {
+    final signer = currentSigner;
+    if (signer == null || !state.isLoggedIn) return false;
+    final running = _renewal;
+    if (running != null && identical(running.$1, signer)) return running.$2;
+    final renewal = _renewSession(signer);
+    _renewal = (signer, renewal);
+    final isRenewed = await renewal;
+    if (identical(_renewal?.$2, renewal)) _renewal = null;
+    return isRenewed;
+  }
+
+  Future<bool> _renewSession(EventSigner signer) async {
+    try {
+      final password = await _loginPassword(signer);
+      if (StringUtil.isBlank(password) || !identical(signer, currentSigner)) {
+        return false;
+      }
+      final user = await HttpFunctionsRepository.yakiProLogin(
+        pubkey: signer.getPublicKey(),
+        password: password!,
+      );
+      if (identical(signer, currentSigner)) return user != null;
+      // Logged out meanwhile: this answer may have saved a session again.
+      if (currentSigner == null) {
+        await HttpFunctionsRepository.yakiProClearCookies();
+      }
+      return false;
+    } catch (e) {
+      lg.i('YakiProAuthCubit.renewSession: ${e.runtimeType}');
+      return false;
     }
   }
 

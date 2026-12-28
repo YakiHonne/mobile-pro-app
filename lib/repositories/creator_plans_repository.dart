@@ -3,6 +3,7 @@ import 'package:nostr_core_enhanced/nostr/nostr.dart';
 import 'package:nostr_core_enhanced/utils/utils.dart';
 
 import '../models/creator_plans.dart';
+import '../utils/event_authenticity.dart';
 import '../utils/utils.dart';
 import 'nostr_functions_repository.dart';
 
@@ -93,7 +94,7 @@ class CreatorPlansRepository {
       eoseCallBack: (_, _, relay, _) => answered.add(relay),
     );
     return CreatorPlansFetchResult(
-      events: events,
+      events: events.where(isAuthentic).toList(),
       asked: asked.length,
       answered: answered.length,
     );

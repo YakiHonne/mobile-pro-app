@@ -1058,6 +1058,33 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get storage_failure_confirm_desc => 'Sua chave salva e as conexões das carteiras serão excluídas deste telefone. Isso não pode ser desfeito.';
 	@override String get storage_failure_confirm_backup => 'Se você entrou com uma chave privada e não tem backup, perderá o acesso à conta para sempre.';
 	@override String get storage_failure_confirm_button => 'Remover';
+	@override String get cm_public => 'Pública';
+	@override String get cm_invite_only => 'Só com convite';
+	@override String get cm_subscribers => 'Assinantes';
+	@override String cm_members({required Object number}) => '${number} membros';
+	@override String get cm_one_member => '1 membro';
+	@override String get cm_included => 'Incluído na sua assinatura';
+	@override String get cm_included_posts => 'Notas, artigos e mídia premium';
+	@override String get cm_community => 'Comunidade';
+	@override String get cm_yours => 'Suas comunidades';
+	@override String get cm_tab => 'Comunidades';
+	@override String get cm_new => 'Nova comunidade';
+	@override String get cm_none_title => 'Nenhuma comunidade ainda';
+	@override String get cm_none_desc => 'Ofereça aos seus assinantes um lugar privado para conversar ou abra uma para todos. Os membros conversam no YakiHonne.';
+	@override String cm_unreachable({required Object relay}) => 'Não foi possível acessar ${relay}';
+	@override String cm_changes({required Object number}) => '${number} alterações para sincronizar';
+	@override String get cm_one_change => '1 alteração para sincronizar';
+	@override String cm_banner({required Object name, required Object number}) => '${name} tem ${number} alterações para sincronizar';
+	@override String cm_banner_one({required Object name}) => '${name} tem 1 alteração para sincronizar';
+	@override String cm_to_add({required Object number}) => '${number} pessoas para adicionar';
+	@override String get cm_to_add_one => '1 pessoa para adicionar';
+	@override String cm_to_remove({required Object number}) => '${number} para remover';
+	@override String cm_to_refill({required Object number}) => '${number} convites para repor';
+	@override String get cm_to_refill_one => '1 convite para repor';
+	@override String get cm_later => 'Mais tarde';
+	@override String get cm_review => 'Revisar';
+	@override String get cm_included_note => 'Todos os preços acima incluem tudo o que está nesta lista. As páginas de assinatura a mostram abaixo dos seus preços.';
+	@override String get cm_included_unknown => 'Não foi possível carregar suas comunidades';
 }
 
 /// The flat map containing all translations for locale <pt>.
@@ -2089,6 +2116,35 @@ extension on TranslationsPt {
 			'storage_failure_confirm_desc' => 'Sua chave salva e as conexões das carteiras serão excluídas deste telefone. Isso não pode ser desfeito.',
 			'storage_failure_confirm_backup' => 'Se você entrou com uma chave privada e não tem backup, perderá o acesso à conta para sempre.',
 			'storage_failure_confirm_button' => 'Remover',
+			'cm_public' => 'Pública',
+			'cm_invite_only' => 'Só com convite',
+			'cm_subscribers' => 'Assinantes',
+			'cm_members' => ({required Object number}) => '${number} membros',
+			'cm_one_member' => '1 membro',
+			_ => null,
+		} ?? switch (path) {
+			'cm_included' => 'Incluído na sua assinatura',
+			'cm_included_posts' => 'Notas, artigos e mídia premium',
+			'cm_community' => 'Comunidade',
+			'cm_yours' => 'Suas comunidades',
+			'cm_tab' => 'Comunidades',
+			'cm_new' => 'Nova comunidade',
+			'cm_none_title' => 'Nenhuma comunidade ainda',
+			'cm_none_desc' => 'Ofereça aos seus assinantes um lugar privado para conversar ou abra uma para todos. Os membros conversam no YakiHonne.',
+			'cm_unreachable' => ({required Object relay}) => 'Não foi possível acessar ${relay}',
+			'cm_changes' => ({required Object number}) => '${number} alterações para sincronizar',
+			'cm_one_change' => '1 alteração para sincronizar',
+			'cm_banner' => ({required Object name, required Object number}) => '${name} tem ${number} alterações para sincronizar',
+			'cm_banner_one' => ({required Object name}) => '${name} tem 1 alteração para sincronizar',
+			'cm_to_add' => ({required Object number}) => '${number} pessoas para adicionar',
+			'cm_to_add_one' => '1 pessoa para adicionar',
+			'cm_to_remove' => ({required Object number}) => '${number} para remover',
+			'cm_to_refill' => ({required Object number}) => '${number} convites para repor',
+			'cm_to_refill_one' => '1 convite para repor',
+			'cm_later' => 'Mais tarde',
+			'cm_review' => 'Revisar',
+			'cm_included_note' => 'Todos os preços acima incluem tudo o que está nesta lista. As páginas de assinatura a mostram abaixo dos seus preços.',
+			'cm_included_unknown' => 'Não foi possível carregar suas comunidades',
 			_ => null,
 		};
 	}

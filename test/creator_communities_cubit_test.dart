@@ -1,0 +1,542 @@
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nostr_core_enhanced/db/db_wrapper.dart';
+import 'package:nostr_core_enhanced/db/nostr_cache_manager.dart';
+import 'package:nostr_core_enhanced/nostr/nostr.dart';
+import 'package:nostr_core_enhanced/nostr_core.dart';
+import 'package:yaki_pro/logic/creator_communities_cubit/creator_communities_cubit.dart';
+import 'package:yaki_pro/models/creator_community.dart';
+import 'package:yaki_pro/repositories/creator_communities_api.dart';
+import 'package:yaki_pro/repositories/creator_plans_repository.dart';
+import 'package:yaki_pro/utils/event_authenticity.dart';
+import 'package:yaki_pro/utils/utils.dart';
+
+import 'support/fake_community_relay.dart';
+
+class _FakeDb implements NostrDB {
+  @override
+  Future<void> flushEventsSeenRelays(DbWrapper db) async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeCore implements NostrCore {
+  @override
+  NostrDB db = _FakeDb();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Stands for Amber or a bunker: anything but a key in the app.
+class _OutsideSigner implements EventSigner {
+  _OutsideSigner(this._signer);
+
+  final EventSigner _signer;
+
+  @override
+  String getPublicKey() => _signer.getPublicKey();
+
+  @override
+  bool canSign() => true;
+
+  @override
+  bool isGuest() => false;
+
+  @override
+  Future<void> sign(Event event) => _signer.sign(event);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  late FakeCommunityRelay relay;
+  late String me;
+  late List<List<String>>? planTags;
+  late Object? apiBody;
+  late GroupsList? groupsList;
+  late List<String> userRelays;
+  late int apiCalls;
+  late Duration listDelay;
+  final opened = <CreatorCommunitiesCubit>[];
+
+  void addCommunity(
+    String id, {
+    String name = '',
+    List<List<String>> flags = const [],
+    List<String> roles = const ['admin'],
+    int members = 2,
+    String? signedBy,
+    FakeCommunityRelay? on,
+  }) {
+    final target = on ?? relay;
+    target.stored.addAll([
+      target.event(
+        39000,
+        group: id,
+        pubkey: signedBy,
+        tags: [
+          ['name', name],
+          ...flags,
+        ],
+      ),
+      target.event(
+        39001,
+        group: id,
+        pubkey: signedBy,
+        tags: [
+          ['p', me, ...roles],
+        ],
+      ),
+      target.event(
+        39002,
+        group: id,
+        pubkey: signedBy,
+        tags: [
+          for (var i = 0; i < members; i++) ['p', '$i' * 64],
+        ],
+      ),
+    ]);
+  }
+
+  Map<String, dynamic> apiCommunity(
+    String id, {
+    int free = 10,
+    int waiting = 0,
+    bool autoSync = true,
+    List<bool> ended = const [],
+  }) => {
+    'relay': relay.url,
+    'group_id': id,
+    'settings': {'auto_sync': autoSync, 'grace_days': 3},
+    'codes': {'free': free},
+    'waiting': [
+      for (var i = 0; i < waiting; i++) {'pubkey': 'w$i', 'since': 1},
+    ],
+    'to_remove': [
+      for (final due in ended) {'pubkey': 'e', 'ended_at': 1, 'due': due},
+    ],
+  };
+
+  setUp(() async {
+    dotenv.testLoad(fileInput: 'YAKIPRO_GATEWAY_PUBKEY=gateway');
+    final keys = Keychain.generate();
+    currentSigner = Bip340EventSigner(keys.private, keys.public);
+    me = keys.public;
+    nc = _FakeCore();
+    relay = await FakeCommunityRelay.start();
+    planTags = [];
+    apiBody = {'communities': <Object>[]};
+    groupsList = const GroupsList();
+    userRelays = [];
+    apiCalls = 0;
+    listDelay = Duration.zero;
+  });
+
+  tearDown(() async {
+    for (final cubit in opened) {
+      await cubit.close();
+    }
+    opened.clear();
+    await relay.stop();
+    currentSigner = null;
+  });
+
+  Future<CreatorCommunitiesCubit> load({
+    CreatorCommunitiesCubit? cubit,
+    Future<void> Function(CreatorCommunitiesCubit cubit)? start,
+  }) async {
+    final loaded =
+        cubit ??
+        CreatorCommunitiesCubit(
+          premiumRelay: relay.url,
+          api: CreatorCommunitiesApi(
+            request: (_, _, _) async {
+              apiCalls++;
+              return apiBody == null
+                  ? throw StateError('offline')
+                  : (status: 200, body: apiBody);
+            },
+            renewSession: () async => false,
+          ),
+          plans: CreatorPlansRepository(
+            fetch: (creator) async => CreatorPlansFetchResult(
+              events: [
+                if (planTags case final tags?)
+                  Event.withoutSignature(
+                    kind: 30164,
+                    pubkey: creator,
+                    content: '',
+                    createdAt: 1,
+                    tags: [
+                      ['d', 'gateway'],
+                      ...tags,
+                    ],
+                  ),
+              ],
+              asked: 1,
+              answered: planTags == null ? 0 : 1,
+            ),
+          ),
+          loadGroupsList: (_) async {
+            await Future<void>.delayed(listDelay);
+            return groupsList;
+          },
+          userRelays: () => userRelays,
+        );
+    if (cubit == null) opened.add(loaded);
+    await (start?.call(loaded) ?? loaded.load());
+    return loaded;
+  }
+
+  test('sorts by access, then name, with the member count', () async {
+    addCommunity('p', name: 'Open');
+    addCommunity(
+      'i',
+      name: 'Zeta',
+      flags: [
+        ['closed'],
+      ],
+    );
+    addCommunity(
+      'i2',
+      name: 'alpha',
+      flags: [
+        ['private'],
+      ],
+    );
+    addCommunity('s', name: 'Studio', members: 7);
+    planTags = [
+      ['group', 's', relay.url],
+    ];
+
+    final state = (await load()).state;
+    expect(state.communities.map((c) => c.name), [
+      'Studio',
+      'alpha',
+      'Zeta',
+      'Open',
+    ]);
+    expect(state.communities.map((c) => c.access), [
+      CommunityAccess.subscribers,
+      CommunityAccess.inviteOnly,
+      CommunityAccess.inviteOnly,
+      CommunityAccess.public,
+    ]);
+    expect(state.communities.first.membersCount, 7);
+    expect(state.unreachable, isEmpty);
+    expect(state.isLoading, isFalse);
+  });
+
+  test('lists admins only, and only what the relay itself signed', () async {
+    addCommunity('admin', name: 'Admin');
+    addCommunity('none', name: 'No role', roles: []);
+    addCommunity('both', name: 'Both', roles: ['moderator', 'admin']);
+    addCommunity('mod', name: 'Moderator', roles: ['moderator']);
+    addCommunity('forged', name: 'Forged', signedBy: 'f' * 64);
+
+    expect((await load()).state.communities.map((c) => c.name), [
+      'Admin',
+      'Both',
+      'No role',
+    ]);
+  });
+
+  test('the newest admin list decides', () async {
+    addCommunity('g', name: 'Old');
+    relay.stored.add(
+      relay.event(
+        39001,
+        group: 'g',
+        createdAt: 1900000000,
+        tags: [
+          ['p', me, 'moderator'],
+        ],
+      ),
+    );
+    expect((await load()).state.communities, isEmpty);
+  });
+
+  test('signs in to see private communities', () async {
+    relay.isPrivate = true;
+    addCommunity('g', name: 'Private');
+    expect((await load()).state.communities.single.name, 'Private');
+    expect(relay.signIns, greaterThan(0));
+  });
+
+  test('does not sign in to the relays of the user\'s own posts', () async {
+    final own = await FakeCommunityRelay.start();
+    addTearDown(own.stop);
+    addCommunity('g', name: 'There', on: own);
+    userRelays = [own.url];
+    expect((await load()).state.communities.single.name, 'There');
+    expect(own.signIns, 0);
+  });
+
+  test('names a relay that is down and keeps what it showed before', () async {
+    addCommunity('g', name: 'Kept');
+    final other = await FakeCommunityRelay.start();
+    addTearDown(other.stop);
+    addCommunity('o', name: 'Other', on: other);
+    groupsList = GroupsList(
+      tags: [
+        ['r', other.url],
+      ],
+    );
+    final cubit = await load();
+    expect(cubit.state.communities, hasLength(2));
+
+    final host = other.url.replaceFirst('ws://', '');
+    await other.stop();
+    await cubit.load();
+    expect(cubit.state.communities.map((c) => c.name), ['Kept', 'Other']);
+    expect(cubit.state.unreachable, [host]);
+  });
+
+  test('a user relay that is down is not reported', () async {
+    userRelays = ['ws://127.0.0.1:1'];
+    expect((await load()).state.unreachable, isEmpty);
+  });
+
+  test('a relay without communities is not reported', () async {
+    final plain = await FakeCommunityRelay.start()
+      ..supportedNips = [1];
+    addTearDown(plain.stop);
+    userRelays = [plain.url];
+    await load();
+    expect(plain.received, isEmpty);
+  });
+
+  test('without known plans the relay and our API decide', () async {
+    planTags = null;
+    addCommunity(
+      's',
+      name: 'Studio',
+      flags: [
+        ['private'],
+        ['restricted'],
+        ['closed'],
+      ],
+    );
+    addCommunity('p', name: 'Open');
+    final state = (await load()).state;
+    expect(state.arePlansKnown, isFalse);
+    expect(state.communities.first.access, CommunityAccess.subscribers);
+    expect(state.communities.last.access, CommunityAccess.public);
+  });
+
+  test('the subscription also lists what the user cannot manage', () async {
+    addCommunity('mod', name: 'Moderated', roles: ['moderator'], members: 3);
+    planTags = [
+      ['group', 'mod', relay.url],
+      ['group', 'gone', relay.url],
+      ['group', '', relay.url],
+      ['group', 'short'],
+    ];
+    final state = (await load()).state;
+    expect(state.communities, isEmpty);
+    expect(state.included, hasLength(2));
+    final moderated = state.included.firstWhere((c) => c.groupId.id == 'mod');
+    expect(moderated.name, 'Moderated');
+    expect(moderated.membersCount, 3);
+  });
+
+  group('changes to sync', () {
+    setUp(() {
+      addCommunity('s', name: 'Studio');
+      planTags = [
+        ['group', 's', relay.url],
+      ];
+    });
+
+    test('counts one per event a sync would send', () async {
+      apiBody = {
+        'communities': [
+          apiCommunity('s', free: 0, waiting: 2, ended: [true, false]),
+        ],
+      };
+      final state = (await load()).state;
+      expect(state.communities.single.changes, 3);
+      expect(state.communities.single.data!.dueCount, 1);
+      expect(state.toSync!.name, 'Studio');
+    });
+
+    test('people who are not due yet need no sync', () async {
+      apiBody = {
+        'communities': [
+          apiCommunity('s', ended: [false]),
+        ],
+      };
+      final state = (await load()).state;
+      expect(state.communities.single.changes, 0);
+      expect(state.toSync, isNull);
+    });
+
+    test('no banner when syncing on opening is off', () async {
+      apiBody = {
+        'communities': [apiCommunity('s', waiting: 1, autoSync: false)],
+      };
+      final state = (await load()).state;
+      expect(state.communities.single.changes, 1);
+      expect(state.toSync, isNull);
+    });
+
+    test('Later hides the banner until the app is opened again', () async {
+      apiBody = {
+        'communities': [apiCommunity('s', waiting: 1)],
+      };
+      final cubit = await load();
+      expect(cubit.state.toSync, isNotNull);
+      cubit.hideBanner();
+      expect(cubit.state.toSync, isNull);
+      expect((await load()).state.toSync, isNull);
+    });
+
+    test('no numbers and no changes when our API is down', () async {
+      apiBody = null;
+      final community = (await load()).state.communities.single;
+      expect(community.data, isNull);
+      expect(community.changes, 0);
+      expect(community.access, CommunityAccess.subscribers);
+    });
+
+    test('a community out of the subscription has nothing to sync', () async {
+      planTags = [];
+      apiBody = {
+        'communities': [apiCommunity('s', waiting: 1)],
+      };
+      final community = (await load()).state.communities.single;
+      expect(community.access, CommunityAccess.public);
+      expect(community.changes, 0);
+    });
+  });
+
+  test('an answer for the previous account is dropped', () async {
+    addCommunity('g', name: 'Mine');
+    final cubit = await load();
+    final loading = cubit.load();
+    final keys = Keychain.generate();
+    currentSigner = Bip340EventSigner(keys.private, keys.public);
+    await loading;
+    expect(cubit.state.isLoading, isTrue);
+  });
+
+  test('a relay in both lists is asked signed in', () async {
+    final both = await FakeCommunityRelay.start()
+      ..isPrivate = true;
+    addTearDown(both.stop);
+    addCommunity('g', name: 'Private', on: both);
+    userRelays = [both.url];
+    groupsList = GroupsList(
+      tags: [
+        ['r', both.url],
+      ],
+    );
+    listDelay = const Duration(milliseconds: 600);
+    expect((await load()).state.communities.single.name, 'Private');
+  });
+
+  test('says so when signing in is refused, and asks again on retry', () async {
+    relay
+      ..isPrivate = true
+      ..acceptsSignIn = false;
+    addCommunity('g', name: 'Private');
+    final cubit = await load();
+    expect(cubit.state.communities, isEmpty);
+    expect(cubit.state.unreachable, hasLength(1));
+
+    relay.acceptsSignIn = true;
+    await cubit.load();
+    expect(cubit.state.communities.single.name, 'Private');
+    expect(cubit.state.unreachable, isEmpty);
+  });
+
+  test('a refresh does not sign in again', () async {
+    addCommunity('g', name: 'Mine');
+    final cubit = await load();
+    final signIns = relay.signIns;
+    await cubit.load();
+    await cubit.load();
+    expect(signIns, greaterThan(0));
+    expect(relay.signIns, signIns);
+  });
+
+  test('the Plans tab asks an outside signer for nothing', () async {
+    addCommunity('s', name: 'Studio', members: 5);
+    planTags = [
+      ['group', 's', relay.url],
+    ];
+    currentSigner = _OutsideSigner(currentSigner!);
+    final cubit = await load(start: (cubit) => cubit.loadForPlans());
+    expect(cubit.state.included.single.name, 'Studio');
+    expect(cubit.state.included.single.membersCount, 5);
+    expect(relay.signIns, 0);
+    expect(apiCalls, 0);
+
+    await cubit.loadOnce();
+    expect(cubit.state.communities.single.name, 'Studio');
+    expect(relay.signIns, greaterThan(0));
+    expect(apiCalls, 1);
+    await cubit.loadOnce();
+    expect(apiCalls, 1);
+  });
+
+  test('nothing is opened after closing during a load', () async {
+    addCommunity('g', name: 'Mine');
+    final cubit = await load();
+    final loading = cubit.load();
+    await cubit.close();
+    await loading;
+    final received = relay.received.length;
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(relay.received, hasLength(received));
+  });
+
+  group('isAuthentic', () {
+    Future<Event> signed() async {
+      final event = Event.withoutSignature(
+        kind: 10009,
+        pubkey: me,
+        content: '',
+        createdAt: 5,
+        tags: [
+          ['r', 'wss://groups.example'],
+        ],
+      );
+      await currentSigner!.sign(event);
+      return event;
+    }
+
+    test('accepts what the user signed', () async {
+      expect(isAuthentic(await signed()), isTrue);
+    });
+
+    test('refuses made up and changed events', () async {
+      final event = await signed();
+      Event copy({List<List<String>>? tags, String? sig}) => Event(
+        id: event.id,
+        pubkey: event.pubkey,
+        createdAt: event.createdAt,
+        kind: event.kind,
+        content: event.content,
+        tags: tags ?? event.tags,
+        sig: sig ?? event.sig,
+      );
+      expect(isAuthentic(copy()), isTrue);
+      expect(isAuthentic(copy(sig: 'c' * 128)), isFalse);
+      expect(isAuthentic(copy(sig: '')), isFalse);
+      expect(
+        isAuthentic(
+          copy(
+            tags: [
+              ['r', 'wss://evil.example'],
+            ],
+          ),
+        ),
+        isFalse,
+      );
+    });
+  });
+}

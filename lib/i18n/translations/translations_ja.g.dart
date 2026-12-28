@@ -1064,6 +1064,33 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get storage_failure_confirm_desc => '保存された鍵とウォレットの接続情報がこのスマートフォンから削除されます。この操作は取り消せません。';
 	@override String get storage_failure_confirm_backup => '秘密鍵でログインし、バックアップがない場合、アカウントに二度とアクセスできなくなります。';
 	@override String get storage_failure_confirm_button => '削除';
+	@override String get cm_public => '公開';
+	@override String get cm_invite_only => '招待制';
+	@override String get cm_subscribers => '登録者';
+	@override String cm_members({required Object number}) => 'メンバー ${number}人';
+	@override String get cm_one_member => 'メンバー 1人';
+	@override String get cm_included => 'サブスクリプションに含まれるもの';
+	@override String get cm_included_posts => 'プレミアムのノート、記事、メディア';
+	@override String get cm_community => 'コミュニティ';
+	@override String get cm_yours => '参加中';
+	@override String get cm_tab => 'コミュニティ';
+	@override String get cm_new => '新しいコミュニティ';
+	@override String get cm_none_title => 'コミュニティはまだありません';
+	@override String get cm_none_desc => '登録者だけが話せる場所を用意するか、誰でも参加できる場所を開きましょう。メンバーはYakiHonneでチャットします。';
+	@override String cm_unreachable({required Object relay}) => '${relay} に接続できませんでした';
+	@override String cm_changes({required Object number}) => '同期する変更が${number}件';
+	@override String get cm_one_change => '同期する変更が1件';
+	@override String cm_banner({required Object name, required Object number}) => '${name} に同期する変更が${number}件あります';
+	@override String cm_banner_one({required Object name}) => '${name} に同期する変更が1件あります';
+	@override String cm_to_add({required Object number}) => '追加 ${number}人';
+	@override String get cm_to_add_one => '追加 1人';
+	@override String cm_to_remove({required Object number}) => '削除 ${number}人';
+	@override String cm_to_refill({required Object number}) => '補充する招待 ${number}件';
+	@override String get cm_to_refill_one => '補充する招待 1件';
+	@override String get cm_later => 'あとで';
+	@override String get cm_review => '確認';
+	@override String get cm_included_note => '上記のすべての価格に、この一覧の内容がすべて含まれます。登録ページでは価格の下に表示されます。';
+	@override String get cm_included_unknown => 'コミュニティを読み込めませんでした';
 }
 
 /// The flat map containing all translations for locale <ja>.
@@ -2103,6 +2130,33 @@ extension on TranslationsJa {
 			_ => null,
 		} ?? switch (path) {
 			'storage_failure_confirm_button' => '削除',
+			'cm_public' => '公開',
+			'cm_invite_only' => '招待制',
+			'cm_subscribers' => '登録者',
+			'cm_members' => ({required Object number}) => 'メンバー ${number}人',
+			'cm_one_member' => 'メンバー 1人',
+			'cm_included' => 'サブスクリプションに含まれるもの',
+			'cm_included_posts' => 'プレミアムのノート、記事、メディア',
+			'cm_community' => 'コミュニティ',
+			'cm_yours' => '参加中',
+			'cm_tab' => 'コミュニティ',
+			'cm_new' => '新しいコミュニティ',
+			'cm_none_title' => 'コミュニティはまだありません',
+			'cm_none_desc' => '登録者だけが話せる場所を用意するか、誰でも参加できる場所を開きましょう。メンバーはYakiHonneでチャットします。',
+			'cm_unreachable' => ({required Object relay}) => '${relay} に接続できませんでした',
+			'cm_changes' => ({required Object number}) => '同期する変更が${number}件',
+			'cm_one_change' => '同期する変更が1件',
+			'cm_banner' => ({required Object name, required Object number}) => '${name} に同期する変更が${number}件あります',
+			'cm_banner_one' => ({required Object name}) => '${name} に同期する変更が1件あります',
+			'cm_to_add' => ({required Object number}) => '追加 ${number}人',
+			'cm_to_add_one' => '追加 1人',
+			'cm_to_remove' => ({required Object number}) => '削除 ${number}人',
+			'cm_to_refill' => ({required Object number}) => '補充する招待 ${number}件',
+			'cm_to_refill_one' => '補充する招待 1件',
+			'cm_later' => 'あとで',
+			'cm_review' => '確認',
+			'cm_included_note' => '上記のすべての価格に、この一覧の内容がすべて含まれます。登録ページでは価格の下に表示されます。',
+			'cm_included_unknown' => 'コミュニティを読み込めませんでした',
 			_ => null,
 		};
 	}

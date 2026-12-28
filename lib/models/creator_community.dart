@@ -1,0 +1,73 @@
+import 'package:equatable/equatable.dart';
+import 'package:nostr_core_enhanced/models/models.dart';
+
+import 'creator_community_data.dart';
+
+/// In the order the list shows them.
+enum CommunityAccess { subscribers, inviteOnly, public }
+
+class CreatorCommunity extends Equatable {
+  const CreatorCommunity({
+    required this.groupId,
+    this.info,
+    this.membersCount,
+    this.isForSubscribers = false,
+    this.data,
+  });
+
+  final GroupId groupId;
+  final GroupInfo? info;
+  final int? membersCount;
+  final bool isForSubscribers;
+  final CreatorCommunityData? data;
+
+  String get name {
+    final name = info?.name.trim() ?? '';
+    return name.isEmpty ? groupId.id : name;
+  }
+
+  String get picture => info?.picture.trim() ?? '';
+
+  /// Null while the relay has not said what kind of community this is.
+  CommunityAccess? get access {
+    if (isForSubscribers) return CommunityAccess.subscribers;
+    final info = this.info;
+    if (info == null) return null;
+    return info.isClosed || info.isPrivate
+        ? CommunityAccess.inviteOnly
+        : CommunityAccess.public;
+  }
+
+  int get changes => isForSubscribers ? data?.changes ?? 0 : 0;
+
+  CreatorCommunity withStatus({
+    required bool isForSubscribers,
+    required CreatorCommunityData? data,
+  }) => CreatorCommunity(
+    groupId: groupId,
+    info: info,
+    membersCount: membersCount,
+    isForSubscribers: isForSubscribers,
+    data: data,
+  );
+
+  static int compare(CreatorCommunity a, CreatorCommunity b) {
+    int rank(CreatorCommunity c) =>
+        c.access?.index ?? CommunityAccess.values.length;
+    final byAccess = rank(a).compareTo(rank(b));
+    if (byAccess != 0) return byAccess;
+    final byName = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    return byName != 0
+        ? byName
+        : a.groupId.toString().compareTo(b.groupId.toString());
+  }
+
+  @override
+  List<Object?> get props => [
+    groupId,
+    info?.event?.id,
+    membersCount,
+    isForSubscribers,
+    data,
+  ];
+}

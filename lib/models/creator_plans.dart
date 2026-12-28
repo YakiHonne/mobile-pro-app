@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:equatable/equatable.dart';
+import 'package:nostr_core_enhanced/models/models.dart';
 import 'package:nostr_core_enhanced/nostr/nostr.dart';
 import 'package:nostr_core_enhanced/utils/utils.dart';
 
@@ -45,6 +46,16 @@ class CreatorPlans extends Equatable {
 
   bool hasPrices(String method) =>
       event.tags.any((t) => t.length > 1 && t[0] == 'price' && t[1] == method);
+
+  /// Communities that are part of the subscription.
+  Set<GroupId> get communities => {
+    for (final t in event.tags)
+      if (t.length > 2 &&
+          t[0] == 'group' &&
+          t[1].trim().isNotEmpty &&
+          t[2].trim().isNotEmpty)
+        GroupId(t[1], t[2]),
+  };
 
   List<YakiProPrice> get lightningPrices {
     final discounts = {
