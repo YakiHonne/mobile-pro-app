@@ -523,12 +523,14 @@ class ReviewChangesButton extends StatelessWidget {
               color: theme.primaryColor,
             ),
             const SizedBox(width: kDefaultPadding / 4),
-            Text(
-              t.ask_ai_review_changes(count: count),
-              style: TextStyle(
-                color: theme.primaryColor,
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
+            Flexible(
+              child: Text(
+                t.ask_ai_review_changes(count: count),
+                style: TextStyle(
+                  color: theme.primaryColor,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
               ),
             ),
             const SizedBox(width: kDefaultPadding / 4 - 1),

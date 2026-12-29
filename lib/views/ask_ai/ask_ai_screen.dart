@@ -20,7 +20,7 @@ Future<void> showAskAi(
       value: cubit,
       child: _AskAiBody(prefill: prefill),
     ),
-  ).whenComplete(cubit.cancelPending);
+  );
 }
 
 class _AskAiBody extends StatefulWidget {

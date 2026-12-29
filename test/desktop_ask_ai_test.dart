@@ -324,10 +324,18 @@ void main() {
     );
     Navigator.of(tester.element(find.text('Open'))).pop();
     await tester.pumpAndSettle();
-    expect(cubit.state.isLoading, isFalse);
-    pending.complete({'content': 'late'});
+    expect(cubit.state.isLoading, isTrue);
+    pending.complete({'content': 'late', 'explanation': 'Late answer'});
     await tester.pump();
-    expect(cubit.state.hunks, isEmpty);
+    expect(cubit.state.isLoading, isFalse);
+    expect(cubit.state.changedHunkCount, greaterThan(0));
+    // The editor always reopens on the conversation.
+    cubit.showChat();
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Late answer'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Open'))).pop();
+    await tester.pumpAndSettle();
 
     final controller = TextEditingController();
     final focus = FocusNode();
