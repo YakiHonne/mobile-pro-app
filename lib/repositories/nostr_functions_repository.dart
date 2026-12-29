@@ -21,6 +21,7 @@ import 'package:yaki_pro/models/detailed_note_model.dart';
 import '../common/functions/diverse_functions.dart';
 import '../models/article_model.dart';
 import '../models/curation_model.dart';
+import '../models/extended_model.dart';
 import '../models/poll_model.dart';
 import '../models/smart_widgets_components.dart';
 import '../models/video_model.dart';
@@ -1037,7 +1038,7 @@ class NostrFunctionsRepository {
         if (!controller.isClosed && seenIds.add(event.id)) {
           if (cleanEvent(event: event, noteIds: nds, aTags: atgs)) {
             if ((event.kind == EventKind.TEXT_NOTE &&
-                    !event.isUncensoredNote()) ||
+                    !ExtendedEvent.fromEv(event).isUncensoredNote()) ||
                 event.kind != EventKind.TEXT_NOTE) {
               controller.add(event);
             }
@@ -1957,10 +1958,7 @@ class NostrFunctionsRepository {
 
           nc.db.saveEvent(event);
         } else if (relyOnUnsentEvents) {
-          unsentEventsCubit.addUnsentEvent(
-            event,
-            pubkey: destinationPubkey,
-          );
+          unsentEventsCubit.addUnsentEvent(event, pubkey: destinationPubkey);
           nc.db.saveEvent(event);
         }
 

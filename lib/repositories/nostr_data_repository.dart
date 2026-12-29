@@ -79,12 +79,6 @@ class NostrDataRepository {
 
   // Wallet and pricing configuration
   String yakihonneWallet = 'yakihonne_funds@getalby.com';
-  num initNotePrice = 21;
-  num initRatingPrice = 10;
-  num sealedNotePrice = 100;
-  num sealedRatingPrice = 90;
-  num flashNewsPrice = 800;
-  num importantTagPrice = 210;
 
   // Stream controllers
   final currentSignerController = StreamController<EventSigner?>.broadcast();

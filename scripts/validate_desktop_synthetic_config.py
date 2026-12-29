@@ -16,8 +16,6 @@ EXPECTED = {
     'YAKIPRO_GATEWAY_URL': 'https://example.invalid',
     'YAKIPRO_LIGHTNING_ADDR': 'synthetic@example.invalid',
     'GIPHY_API_KEY': 'synthetic-placeholder',
-    'FN_KEY': 'synthetic-placeholder',
-    'NEXT_PUBLIC_ENC_SECRET': 'synthetic-placeholder',
     'GLITCH_TIP_DSN': '',
 }
 

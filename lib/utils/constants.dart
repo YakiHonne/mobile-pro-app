@@ -69,15 +69,6 @@ const docsUrl = 'https://yakihonne.com/docs/sw/intro';
 const relaysCollection =
     'https://raw.githubusercontent.com/CodyTseng/awesome-nostr-relays/master/dist/collections.json';
 
-const FN_SOURCE = 'source';
-const FN_IMPORTANT = 'important';
-const FN_ENCRYPTION = 'yaki_flash_news';
-const FN_SEARCH_KEY = 'l';
-const FN_SEARCH_VALUE = 'FLASH NEWS';
-
-const UN_SEARCH_VALUE = 'UNCENSORED NOTE';
-const NR_SEARCH_VALUE = 'UNCENSORED NOTE RATING';
-
 final lg = Logger(printer: PrettyPrinter(colors: false));
 
 //** Colors
@@ -256,19 +247,12 @@ const yakihonneFlashNewsBookmarksTag = "YakiHonne's flash news";
 const yakihonneHex =
     '20986fb83e775d96d188ca5c9df10ce6d613e0eb7e5768a0f0b12b37cdac21b3';
 
-const readers =
-    'Readers shared extra details they thought people might find relevant.';
-
 const albyRedirectUri = 'https://yakihonne.com/lightning-wallet/alby';
 
 const nostrHighlights =
     '9a500dccc084a138330a1d1b2be0d5e86394624325d25084d3eca164e7ea698a';
 
 const timerTicks = 10;
-const FN_MAX_LENGTH = 1000;
-const INIT_RATING_REWARD = 21;
-const INIT_UN_REWARD = 21;
-const FINAL_SEALED_REWARD = 100;
 
 const lorem =
     'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.';

@@ -101,80 +101,17 @@ class ExtendedEvent extends Event {
     return isTagged;
   }
 
-  bool isFlashNews() {
-    final createdAtDate = DateTime.fromMillisecondsSinceEpoch(createdAt * 1000);
-
-    String encryption = '';
-    bool isFlashNews = false;
-
-    for (final tag in tags) {
-      final tagLength = tag.length;
-
-      if (tagLength >= 2 &&
-          tag[0] == FN_SEARCH_KEY &&
-          tag[1] == FN_SEARCH_VALUE) {
-        isFlashNews = true;
-      }
-
-      if (tag.first == FN_ENCRYPTION && tag.length > 1) {
-        encryption = tag[1];
-      }
-    }
-
-    if (!isFlashNews || encryption.isEmpty) {
-      return false;
-    }
-
-    return checkAuthenticity(encryption, createdAtDate);
-  }
-
   @override
   bool isUncensoredNote() {
-    final createdAtDate = DateTime.fromMillisecondsSinceEpoch(createdAt * 1000);
-
-    String encryption = '';
-    bool isUncensoredNote = false;
-
-    for (final tag in tags) {
-      final tagLength = tag.length;
-
-      if (tagLength >= 2 &&
-          tag[0] == FN_SEARCH_KEY &&
-          tag[1] == UN_SEARCH_VALUE) {
-        isUncensoredNote = true;
-      }
-
-      if (tag.first == FN_ENCRYPTION && tag.length > 1) {
-        encryption = tag[1];
-      }
-    }
-
-    if (!isUncensoredNote || encryption.isEmpty) {
-      return false;
-    }
-
-    return checkAuthenticity(encryption, createdAtDate);
+    return tags.any(
+      (tag) =>
+          tag.length >= 2 &&
+          tag[0] == 'l' &&
+          (tag[1] == 'UNCENSORED NOTE' || tag[1] == 'SEALED UNCENSORED NOTE'),
+    );
   }
 
-  bool isSealedNote() {
-    bool isSealed = false;
-
-    for (final tag in tags) {
-      final tagLength = tag.length;
-
-      if (tagLength >= 2 &&
-          tag[0] == FN_SEARCH_KEY &&
-          tag[1] == 'SEALED UNCENSORED NOTE') {
-        isSealed = true;
-      }
-    }
-
-    return pubkey == yakihonneHex && isSealed;
-  }
-
-  bool isSimpleNote() {
-    return !isUncensoredNote() && !isSealedNote() && !isFlashNews();
-  }
+  bool isSimpleNote() => !isUncensoredNote();
 
   bool isReply({String? noteId}) {
     bool hasETag = false;
@@ -197,7 +134,7 @@ class ExtendedEvent extends Event {
     bool hasEncryption = false;
 
     for (final tag in tags) {
-      if (tag.first == FN_ENCRYPTION && tag.length > 1) {
+      if (tag.first == 'yaki_flash_news' && tag.length > 1) {
         hasEncryption = true;
       }
     }
