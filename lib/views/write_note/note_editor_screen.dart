@@ -98,17 +98,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 _draftOwner,
               )));
 
-  String? get _replyDraftId {
-    final id = widget.replyContent?['id'];
-    return id is String && id.isNotEmpty ? id : null;
-  }
-
-  bool get _supportsDraft =>
-      (widget.replyContent == null || _replyDraftId != null) &&
-      (!(widget.isQuote || widget.isMention) || widget.quotedNote != null);
-
-  bool get _isContextDraft =>
-      widget.quotedNote != null || widget.isMention || widget.isQuote;
+  // Fixed at start: a note can finish sending after the editor is closed, when
+  // `widget` is no longer available.
+  late final String? _replyDraftId;
+  late final bool _supportsDraft;
+  late final bool _isContextDraft;
 
   String get _recoveryDraftKey {
     final context = jsonEncode([
@@ -142,6 +136,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   @override
   void initState() {
     super.initState();
+    final replyId = widget.replyContent?['id'];
+    _replyDraftId = replyId is String && replyId.isNotEmpty ? replyId : null;
+    _supportsDraft =
+        (widget.replyContent == null || _replyDraftId != null) &&
+        (!(widget.isQuote || widget.isMention) || widget.quotedNote != null);
+    _isContextDraft =
+        widget.quotedNote != null || widget.isMention || widget.isQuote;
     _cubit =
         widget.createCubit?.call() ??
         WriteNoteCubit(
@@ -499,12 +500,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       await _cubit.postNote(
         content: getRawText(_controller),
         onSuccess: (_) {
-          if (_isCurrentEditor) {
-            if (isDesktopPlatform) {
-              _clearRecoveredDraft(sentRecovery, sentLegacy);
-            }
-            Navigator.of(context).pop();
+          if (isDesktopPlatform) {
+            _clearRecoveredDraft(sentRecovery, sentLegacy);
           }
+          if (_isCurrentEditor) Navigator.of(context).pop();
         },
         signer: signer,
         replyContent: widget.replyContent,

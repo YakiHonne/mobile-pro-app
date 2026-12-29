@@ -1,6 +1,7 @@
 // ignore_for_file: constant_identifier_names
 
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nostr_core_enhanced/nostr/nostr.dart';
 import 'package:nostr_core_enhanced/services/schedule_dvm_service.dart';
@@ -23,7 +24,9 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
     this.sendEvent,
     this.scheduleEvent,
     this.resolveRelays,
-  }) : super(
+    @visibleForTesting bool? isDesktop,
+  }) : _isDesktop = isDesktop ?? isDesktopPlatform,
+       super(
          WriteNoteState(
            medias: const [],
            imetas: const [],
@@ -38,6 +41,7 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
   final Future<bool> Function(Event, List<String>)? sendEvent;
   final Future<bool> Function(Event, List<String>, EventSigner)? scheduleEvent;
   final Future<List<String>> Function(String)? resolveRelays;
+  final bool _isDesktop;
 
   void addMedia(List<Map<String, String>> mediaData) {
     if (!isClosed) {
@@ -78,8 +82,19 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
     bool Function()? isCurrent,
     bool resetDraft = true,
   }) async {
-    bool stillCurrent() => isCurrent?.call() ?? true;
-    if (!stillCurrent()) return;
+    final repository = nostrRepository;
+    final generation = repository.draftGeneration;
+    final owner = signer.getPublicKey();
+    bool sameAccount() =>
+        identical(nostrRepository, repository) &&
+        currentSigner?.getPublicKey() == owner &&
+        (!_isDesktop ||
+            (identical(currentSigner, signer) &&
+                repository.ownsDesktopDraft(generation, owner)));
+    // The editor's own check fails once it is closed, but the send goes on.
+    bool stillCurrent() => isClosed ? sameAccount() : isCurrent?.call() ?? true;
+    if (isClosed || !stillCurrent()) return;
+    final sentDraft = _savedDraft(replyContent);
     final ae = state.quotedContent;
 
     if (content.trim().isEmpty && !state.isQuotedContentAvailable) {
@@ -199,6 +214,7 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
       signer: signer,
       isCurrent: stillCurrent,
       resetDraft: resetDraft,
+      sentDraft: sentDraft,
     );
   }
 
@@ -211,6 +227,7 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
     required EventSigner signer,
     required bool Function() isCurrent,
     required bool resetDraft,
+    required String? sentDraft,
   }) async {
     if (!isCurrent()) return;
     String? pubkey;
@@ -268,13 +285,17 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
                   event: event,
                   relays: relays,
                   setProgress: true,
-                  relyOnUnsentEvents: !isDesktopPlatform,
+                  relyOnUnsentEvents: !_isDesktop,
                   destinationPubkey: pubkey,
                 ));
       }
     } catch (_) {
-      if (!isDesktopPlatform) rethrow;
-      if (isCurrent()) BotToastUtils.showError(t.desktopSendUnconfirmed);
+      if (isCurrent()) {
+        BotToastUtils.showError(
+          _isDesktop ? t.desktopSendUnconfirmed : t.note_editor_error_sending,
+        );
+      }
+      if (!_isDesktop) rethrow;
       return;
     }
 
@@ -282,21 +303,23 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
     lg.i(isSuccessful);
     if (isSuccessful) {
       BotToastUtils.showSuccess(
-        isDesktopPlatform
+        _isDesktop
             ? t.desktopRelayAccepted
             : scheduled != null
             ? t.note_editor_schedule_success
             : t.note_editor_publish_success,
       );
       // Relay acceptance does not confirm that a scheduled job was created.
-      if (isDesktopPlatform && scheduled != null) return;
-      if (resetDraft) _resetDraft(replyContent);
+      if (_isDesktop && scheduled != null) return;
+      if (resetDraft &&
+          nostrRepository.userDrafts?.pubkey == signer.getPublicKey() &&
+          _savedDraft(replyContent) == sentDraft) {
+        _resetDraft(replyContent);
+      }
       onSuccess?.call(event);
     } else {
       BotToastUtils.showError(
-        isDesktopPlatform
-            ? t.desktopSendUnconfirmed
-            : t.note_editor_error_sending,
+        _isDesktop ? t.desktopSendUnconfirmed : t.note_editor_error_sending,
       );
     }
   }
@@ -323,6 +346,13 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
     }
 
     return result.isSuccess;
+  }
+
+  String? _savedDraft(Map<String, dynamic>? replyContent) {
+    final drafts = nostrRepository.userDrafts;
+    return replyContent == null
+        ? drafts?.noteDraft
+        : drafts?.replies[replyContent['id']];
   }
 
   void _resetDraft(Map<String, dynamic>? replyContent) {

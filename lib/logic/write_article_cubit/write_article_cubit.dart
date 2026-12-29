@@ -18,20 +18,25 @@ import '../../utils/utils.dart';
 part 'write_article_state.dart';
 
 class WriteArticleCubit extends Cubit<WriteArticleState> {
-  WriteArticleCubit({this.article, this.sendEvent})
-    : super(
-        WriteArticleState(
-          title: article?.title ?? '',
-          content: article?.content ?? '',
-          imageLink: article?.image ?? '',
-          excerpt: article?.summary ?? '',
-          isSensitive: article?.isSensitive ?? false,
-          isPremium: article?.isPremium ?? false,
-          keywords: article?.hashTags.toSet() ?? {},
-          isDraft: article?.isDraft ?? false,
-          imetas: const [],
-        ),
-      ) {
+  WriteArticleCubit({
+    this.article,
+    this.sendEvent,
+    this.deleteDraftEvent,
+    @visibleForTesting bool? isDesktop,
+  }) : _isDesktop = isDesktop ?? isDesktopPlatform,
+       super(
+         WriteArticleState(
+           title: article?.title ?? '',
+           content: article?.content ?? '',
+           imageLink: article?.image ?? '',
+           excerpt: article?.summary ?? '',
+           isSensitive: article?.isSensitive ?? false,
+           isPremium: article?.isPremium ?? false,
+           keywords: article?.hashTags.toSet() ?? {},
+           isDraft: article?.isDraft ?? false,
+           imetas: const [],
+         ),
+       ) {
     _draftGeneration = nostrRepository.draftGeneration;
     _draftOwner = nostrRepository.userDrafts?.pubkey;
     _editorSigner = currentSigner;
@@ -42,28 +47,45 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
   final Article? article;
   @visibleForTesting
   final Future<bool> Function(Event event, List<String> relays)? sendEvent;
+  @visibleForTesting
+  final Future<bool> Function(String eventId)? deleteDraftEvent;
+  final bool _isDesktop;
+  String? _draftAtClose;
   late ArticleAutoSaveModel _autoSave;
   late final int _draftGeneration;
   late final String? _draftOwner;
   late final EventSigner? _editorSigner;
   late final Object _draftRepository;
-  bool get _canChangeDraft =>
-      !isDesktopPlatform ||
-      (identical(nostrRepository, _draftRepository) &&
+  bool get _canChangeDraft {
+    if (_isDesktop) {
+      return identical(nostrRepository, _draftRepository) &&
           identical(currentSigner, _editorSigner) &&
-          nostrRepository.ownsDesktopDraft(_draftGeneration, _draftOwner));
+          nostrRepository.ownsDesktopDraft(_draftGeneration, _draftOwner);
+    }
+    final owner = _editorSigner?.getPublicKey();
+    return owner != null &&
+        currentSigner?.getPublicKey() == owner &&
+        nostrRepository.userDrafts?.pubkey == owner;
+  }
 
   bool get canApplyEditorResult =>
       !isClosed &&
-      (!isDesktopPlatform ||
+      (!_isDesktop ||
           (_draftOwner != null &&
               _canChangeDraft &&
               currentSigner?.getPublicKey() == _draftOwner));
   bool _isPublishing = false;
+  String? _publishedAutoSave;
   late final String _identifier = article?.identifier ?? randomHexString(16);
   Event? _pendingGoal;
   String? _pendingGoalRelay;
   (String, BigInt, String, int?)? _pendingGoalKey;
+
+  @override
+  Future<void> close() {
+    if (!isClosed) _draftAtClose = nostrRepository.userDrafts?.articleDraft;
+    return super.close();
+  }
 
   void _initAutoSave() {
     final drafts = nostrRepository.userDrafts;
@@ -99,9 +121,14 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
     if (!_canChangeDraft) return;
     final isEmpty =
         _autoSave.title.trim().isEmpty && _autoSave.content.trim().isEmpty;
-    nostrRepository.saveArticleDraft(
-      article: isEmpty ? '' : _autoSave.toJson(),
-    );
+    final draft = isEmpty ? '' : _autoSave.toJson();
+    // The editor writes its text once more while closing; what was already
+    // published must not come back as a draft.
+    if (draft == _publishedAutoSave &&
+        (nostrRepository.userDrafts?.articleDraft ?? '').isEmpty) {
+      return;
+    }
+    nostrRepository.saveArticleDraft(article: draft);
   }
 
   // ── State mutations ──────────────────────────────────────────────────────
@@ -197,14 +224,14 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
 
   // ── Publish ──────────────────────────────────────────────────────────────
 
+  // Stays true after close: a publish already started must still be reported.
   bool _canPublishFor(EventSigner signer) =>
-      !isClosed &&
-      (!isDesktopPlatform ||
+      currentSigner?.getPublicKey() == signer.getPublicKey() &&
+      (!_isDesktop ||
           (_canChangeDraft &&
               _draftOwner != null &&
               identical(signer, _editorSigner) &&
-              signer.getPublicKey() == _draftOwner &&
-              currentSigner?.getPublicKey() == _draftOwner));
+              signer.getPublicKey() == _draftOwner));
 
   Future<void> publish({
     required bool isDraft,
@@ -213,7 +240,7 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
     bool removeZapGoal = false,
     ZapGoalDraft? zapGoal,
   }) async {
-    if (!_canPublishFor(signer)) return;
+    if (isClosed || !_canPublishFor(signer)) return;
     if (state.title.trim().isEmpty || state.content.trim().isEmpty) {
       BotToastUtils.showError(t.article_editor_empty_error);
       return;
@@ -269,7 +296,11 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
       }
 
       final content = state.content;
-      final sentDraft = nostrRepository.userDrafts?.articleDraft;
+      // Once closed, the saved draft may already belong to a reopened editor.
+      final sentDraft = isClosed
+          ? _draftAtClose
+          : nostrRepository.userDrafts?.articleDraft;
+      final sentAutoSave = _autoSave.toJson();
 
       final tags = <List<String>>[
         getClientTag(),
@@ -341,7 +372,7 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
                 event: event,
                 relays: publishRelays,
                 setProgress: true,
-                relyOnUnsentEvents: !isDesktopPlatform && !changeGoal,
+                relyOnUnsentEvents: !_isDesktop && !changeGoal,
               ));
 
       if (!_canPublishFor(signer)) return;
@@ -366,29 +397,29 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
         nostrRepository.refreshSelfArticlesController.add(true);
         // Keep edits made while the transport was in flight, including the
         // editor itself, so a success callback cannot navigate them away.
-        if (isDesktopPlatform &&
-            nostrRepository.userDrafts?.articleDraft != sentDraft) {
-          return;
+        final draftChanged =
+            nostrRepository.userDrafts?.articleDraft != sentDraft;
+        if (_isDesktop && !isClosed && draftChanged) return;
+        if (!draftChanged && _canChangeDraft) {
+          _publishedAutoSave = sentAutoSave;
+          nostrRepository.saveArticleDraft(article: '');
         }
-        if (_canChangeDraft) nostrRepository.saveArticleDraft(article: '');
-        if (!isDesktopPlatform &&
-            !isDraft &&
-            article != null &&
-            article!.isDraft) {
-          await NostrFunctionsRepository.deleteEvent(eventId: article!.id);
+        if (!_isDesktop && !isDraft && article != null && article!.isDraft) {
+          await (deleteDraftEvent?.call(article!.id) ??
+              NostrFunctionsRepository.deleteEvent(eventId: article!.id));
           if (!_canPublishFor(signer)) return;
         }
         BotToastUtils.showSuccess(
-          isDesktopPlatform
+          _isDesktop
               ? t.desktopRelayAccepted
               : (isDraft
                     ? t.article_editor_draft_saved
                     : t.article_editor_published),
         );
-        onSuccess(!isDraft ? Article.fromEvent(event) : null);
+        if (!isClosed) onSuccess(!isDraft ? Article.fromEvent(event) : null);
       } else {
         BotToastUtils.showError(
-          isDesktopPlatform
+          _isDesktop
               ? t.desktopSendUnconfirmed
               : changeGoal
               ? t.relaysNotReached
@@ -399,7 +430,7 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
       closeLoading();
       if (_canPublishFor(signer)) {
         BotToastUtils.showError(
-          isDesktopPlatform
+          _isDesktop
               ? t.desktopSendUnconfirmed
               : t.article_editor_error_sending,
         );
