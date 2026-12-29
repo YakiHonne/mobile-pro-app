@@ -43,42 +43,12 @@ class AiDiffSheet extends StatelessWidget {
                       kDefaultPadding,
                       kDefaultPadding / 2,
                     ),
-                    child: Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: kDefaultPadding / 2,
-                      runSpacing: kDefaultPadding / 2,
-                      children: [
-                        Text(
-                          '✦ ',
-                          style: TextStyle(
-                            color: theme.primaryColor,
-                            fontSize: 13,
-                          ),
-                        ),
-                        Text(
+                    child: DiffSheetHeader(
+                      title:
                           '${changedHunks.length} ${t.diff_viewer_title.toUpperCase()}',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: theme.primaryColor,
-                            letterSpacing: 0.4,
-                          ),
-                        ),
-                        _DiffActionBtn(
-                          label: t.diff_viewer_accept_all,
-                          filled: true,
-                          icon: LucideIcons.check,
-                          onTap: () async => cubit.acceptAll(),
-                          theme: theme,
-                        ),
-                        const SizedBox(width: kDefaultPadding / 2),
-                        _DiffActionBtn(
-                          label: t.diff_viewer_reject_all,
-                          filled: false,
-                          icon: LucideIcons.x,
-                          onTap: cubit.rejectAll,
-                          theme: theme,
-                        ),
-                      ],
+                      theme: theme,
+                      onAcceptAll: () async => cubit.acceptAll(),
+                      onRejectAll: cubit.rejectAll,
                     ),
                   ),
                 ),
@@ -112,6 +82,88 @@ class AiDiffSheet extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class DiffSheetHeader extends StatelessWidget {
+  const DiffSheetHeader({
+    super.key,
+    required this.title,
+    required this.theme,
+    required this.onAcceptAll,
+    required this.onRejectAll,
+    @visibleForTesting this.isDesktop,
+  });
+
+  final String title;
+  final ThemeData theme;
+  final VoidCallback onAcceptAll, onRejectAll;
+  final bool? isDesktop;
+
+  @override
+  Widget build(BuildContext context) {
+    final star = Text(
+      '✦ ',
+      style: TextStyle(color: theme.primaryColor, fontSize: 13),
+    );
+    final label = Text(
+      title,
+      style: theme.textTheme.labelLarge?.copyWith(
+        fontWeight: FontWeight.w800,
+        color: theme.primaryColor,
+        letterSpacing: 0.4,
+      ),
+    );
+    final buttons = [
+      _DiffActionBtn(
+        label: t.diff_viewer_accept_all,
+        filled: true,
+        icon: LucideIcons.check,
+        onTap: onAcceptAll,
+        theme: theme,
+      ),
+      _DiffActionBtn(
+        label: t.diff_viewer_reject_all,
+        filled: false,
+        icon: LucideIcons.x,
+        onTap: onRejectAll,
+        theme: theme,
+      ),
+    ];
+
+    if (isDesktop ?? isDesktopPlatform) {
+      return Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: kDefaultPadding / 2,
+        runSpacing: kDefaultPadding / 2,
+        children: [
+          star,
+          label,
+          buttons.first,
+          const SizedBox(width: kDefaultPadding / 2),
+          buttons.last,
+        ],
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        children: [
+          star,
+          Expanded(child: label),
+          const SizedBox(width: kDefaultPadding / 2),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.65),
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: kDefaultPadding / 2,
+              runSpacing: kDefaultPadding / 2,
+              children: buttons,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -164,11 +164,9 @@ class YakiProApp extends StatelessWidget {
                 ...GlobalMaterialLocalizations.delegates,
                 FlutterQuillLocalizations.delegate,
               ],
-              theme: withoutHoverHighlights(
-                isDesktopPlatform
-                    ? desktopTheme(themeState.theme)
-                    : themeState.theme,
-              ),
+              theme: isDesktopPlatform
+                  ? withoutHoverHighlights(desktopTheme(themeState.theme))
+                  : themeState.theme,
               navigatorKey: YNavigator.navigatorKey,
               onGenerateInitialRoutes: initialRoutesForPlatform(
                 isDesktop: isDesktopPlatform,

@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 
-/// Suppress pointer hover and press tints while preserving keyboard focus.
+import '../desktop_platform.dart';
+
+/// Suppress pointer hover while preserving keyboard focus. The press tint is
+/// suppressed on desktop only; phones keep it as touch feedback.
 WidgetStateProperty<Color?> noHoverOverlay(
   Color fallback, {
   WidgetStateProperty<Color?>? original,
+  bool? isDesktop,
 }) => WidgetStateProperty.resolveWith((states) {
   final withoutHover = {...states}..remove(WidgetState.hovered);
   final existing = original?.resolve(withoutHover);
-  if (states.contains(WidgetState.pressed)) return Colors.transparent;
+  if (states.contains(WidgetState.pressed)) {
+    return isDesktop ?? isDesktopPlatform ? Colors.transparent : existing;
+  }
   if (states.contains(WidgetState.focused)) {
     return existing ?? fallback.withValues(alpha: 0.1);
   }
