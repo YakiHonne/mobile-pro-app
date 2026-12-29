@@ -465,8 +465,9 @@ class MediaServersCubit extends Cubit<MediaServersState> {
   Future<Map<String, String>> uploadMedia({
     required File file,
     Function(int, int)? onSendProgress,
+    bool isAllowedOnDesktop = false,
   }) async {
-    if (isDesktopPlatform) {
+    if (isDesktopPlatform && !isAllowedOnDesktop) {
       BotToastUtils.showError(t.desktop_media_files_unavailable);
       return {};
     }
@@ -938,7 +939,7 @@ class MediaServersCubit extends Cubit<MediaServersState> {
   }
 
   Future<dioinstance.FormData> _createFormData(File file) async {
-    final fileName = file.path.split('/').last;
+    final fileName = file.path.split(Platform.pathSeparator).last;
     final userMap = <String, dynamic>{
       'file': await dioinstance.MultipartFile.fromFile(
         file.path,

@@ -25,6 +25,8 @@ Future<void> showCommunitySyncSheet(
   if (task == CommunityTask.sync) communities.setSyncShown();
   return showAdaptiveModal<void>(
     context: context,
+    // Over the whole desktop workspace, not only the pane it was opened from.
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: kTransparent,

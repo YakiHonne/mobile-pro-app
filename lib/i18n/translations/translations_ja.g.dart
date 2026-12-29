@@ -268,6 +268,27 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get subs_tab_delegated => '委任';
 	@override String get subs_tab_direct => '直接';
 	@override String get subs_tab_payments => '支払い';
+	@override String get subs_tour_skip => 'スキップ';
+	@override String get subs_tour_previous => '前へ';
+	@override String get subs_tour_next => '次へ';
+	@override String get subs_tour_done => '了解';
+	@override String get subs_tour_relay_title => 'プレミアム投稿にはプレミアムリレーが必要です';
+	@override String get subs_tour_relay_subtitle => '保存できるのは王冠マークのあるリレーだけです。';
+	@override String get subs_tour_invite_title => 'ほとんどのリレーは招待が必要です';
+	@override String get subs_tour_invite_subtitle => '「リレーに参加」をタップし、オペレーターのコードを貼り付けてください。';
+	@override String get subs_tour_autojoin_title => 'YakiPro のリレーには参加済みです';
+	@override String get subs_tour_autojoin_subtitle => 'プランにより自動で参加します。操作は不要です。';
+	@override String get subs_tour_delegation_title => '委任の許可は一度だけ';
+	@override String get subs_tour_delegation_subtitle => 'その後は、購読者の追加と削除が自動で行われます。';
+	@override String get subs_tour_tabs_title => '購読者を3つの画面で確認';
+	@override String get subs_tour_tabs_subtitle => '支払った人、無料で招待した人、そして収益がわかります。';
+	@override String get subs_tour_mock_join_relay => 'リレーに参加';
+	@override String get subs_tour_mock_member => 'メンバー';
+	@override String get subs_tour_mock_invitation_code => '招待コード';
+	@override String get subs_tour_mock_your_subscribers => 'あなたの購読者';
+	@override String get subs_tour_mock_added_for_you => '自動で追加';
+	@override String get subs_tour_mock_active => '有効';
+	@override String get subs_tour_mock_canceling => '解約手続き中';
 	@override String get subs_payments_empty => 'まだ支払いはありません。購読者の支払いがここに表示されます。';
 	@override String get subs_payment_amount => '金額';
 	@override String get subs_payment_subscription => 'サブスクリプション';
@@ -298,6 +319,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get content_filter_drafts => '下書き';
 	@override String get content_filter_live => '公開済み';
 	@override String get content_filter_scheduled => '予約済み';
+	@override String get content_filter_premium => 'プレミアム';
 	@override String get content_empty_notes => 'ノートが見つかりません';
 	@override String get content_empty_articles => '公開済みの記事が見つかりません';
 	@override String get content_empty_drafts => '下書きが見つかりません';
@@ -315,6 +337,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get content_delete_note_desc => '削除イベントが公開されます。一部のリレーではノートが表示され続ける場合があります。';
 	@override String get content_delete_article_desc => '削除イベントが公開されます。一部のリレーでは記事が表示され続ける場合があります。';
 	@override String get content_delete_draft_desc => '削除イベントが公開されます。一部のリレーでは下書きが表示され続ける場合があります。';
+	@override String get article_editor_delete_draft_desc => '削除イベントが公開され、この下書きの記事内容、AI との会話、Second Reader のフィードバックが消去されます。一部のリレーでは下書きが表示され続ける場合があります。';
 	@override String get content_note_deleted => 'ノートを削除しました';
 	@override String get content_article_deleted => '記事を削除しました';
 	@override String get content_draft_deleted => '下書きを削除しました';
@@ -436,6 +459,12 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get media_meta_hash => 'ハッシュ';
 	@override String get media_meta_date => '日付';
 	@override String get media_meta_size => 'サイズ';
+	@override String get media_servers_section => 'Blossom サーバー';
+	@override String get media_servers_my_list => 'マイサーバー';
+	@override String get media_servers_main => 'メインサーバー';
+	@override String get media_servers_add_hint => 'サーバーの URL（https://...）';
+	@override String get media_servers_select => '選択';
+	@override String get media_servers_none => 'Blossom サーバーはまだ追加されていません';
 	@override String get settings_section_account => 'アカウント';
 	@override String get settings_section_appearance => '外観';
 	@override String get settings_section_preferences => '環境設定';
@@ -602,6 +631,9 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get legal => '法的事項';
 	@override String get termsOfUse => '利用規約';
 	@override String get privacyPolicy => 'プライバシーポリシー';
+	@override String get settings_section_about => 'アプリについて';
+	@override String get whatsNew => '新機能';
+	@override String get whatsNew_intro => 'Yaki Pro の新着情報を新しい順に表示します。';
 	@override String get pricing_pay_lightning => 'Lightning で支払う';
 	@override String get pricing_waiting => '支払いを待っています…';
 	@override String get pricing_cancel => 'キャンセル';
@@ -746,6 +778,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get publish_modal_title => '記事を公開';
 	@override String get publish_modal_cover => 'カバー画像';
 	@override String get publish_modal_cover_upload => 'カバーをアップロード';
+	@override String get publish_modal_cover_change => '変更';
 	@override String get publish_modal_cover_remove => '削除';
 	@override String get publish_modal_summary => '概要';
 	@override String get publish_modal_summary_placeholder => '記事の短い説明…';
@@ -788,6 +821,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get second_reader_analyzing => '段落を分析中…';
 	@override String get second_reader_no_reactions => 'リーダーからの指摘はまだありません。執筆を続けましょう。';
 	@override String get second_reader_fix_with_ai => 'AI で修正';
+	@override String get second_reader_improve_with_ai => 'AI で改善';
 	@override String get second_reader_ignore => '無視';
 	@override String get second_reader_clear => 'クリア';
 	@override String get second_reader_switch => '切り替え';
@@ -1126,6 +1160,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_deleted => 'コミュニティを削除しました';
 	@override String get cm_about => '説明';
 	@override String get cm_pictures_note => '画像はプロフィール写真と同じメディアサーバーにアップロードされます。';
+	@override String get cm_image_types => 'JPG、PNG、GIF、WebPの画像を選んでください。';
 	@override String get cm_add_banner => 'バナーを追加';
 	@override String get cm_add_picture => '画像を追加';
 	@override String get cm_members_only => 'メンバー限定';
@@ -1498,6 +1533,27 @@ extension on TranslationsJa {
 			'subs_tab_delegated' => '委任',
 			'subs_tab_direct' => '直接',
 			'subs_tab_payments' => '支払い',
+			'subs_tour_skip' => 'スキップ',
+			'subs_tour_previous' => '前へ',
+			'subs_tour_next' => '次へ',
+			'subs_tour_done' => '了解',
+			'subs_tour_relay_title' => 'プレミアム投稿にはプレミアムリレーが必要です',
+			'subs_tour_relay_subtitle' => '保存できるのは王冠マークのあるリレーだけです。',
+			'subs_tour_invite_title' => 'ほとんどのリレーは招待が必要です',
+			'subs_tour_invite_subtitle' => '「リレーに参加」をタップし、オペレーターのコードを貼り付けてください。',
+			'subs_tour_autojoin_title' => 'YakiPro のリレーには参加済みです',
+			'subs_tour_autojoin_subtitle' => 'プランにより自動で参加します。操作は不要です。',
+			'subs_tour_delegation_title' => '委任の許可は一度だけ',
+			'subs_tour_delegation_subtitle' => 'その後は、購読者の追加と削除が自動で行われます。',
+			'subs_tour_tabs_title' => '購読者を3つの画面で確認',
+			'subs_tour_tabs_subtitle' => '支払った人、無料で招待した人、そして収益がわかります。',
+			'subs_tour_mock_join_relay' => 'リレーに参加',
+			'subs_tour_mock_member' => 'メンバー',
+			'subs_tour_mock_invitation_code' => '招待コード',
+			'subs_tour_mock_your_subscribers' => 'あなたの購読者',
+			'subs_tour_mock_added_for_you' => '自動で追加',
+			'subs_tour_mock_active' => '有効',
+			'subs_tour_mock_canceling' => '解約手続き中',
 			'subs_payments_empty' => 'まだ支払いはありません。購読者の支払いがここに表示されます。',
 			'subs_payment_amount' => '金額',
 			'subs_payment_subscription' => 'サブスクリプション',
@@ -1528,6 +1584,7 @@ extension on TranslationsJa {
 			'content_filter_drafts' => '下書き',
 			'content_filter_live' => '公開済み',
 			'content_filter_scheduled' => '予約済み',
+			'content_filter_premium' => 'プレミアム',
 			'content_empty_notes' => 'ノートが見つかりません',
 			'content_empty_articles' => '公開済みの記事が見つかりません',
 			'content_empty_drafts' => '下書きが見つかりません',
@@ -1545,6 +1602,7 @@ extension on TranslationsJa {
 			'content_delete_note_desc' => '削除イベントが公開されます。一部のリレーではノートが表示され続ける場合があります。',
 			'content_delete_article_desc' => '削除イベントが公開されます。一部のリレーでは記事が表示され続ける場合があります。',
 			'content_delete_draft_desc' => '削除イベントが公開されます。一部のリレーでは下書きが表示され続ける場合があります。',
+			'article_editor_delete_draft_desc' => '削除イベントが公開され、この下書きの記事内容、AI との会話、Second Reader のフィードバックが消去されます。一部のリレーでは下書きが表示され続ける場合があります。',
 			'content_note_deleted' => 'ノートを削除しました',
 			'content_article_deleted' => '記事を削除しました',
 			'content_draft_deleted' => '下書きを削除しました',
@@ -1666,6 +1724,12 @@ extension on TranslationsJa {
 			'media_meta_hash' => 'ハッシュ',
 			'media_meta_date' => '日付',
 			'media_meta_size' => 'サイズ',
+			'media_servers_section' => 'Blossom サーバー',
+			'media_servers_my_list' => 'マイサーバー',
+			'media_servers_main' => 'メインサーバー',
+			'media_servers_add_hint' => 'サーバーの URL（https://...）',
+			'media_servers_select' => '選択',
+			'media_servers_none' => 'Blossom サーバーはまだ追加されていません',
 			'settings_section_account' => 'アカウント',
 			'settings_section_appearance' => '外観',
 			'settings_section_preferences' => '環境設定',
@@ -1752,6 +1816,8 @@ extension on TranslationsJa {
 			'settings_logout_confirm_title' => 'ログアウトしますか？',
 			'settings_logout_confirm_desc' => 'この端末から鍵が削除されます。',
 			'settings_payment_method_lightning' => 'Lightning',
+			_ => null,
+		} ?? switch (path) {
 			'settings_payment_method_card' => 'カード',
 			'settings_payment_method_points' => 'ポイント',
 			'analytics_no_data' => 'データはまだありません',
@@ -1781,8 +1847,6 @@ extension on TranslationsJa {
 			'analytics_col_kind' => '種類',
 			'analytics_col_date' => '日付',
 			'analytics_col_sats' => 'Sats',
-			_ => null,
-		} ?? switch (path) {
 			'analytics_col_reactions' => 'リアクション',
 			'analytics_col_reposts' => 'リポスト',
 			'analytics_col_zaps' => 'Zaps',
@@ -1834,6 +1898,9 @@ extension on TranslationsJa {
 			'legal' => '法的事項',
 			'termsOfUse' => '利用規約',
 			'privacyPolicy' => 'プライバシーポリシー',
+			'settings_section_about' => 'アプリについて',
+			'whatsNew' => '新機能',
+			'whatsNew_intro' => 'Yaki Pro の新着情報を新しい順に表示します。',
 			'pricing_pay_lightning' => 'Lightning で支払う',
 			'pricing_waiting' => '支払いを待っています…',
 			'pricing_cancel' => 'キャンセル',
@@ -1978,6 +2045,7 @@ extension on TranslationsJa {
 			'publish_modal_title' => '記事を公開',
 			'publish_modal_cover' => 'カバー画像',
 			'publish_modal_cover_upload' => 'カバーをアップロード',
+			'publish_modal_cover_change' => '変更',
 			'publish_modal_cover_remove' => '削除',
 			'publish_modal_summary' => '概要',
 			'publish_modal_summary_placeholder' => '記事の短い説明…',
@@ -2020,6 +2088,7 @@ extension on TranslationsJa {
 			'second_reader_analyzing' => '段落を分析中…',
 			'second_reader_no_reactions' => 'リーダーからの指摘はまだありません。執筆を続けましょう。',
 			'second_reader_fix_with_ai' => 'AI で修正',
+			'second_reader_improve_with_ai' => 'AI で改善',
 			'second_reader_ignore' => '無視',
 			'second_reader_clear' => 'クリア',
 			'second_reader_switch' => '切り替え',
@@ -2261,6 +2330,8 @@ extension on TranslationsJa {
 			'desktopCloseGuide' => '執筆ガイドを閉じる',
 			'desktopOpenGuide' => '執筆ガイドを開く',
 			'desktopResizePanes' => 'ペインのサイズを変更',
+			_ => null,
+		} ?? switch (path) {
 			'desktopPixels' => ({required Object count}) => '${count} ピクセル',
 			'desktopRefreshContent' => 'コンテンツを更新',
 			'addZapGoal' => 'Zap目標を追加',
@@ -2295,8 +2366,6 @@ extension on TranslationsJa {
 			'storage_failure_confirm_title' => 'このスマートフォンからアカウントを削除しますか？',
 			'storage_failure_confirm_desc' => '保存された鍵とウォレットの接続情報がこのスマートフォンから削除されます。この操作は取り消せません。',
 			'storage_failure_confirm_backup' => '秘密鍵でログインし、バックアップがない場合、アカウントに二度とアクセスできなくなります。',
-			_ => null,
-		} ?? switch (path) {
 			'storage_failure_confirm_button' => '削除',
 			'cm_public' => '公開',
 			'cm_invite_only' => '招待制',
@@ -2360,6 +2429,7 @@ extension on TranslationsJa {
 			'cm_deleted' => 'コミュニティを削除しました',
 			'cm_about' => '説明',
 			'cm_pictures_note' => '画像はプロフィール写真と同じメディアサーバーにアップロードされます。',
+			'cm_image_types' => 'JPG、PNG、GIF、WebPの画像を選んでください。',
 			'cm_add_banner' => 'バナーを追加',
 			'cm_add_picture' => '画像を追加',
 			'cm_members_only' => 'メンバー限定',

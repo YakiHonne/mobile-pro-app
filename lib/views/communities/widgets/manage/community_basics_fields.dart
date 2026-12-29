@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../common/media_handler/media_handler.dart';
 import '../../../../utils/bot_toast_util.dart';
+import '../../../../utils/desktop_platform.dart';
 import '../../../../utils/utils.dart';
 import '../../../widgets/common_thumbnail.dart';
 import '../../../widgets/dotted_container.dart';
@@ -16,10 +17,18 @@ typedef PickCommunityImage =
     Future<String?> Function(VoidCallback onUploadStarted);
 
 Future<String?> pickCommunityImage(VoidCallback onUploadStarted) async {
-  final File? file = await MediaHandler.selectMedia(MediaType.image);
-  if (file == null) return null;
+  final signer = currentSigner;
+  final File? file = isDesktopPlatform
+      ? await MediaHandler.selectDesktopImage()
+      : await MediaHandler.selectMedia(MediaType.image);
+  // The upload is signed: not with an account that was switched to meanwhile.
+  if (file == null || !identical(currentSigner, signer)) return null;
   onUploadStarted();
-  return (await MediaHandler.uploadMediaWithData(file))['url'] ?? '';
+  final media = await MediaHandler.uploadMediaWithData(
+    file,
+    isAllowedOnDesktop: true,
+  );
+  return media['url'] ?? '';
 }
 
 enum _Image { picture, banner }
@@ -119,7 +128,10 @@ class _CommunityBasicsFieldsState extends State<CommunityBasicsFields> {
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => unawaited(_pick(.banner, widget.onBanner)),
-                    child: _banner(context),
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: _banner(context),
+                    ),
                   ),
                 ),
               ),
@@ -133,7 +145,10 @@ class _CommunityBasicsFieldsState extends State<CommunityBasicsFields> {
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => unawaited(_pick(.picture, widget.onPicture)),
-                    child: _picture(theme),
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: _picture(theme),
+                    ),
                   ),
                 ),
               ),

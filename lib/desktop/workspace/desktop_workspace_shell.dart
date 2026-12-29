@@ -11,6 +11,11 @@ import '../../i18n/translations/translations.g.dart';
 /// Opens a page in the workspace side navigator while keeping its stack intact.
 class DesktopPaneController {
   Future<dynamic> Function(Route<dynamic>)? _push;
+  bool Function()? _isInUse;
+
+  /// Whether a page is open in the side pane, or a dialog in either pane.
+  bool get isInUse => _isInUse?.call() ?? false;
+
   Future<T?> push<T extends Object?>(Route<T> route) async =>
       await _push?.call(route) as T?;
 }
@@ -96,6 +101,10 @@ class _DesktopWorkspaceShellState extends State<DesktopWorkspaceShell>
     WidgetsBinding.instance.addObserver(this);
     if (widget.paneController == null) _requestedWidth = 360;
     widget.paneController?._push = _pushCompanion;
+    widget.paneController?._isInUse = () =>
+        _companionKey.currentState?.canPop() == true ||
+        _mainKey.currentState?.canPop() == true ||
+        widget.canHandleMainBack?.call() == true;
     SharedPreferences.getInstance().then((preferences) {
       _preferences = preferences;
       if (_changedWidth) {
@@ -134,6 +143,7 @@ class _DesktopWorkspaceShellState extends State<DesktopWorkspaceShell>
   @override
   void dispose() {
     widget.paneController?._push = null;
+    widget.paneController?._isInUse = null;
     WidgetsBinding.instance.removeObserver(this);
     _dividerFocus.dispose();
     _guideFocus.dispose();

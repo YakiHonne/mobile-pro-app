@@ -144,7 +144,10 @@ class _CommunityPageState extends State<CommunityPage> {
       listenWhen: (before, state) =>
           before.deleted != state.deleted &&
           state.deleted.contains(_community.groupId),
-      listener: (context, _) => CommunityPage._close(context),
+      listener: (context, _) {
+        removeCoveredPage(context);
+        CommunityPage._close(context);
+      },
       builder: (context, state) {
         _community = state.communities.firstWhere(
           (c) => c.groupId == _community.groupId,

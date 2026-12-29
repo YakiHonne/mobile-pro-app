@@ -14,10 +14,14 @@ class CommunitySyncHost extends StatefulWidget {
     super.key,
     required this.communities,
     required this.child,
+    this.canOpen,
   });
 
   final CreatorCommunitiesCubit communities;
   final Widget child;
+
+  /// For what the route can't tell, such as a page in a desktop pane.
+  final bool Function()? canOpen;
 
   @override
   State<CommunitySyncHost> createState() => _CommunitySyncHostState();
@@ -33,7 +37,9 @@ class _CommunitySyncHostState extends State<CommunitySyncHost> {
   void _open(BuildContext context, CreatorCommunitiesState state) {
     final community = state.toOpen;
     // Not over what the user is doing on another page.
-    if (community == null || !(ModalRoute.of(context)?.isCurrent ?? false)) {
+    if (community == null ||
+        !(ModalRoute.of(context)?.isCurrent ?? false) ||
+        !(widget.canOpen?.call() ?? true)) {
       return;
     }
     unawaited(

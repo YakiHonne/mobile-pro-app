@@ -524,6 +524,12 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get media_meta_hash => 'แฮช';
 	@override String get media_meta_date => 'วันที่';
 	@override String get media_meta_size => 'ขนาด';
+	@override String get media_servers_section => 'เซิร์ฟเวอร์ Blossom';
+	@override String get media_servers_my_list => 'เซิร์ฟเวอร์ของฉัน';
+	@override String get media_servers_main => 'เซิร์ฟเวอร์หลัก';
+	@override String get media_servers_add_hint => 'URL เซิร์ฟเวอร์ (https://...)';
+	@override String get media_servers_select => 'เลือก';
+	@override String get media_servers_none => 'ยังไม่ได้เพิ่มเซิร์ฟเวอร์ Blossom';
 	@override String get settings_section_account => 'บัญชี';
 	@override String get settings_section_appearance => 'รูปลักษณ์';
 	@override String get settings_section_preferences => 'การตั้งค่าส่วนตัว';
@@ -697,6 +703,9 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get legal => 'กฎหมาย';
 	@override String get termsOfUse => 'เงื่อนไขการใช้งาน';
 	@override String get privacyPolicy => 'นโยบายความเป็นส่วนตัว';
+	@override String get settings_section_about => 'เกี่ยวกับ';
+	@override String get whatsNew => 'มีอะไรใหม่';
+	@override String get whatsNew_intro => 'ทุกสิ่งใหม่ใน Yaki Pro เรียงจากล่าสุด';
 	@override String get pricing_pay_lightning => 'ชำระด้วย Lightning';
 	@override String get pricing_waiting => 'กำลังรอการชำระเงิน…';
 	@override String get pricing_cancel => 'ยกเลิก';
@@ -1120,6 +1129,7 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_deleted => 'ลบชุมชนแล้ว';
 	@override String get cm_about => 'เกี่ยวกับ';
 	@override String get cm_pictures_note => 'รูปภาพจะอัปโหลดไปยังเซิร์ฟเวอร์สื่อของคุณ เช่นเดียวกับรูปโปรไฟล์';
+	@override String get cm_image_types => 'เลือกรูปภาพ JPG, PNG, GIF หรือ WebP';
 	@override String get cm_add_banner => 'เพิ่มแบนเนอร์';
 	@override String get cm_add_picture => 'เพิ่มรูปภาพ';
 	@override String get cm_members_only => 'เฉพาะสมาชิก';
@@ -1253,6 +1263,37 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_become_public => 'เปลี่ยนเป็นสาธารณะ';
 	@override String get cm_sub_off_button => 'นำออก';
 	@override String get cm_relay_no_subs_note => 'รีเลย์ของชุมชนนี้ใช้กับการสมัครรับไม่ได้';
+	@override String get desktopNoteDraftSaveFailed => 'บันทึกฉบับร่างไม่ได้ เปิดตัวแก้ไขนี้ไว้แล้วลองอีกครั้ง';
+	@override String get pricing_invoice_session_expired => 'บัญชีเปลี่ยนไปแล้ว ปิดใบแจ้งหนี้นี้แล้วเริ่มใหม่ด้วยบัญชีที่ต้องการ';
+	@override String get pricing_invoice_update => 'มีการอัปเดตการชำระเงินสำหรับบัญชีนี้ ตรวจสอบสถานะการสมัครสมาชิกของคุณ ข้อความนี้ไม่ได้ยืนยันใบแจ้งหนี้นี้';
+	@override String get desktop_file_export_unavailable => 'ยังส่งออกไฟล์บนเดสก์ท็อปไม่ได้';
+	@override String get desktop_media_files_unavailable => 'ยังใช้สื่อและไฟล์แนบบนเดสก์ท็อปไม่ได้';
+	@override String get desktop_payments_unavailable => 'การซื้อและการตั้งค่ารับเงินผ่าน Stripe ใช้บนเดสก์ท็อปไม่ได้';
+	@override String get note_desktop_write_something => 'เขียนอะไรสักหน่อย...';
+	@override String get note_desktop_paid_note => 'โน้ตแบบชำระเงิน';
+	@override String get ask_ai_stale_editor => 'บทความเปลี่ยนไปหลังจากขอคำแนะนำนี้ ขอให้ AI ตรวจเวอร์ชันล่าสุดอีกครั้ง';
+	@override String get desktopAccountSettings => 'บัญชีและการตั้งค่า';
+	@override String get desktopWriteArticle => 'เขียนบทความ';
+	@override String get desktopWritingGuide => 'คู่มือการเขียน';
+	@override String get desktopGuideIntro => 'เริ่มด้วยชื่อเรื่องที่ชัดเจน แล้วขยายความทีละแนวคิด';
+	@override String get desktopGuideDrafts => 'ฉบับร่างเป็นของบัญชีที่เลือก';
+	@override String get desktopGuidePlanning => 'การวางแผนบทความ';
+	@override String get desktopGuidePlanningBody => 'เลือกผู้อ่าน ประเด็นหลัก และรายละเอียดสนับสนุน';
+	@override String get desktopGuideExample => 'โครงร่างตัวอย่าง';
+	@override String get desktopGuideOutline => 'บทนำ · รายละเอียด · บทสรุป';
+	@override String get desktopGuideViewExample => 'ดูโครงร่างตัวอย่าง';
+	@override String get desktopContentMayBeIncomplete => 'ผลลัพธ์อาจไม่ครบ รีเฟรชเพื่อตรวจสอบอีกครั้ง';
+	@override String get desktopRelayAccepted => 'รีเลย์ตอบรับคำขอแล้ว แต่ยังไม่ยืนยันการส่งถึงปลายทาง ตรวจสอบปลายทางก่อนลองอีกครั้ง';
+	@override String get desktopSendUnconfirmed => 'ยืนยันการส่งไม่ได้ ฉบับร่างยังไม่ถูกลบ ตรวจสอบปลายทางก่อนลองอีกครั้ง';
+	@override String get desktopContentLoadError => 'โหลดเนื้อหาไม่ได้';
+	@override String get desktopCloseMenu => 'ปิดเมนูพื้นที่ทำงาน';
+	@override String get desktopOpenMenu => 'เปิดเมนูพื้นที่ทำงาน';
+	@override String get desktopWorkspace => 'พื้นที่ทำงาน';
+	@override String get desktopCloseGuide => 'ปิดคู่มือการเขียน';
+	@override String get desktopOpenGuide => 'เปิดคู่มือการเขียน';
+	@override String get desktopResizePanes => 'ปรับขนาดบานหน้าต่าง';
+	@override String desktopPixels({required Object count}) => '${count} พิกเซล';
+	@override String get desktopRefreshContent => 'รีเฟรชเนื้อหา';
 }
 
 /// The flat map containing all translations for locale <th>.
@@ -1748,6 +1789,12 @@ extension on TranslationsTh {
 			'media_meta_hash' => 'แฮช',
 			'media_meta_date' => 'วันที่',
 			'media_meta_size' => 'ขนาด',
+			'media_servers_section' => 'เซิร์ฟเวอร์ Blossom',
+			'media_servers_my_list' => 'เซิร์ฟเวอร์ของฉัน',
+			'media_servers_main' => 'เซิร์ฟเวอร์หลัก',
+			'media_servers_add_hint' => 'URL เซิร์ฟเวอร์ (https://...)',
+			'media_servers_select' => 'เลือก',
+			'media_servers_none' => 'ยังไม่ได้เพิ่มเซิร์ฟเวอร์ Blossom',
 			'settings_section_account' => 'บัญชี',
 			'settings_section_appearance' => 'รูปลักษณ์',
 			'settings_section_preferences' => 'การตั้งค่าส่วนตัว',
@@ -1769,14 +1816,14 @@ extension on TranslationsTh {
 			'settings_language_label' => 'ภาษา',
 			'settings_pref_gossip' => 'โปรโตคอล Gossip',
 			'settings_pref_gossip_desc' => 'เชื่อมต่อกับรีเลย์ที่ผู้ติดตามของคุณโพสต์ เพื่อฟีดที่หลากหลายยิ่งขึ้น',
+			_ => null,
+		} ?? switch (path) {
 			'settings_pref_link_preview' => 'ตัวอย่างลิงก์',
 			'settings_pref_image_preview' => 'ตัวอย่างรูปภาพ',
 			'settings_pref_video_preview' => 'ตัวอย่างวิดีโอ',
 			'settings_section_keys' => 'คีย์',
 			'settings_plan_period' => '/ เดือน',
 			'settings_subscription_coming_soon' => 'การจัดการการสมัครสมาชิกกำลังจะมาเร็ว ๆ นี้',
-			_ => null,
-		} ?? switch (path) {
 			'sub_current_plan' => 'แผนปัจจุบัน',
 			'sub_current' => 'แผนปัจจุบัน',
 			'sub_trial_active' => ({required Object date}) => 'ทดลองใช้อยู่ — สิ้นสุด ${date}',
@@ -1923,6 +1970,9 @@ extension on TranslationsTh {
 			'legal' => 'กฎหมาย',
 			'termsOfUse' => 'เงื่อนไขการใช้งาน',
 			'privacyPolicy' => 'นโยบายความเป็นส่วนตัว',
+			'settings_section_about' => 'เกี่ยวกับ',
+			'whatsNew' => 'มีอะไรใหม่',
+			'whatsNew_intro' => 'ทุกสิ่งใหม่ใน Yaki Pro เรียงจากล่าสุด',
 			'pricing_pay_lightning' => 'ชำระด้วย Lightning',
 			'pricing_waiting' => 'กำลังรอการชำระเงิน…',
 			'pricing_cancel' => 'ยกเลิก',
@@ -2280,6 +2330,8 @@ extension on TranslationsTh {
 			'storage_failure_not_removed' => 'นำบัญชีออกไม่ได้ รีสตาร์ทโทรศัพท์ แล้วลองอีกครั้ง',
 			'storage_failure_retry' => 'ลองอีกครั้ง',
 			'storage_failure_remove' => 'นำบัญชีออก',
+			_ => null,
+		} ?? switch (path) {
 			'storage_failure_confirm_title' => 'นำบัญชีออกจากโทรศัพท์เครื่องนี้หรือไม่',
 			'storage_failure_confirm_desc' => 'คีย์ที่บันทึกไว้และการเชื่อมต่อกระเป๋าเงินจะถูกลบออกจากโทรศัพท์เครื่องนี้ และไม่สามารถย้อนกลับได้',
 			'storage_failure_confirm_backup' => 'หากคุณเข้าสู่ระบบด้วยคีย์ส่วนตัวและไม่มีข้อมูลสำรอง คุณจะเข้าถึงบัญชีนี้ไม่ได้อีกเลย',
@@ -2289,8 +2341,6 @@ extension on TranslationsTh {
 			'cm_subscribers' => 'ผู้สมัครรับ',
 			'cm_members' => ({required Object number}) => 'สมาชิก ${number} คน',
 			'cm_one_member' => 'สมาชิก 1 คน',
-			_ => null,
-		} ?? switch (path) {
 			'cm_included' => 'รวมอยู่ในการสมัครรับของคุณ',
 			'cm_included_posts' => 'โน้ต บทความ และสื่อพรีเมียม',
 			'cm_community' => 'ชุมชน',
@@ -2348,6 +2398,7 @@ extension on TranslationsTh {
 			'cm_deleted' => 'ลบชุมชนแล้ว',
 			'cm_about' => 'เกี่ยวกับ',
 			'cm_pictures_note' => 'รูปภาพจะอัปโหลดไปยังเซิร์ฟเวอร์สื่อของคุณ เช่นเดียวกับรูปโปรไฟล์',
+			'cm_image_types' => 'เลือกรูปภาพ JPG, PNG, GIF หรือ WebP',
 			'cm_add_banner' => 'เพิ่มแบนเนอร์',
 			'cm_add_picture' => 'เพิ่มรูปภาพ',
 			'cm_members_only' => 'เฉพาะสมาชิก',
@@ -2481,6 +2532,37 @@ extension on TranslationsTh {
 			'cm_become_public' => 'เปลี่ยนเป็นสาธารณะ',
 			'cm_sub_off_button' => 'นำออก',
 			'cm_relay_no_subs_note' => 'รีเลย์ของชุมชนนี้ใช้กับการสมัครรับไม่ได้',
+			'desktopNoteDraftSaveFailed' => 'บันทึกฉบับร่างไม่ได้ เปิดตัวแก้ไขนี้ไว้แล้วลองอีกครั้ง',
+			'pricing_invoice_session_expired' => 'บัญชีเปลี่ยนไปแล้ว ปิดใบแจ้งหนี้นี้แล้วเริ่มใหม่ด้วยบัญชีที่ต้องการ',
+			'pricing_invoice_update' => 'มีการอัปเดตการชำระเงินสำหรับบัญชีนี้ ตรวจสอบสถานะการสมัครสมาชิกของคุณ ข้อความนี้ไม่ได้ยืนยันใบแจ้งหนี้นี้',
+			'desktop_file_export_unavailable' => 'ยังส่งออกไฟล์บนเดสก์ท็อปไม่ได้',
+			'desktop_media_files_unavailable' => 'ยังใช้สื่อและไฟล์แนบบนเดสก์ท็อปไม่ได้',
+			'desktop_payments_unavailable' => 'การซื้อและการตั้งค่ารับเงินผ่าน Stripe ใช้บนเดสก์ท็อปไม่ได้',
+			'note_desktop_write_something' => 'เขียนอะไรสักหน่อย...',
+			'note_desktop_paid_note' => 'โน้ตแบบชำระเงิน',
+			'ask_ai_stale_editor' => 'บทความเปลี่ยนไปหลังจากขอคำแนะนำนี้ ขอให้ AI ตรวจเวอร์ชันล่าสุดอีกครั้ง',
+			'desktopAccountSettings' => 'บัญชีและการตั้งค่า',
+			'desktopWriteArticle' => 'เขียนบทความ',
+			'desktopWritingGuide' => 'คู่มือการเขียน',
+			'desktopGuideIntro' => 'เริ่มด้วยชื่อเรื่องที่ชัดเจน แล้วขยายความทีละแนวคิด',
+			'desktopGuideDrafts' => 'ฉบับร่างเป็นของบัญชีที่เลือก',
+			'desktopGuidePlanning' => 'การวางแผนบทความ',
+			'desktopGuidePlanningBody' => 'เลือกผู้อ่าน ประเด็นหลัก และรายละเอียดสนับสนุน',
+			'desktopGuideExample' => 'โครงร่างตัวอย่าง',
+			'desktopGuideOutline' => 'บทนำ · รายละเอียด · บทสรุป',
+			'desktopGuideViewExample' => 'ดูโครงร่างตัวอย่าง',
+			'desktopContentMayBeIncomplete' => 'ผลลัพธ์อาจไม่ครบ รีเฟรชเพื่อตรวจสอบอีกครั้ง',
+			'desktopRelayAccepted' => 'รีเลย์ตอบรับคำขอแล้ว แต่ยังไม่ยืนยันการส่งถึงปลายทาง ตรวจสอบปลายทางก่อนลองอีกครั้ง',
+			'desktopSendUnconfirmed' => 'ยืนยันการส่งไม่ได้ ฉบับร่างยังไม่ถูกลบ ตรวจสอบปลายทางก่อนลองอีกครั้ง',
+			'desktopContentLoadError' => 'โหลดเนื้อหาไม่ได้',
+			'desktopCloseMenu' => 'ปิดเมนูพื้นที่ทำงาน',
+			'desktopOpenMenu' => 'เปิดเมนูพื้นที่ทำงาน',
+			'desktopWorkspace' => 'พื้นที่ทำงาน',
+			'desktopCloseGuide' => 'ปิดคู่มือการเขียน',
+			'desktopOpenGuide' => 'เปิดคู่มือการเขียน',
+			'desktopResizePanes' => 'ปรับขนาดบานหน้าต่าง',
+			'desktopPixels' => ({required Object count}) => '${count} พิกเซล',
+			'desktopRefreshContent' => 'รีเฟรชเนื้อหา',
 			_ => null,
 		};
 	}

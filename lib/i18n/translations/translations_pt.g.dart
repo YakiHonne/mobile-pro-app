@@ -524,6 +524,12 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get media_meta_hash => 'Hash';
 	@override String get media_meta_date => 'Data';
 	@override String get media_meta_size => 'Tamanho';
+	@override String get media_servers_section => 'Servidores Blossom';
+	@override String get media_servers_my_list => 'Meus servidores';
+	@override String get media_servers_main => 'Servidor principal';
+	@override String get media_servers_add_hint => 'URL do servidor (https://...)';
+	@override String get media_servers_select => 'Selecionar';
+	@override String get media_servers_none => 'Nenhum servidor Blossom adicionado ainda';
 	@override String get settings_section_account => 'Conta';
 	@override String get settings_section_appearance => 'Aparência';
 	@override String get settings_section_preferences => 'Preferências';
@@ -697,6 +703,9 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get legal => 'Jurídico';
 	@override String get termsOfUse => 'Termos de Uso';
 	@override String get privacyPolicy => 'Política de Privacidade';
+	@override String get settings_section_about => 'Sobre';
+	@override String get whatsNew => 'Novidades';
+	@override String get whatsNew_intro => 'Todas as novidades do Yaki Pro, da mais recente à mais antiga.';
 	@override String get pricing_pay_lightning => 'Pagar com Lightning';
 	@override String get pricing_waiting => 'Aguardando pagamento…';
 	@override String get pricing_cancel => 'Cancelar';
@@ -1120,6 +1129,7 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_deleted => 'Comunidade apagada';
 	@override String get cm_about => 'Sobre';
 	@override String get cm_pictures_note => 'As imagens são enviadas ao seu servidor de mídia, como sua foto de perfil.';
+	@override String get cm_image_types => 'Escolha uma imagem JPG, PNG, GIF ou WebP.';
 	@override String get cm_add_banner => 'Adicionar uma capa';
 	@override String get cm_add_picture => 'Adicionar uma imagem';
 	@override String get cm_members_only => 'Só para membros';
@@ -1253,6 +1263,37 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_become_public => 'Tornar pública';
 	@override String get cm_sub_off_button => 'Tirar';
 	@override String get cm_relay_no_subs_note => 'O relay dela não funciona com assinaturas.';
+	@override String get desktopNoteDraftSaveFailed => 'Não foi possível salvar o rascunho. Mantenha este editor aberto e tente novamente.';
+	@override String get pricing_invoice_session_expired => 'A conta mudou. Feche esta fatura e comece de novo com a conta certa.';
+	@override String get pricing_invoice_update => 'Chegou uma atualização de pagamento para esta conta. Verifique o status da sua assinatura; isso não confirma esta fatura.';
+	@override String get desktop_file_export_unavailable => 'A exportação de arquivos ainda não está disponível no desktop.';
+	@override String get desktop_media_files_unavailable => 'Mídia e anexos ainda não estão disponíveis no desktop.';
+	@override String get desktop_payments_unavailable => 'Compras e a configuração de recebimentos do Stripe não estão disponíveis no desktop.';
+	@override String get note_desktop_write_something => 'Escreva algo...';
+	@override String get note_desktop_paid_note => 'Nota paga';
+	@override String get ask_ai_stale_editor => 'O artigo mudou depois que esta sugestão foi pedida. Peça à IA de novo para analisar a versão mais recente.';
+	@override String get desktopAccountSettings => 'Conta e configurações';
+	@override String get desktopWriteArticle => 'Escrever artigo';
+	@override String get desktopWritingGuide => 'Guia de escrita';
+	@override String get desktopGuideIntro => 'Comece com um título claro e desenvolva uma ideia de cada vez.';
+	@override String get desktopGuideDrafts => 'Os rascunhos pertencem à conta selecionada.';
+	@override String get desktopGuidePlanning => 'Planejar um artigo';
+	@override String get desktopGuidePlanningBody => 'Escolha um leitor, um ponto principal e detalhes de apoio.';
+	@override String get desktopGuideExample => 'Exemplo de esboço';
+	@override String get desktopGuideOutline => 'Introdução · Detalhes · Conclusão';
+	@override String get desktopGuideViewExample => 'Ver exemplo de esboço';
+	@override String get desktopContentMayBeIncomplete => 'Os resultados podem estar incompletos. Atualize para verificar de novo.';
+	@override String get desktopRelayAccepted => 'Um relay aceitou o pedido. A entrega final não está confirmada; verifique o destino antes de tentar de novo.';
+	@override String get desktopSendUnconfirmed => 'Não foi possível confirmar o envio. O rascunho não foi apagado. Verifique o destino antes de tentar de novo.';
+	@override String get desktopContentLoadError => 'Não foi possível carregar o conteúdo.';
+	@override String get desktopCloseMenu => 'Fechar o menu do espaço de trabalho';
+	@override String get desktopOpenMenu => 'Abrir o menu do espaço de trabalho';
+	@override String get desktopWorkspace => 'Espaço de trabalho';
+	@override String get desktopCloseGuide => 'Fechar o guia de escrita';
+	@override String get desktopOpenGuide => 'Abrir o guia de escrita';
+	@override String get desktopResizePanes => 'Redimensionar painéis';
+	@override String desktopPixels({required Object count}) => '${count} pixels';
+	@override String get desktopRefreshContent => 'Atualizar conteúdo';
 }
 
 /// The flat map containing all translations for locale <pt>.
@@ -1748,6 +1789,12 @@ extension on TranslationsPt {
 			'media_meta_hash' => 'Hash',
 			'media_meta_date' => 'Data',
 			'media_meta_size' => 'Tamanho',
+			'media_servers_section' => 'Servidores Blossom',
+			'media_servers_my_list' => 'Meus servidores',
+			'media_servers_main' => 'Servidor principal',
+			'media_servers_add_hint' => 'URL do servidor (https://...)',
+			'media_servers_select' => 'Selecionar',
+			'media_servers_none' => 'Nenhum servidor Blossom adicionado ainda',
 			'settings_section_account' => 'Conta',
 			'settings_section_appearance' => 'Aparência',
 			'settings_section_preferences' => 'Preferências',
@@ -1769,14 +1816,14 @@ extension on TranslationsPt {
 			'settings_language_label' => 'Idioma',
 			'settings_pref_gossip' => 'Protocolo gossip',
 			'settings_pref_gossip_desc' => 'Conecte-se a relays onde seus contatos publicam, para um feed mais rico.',
+			_ => null,
+		} ?? switch (path) {
 			'settings_pref_link_preview' => 'Prévias de links',
 			'settings_pref_image_preview' => 'Prévias de imagens',
 			'settings_pref_video_preview' => 'Prévias de vídeos',
 			'settings_section_keys' => 'Chaves',
 			'settings_plan_period' => '/ mês',
 			'settings_subscription_coming_soon' => 'Gerenciamento de assinatura em breve.',
-			_ => null,
-		} ?? switch (path) {
 			'sub_current_plan' => 'Plano atual',
 			'sub_current' => 'Plano atual',
 			'sub_trial_active' => ({required Object date}) => 'Teste ativo — termina em ${date}',
@@ -1923,6 +1970,9 @@ extension on TranslationsPt {
 			'legal' => 'Jurídico',
 			'termsOfUse' => 'Termos de Uso',
 			'privacyPolicy' => 'Política de Privacidade',
+			'settings_section_about' => 'Sobre',
+			'whatsNew' => 'Novidades',
+			'whatsNew_intro' => 'Todas as novidades do Yaki Pro, da mais recente à mais antiga.',
 			'pricing_pay_lightning' => 'Pagar com Lightning',
 			'pricing_waiting' => 'Aguardando pagamento…',
 			'pricing_cancel' => 'Cancelar',
@@ -2280,6 +2330,8 @@ extension on TranslationsPt {
 			'storage_failure_not_removed' => 'Não foi possível remover a conta. Reinicie o telefone e tente novamente.',
 			'storage_failure_retry' => 'Tentar novamente',
 			'storage_failure_remove' => 'Remover conta',
+			_ => null,
+		} ?? switch (path) {
 			'storage_failure_confirm_title' => 'Remover a conta deste telefone?',
 			'storage_failure_confirm_desc' => 'Sua chave salva e as conexões das carteiras serão excluídas deste telefone. Isso não pode ser desfeito.',
 			'storage_failure_confirm_backup' => 'Se você entrou com uma chave privada e não tem backup, perderá o acesso à conta para sempre.',
@@ -2289,8 +2341,6 @@ extension on TranslationsPt {
 			'cm_subscribers' => 'Assinantes',
 			'cm_members' => ({required Object number}) => '${number} membros',
 			'cm_one_member' => '1 membro',
-			_ => null,
-		} ?? switch (path) {
 			'cm_included' => 'Incluído na sua assinatura',
 			'cm_included_posts' => 'Notas, artigos e mídia premium',
 			'cm_community' => 'Comunidade',
@@ -2348,6 +2398,7 @@ extension on TranslationsPt {
 			'cm_deleted' => 'Comunidade apagada',
 			'cm_about' => 'Sobre',
 			'cm_pictures_note' => 'As imagens são enviadas ao seu servidor de mídia, como sua foto de perfil.',
+			'cm_image_types' => 'Escolha uma imagem JPG, PNG, GIF ou WebP.',
 			'cm_add_banner' => 'Adicionar uma capa',
 			'cm_add_picture' => 'Adicionar uma imagem',
 			'cm_members_only' => 'Só para membros',
@@ -2481,6 +2532,37 @@ extension on TranslationsPt {
 			'cm_become_public' => 'Tornar pública',
 			'cm_sub_off_button' => 'Tirar',
 			'cm_relay_no_subs_note' => 'O relay dela não funciona com assinaturas.',
+			'desktopNoteDraftSaveFailed' => 'Não foi possível salvar o rascunho. Mantenha este editor aberto e tente novamente.',
+			'pricing_invoice_session_expired' => 'A conta mudou. Feche esta fatura e comece de novo com a conta certa.',
+			'pricing_invoice_update' => 'Chegou uma atualização de pagamento para esta conta. Verifique o status da sua assinatura; isso não confirma esta fatura.',
+			'desktop_file_export_unavailable' => 'A exportação de arquivos ainda não está disponível no desktop.',
+			'desktop_media_files_unavailable' => 'Mídia e anexos ainda não estão disponíveis no desktop.',
+			'desktop_payments_unavailable' => 'Compras e a configuração de recebimentos do Stripe não estão disponíveis no desktop.',
+			'note_desktop_write_something' => 'Escreva algo...',
+			'note_desktop_paid_note' => 'Nota paga',
+			'ask_ai_stale_editor' => 'O artigo mudou depois que esta sugestão foi pedida. Peça à IA de novo para analisar a versão mais recente.',
+			'desktopAccountSettings' => 'Conta e configurações',
+			'desktopWriteArticle' => 'Escrever artigo',
+			'desktopWritingGuide' => 'Guia de escrita',
+			'desktopGuideIntro' => 'Comece com um título claro e desenvolva uma ideia de cada vez.',
+			'desktopGuideDrafts' => 'Os rascunhos pertencem à conta selecionada.',
+			'desktopGuidePlanning' => 'Planejar um artigo',
+			'desktopGuidePlanningBody' => 'Escolha um leitor, um ponto principal e detalhes de apoio.',
+			'desktopGuideExample' => 'Exemplo de esboço',
+			'desktopGuideOutline' => 'Introdução · Detalhes · Conclusão',
+			'desktopGuideViewExample' => 'Ver exemplo de esboço',
+			'desktopContentMayBeIncomplete' => 'Os resultados podem estar incompletos. Atualize para verificar de novo.',
+			'desktopRelayAccepted' => 'Um relay aceitou o pedido. A entrega final não está confirmada; verifique o destino antes de tentar de novo.',
+			'desktopSendUnconfirmed' => 'Não foi possível confirmar o envio. O rascunho não foi apagado. Verifique o destino antes de tentar de novo.',
+			'desktopContentLoadError' => 'Não foi possível carregar o conteúdo.',
+			'desktopCloseMenu' => 'Fechar o menu do espaço de trabalho',
+			'desktopOpenMenu' => 'Abrir o menu do espaço de trabalho',
+			'desktopWorkspace' => 'Espaço de trabalho',
+			'desktopCloseGuide' => 'Fechar o guia de escrita',
+			'desktopOpenGuide' => 'Abrir o guia de escrita',
+			'desktopResizePanes' => 'Redimensionar painéis',
+			'desktopPixels' => ({required Object count}) => '${count} pixels',
+			'desktopRefreshContent' => 'Atualizar conteúdo',
 			_ => null,
 		};
 	}

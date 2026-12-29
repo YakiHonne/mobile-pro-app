@@ -4,9 +4,22 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../models/creator_community.dart';
+import '../../../utils/desktop_platform.dart';
 import '../../../utils/theme/glass_settings.dart';
 import '../../../utils/utils.dart';
 import '../../widgets/common_thumbnail.dart';
+
+/// The list stays in reach next to the desktop pane, so a page of a deleted
+/// community can be left under another one.
+void removeCoveredPage(BuildContext context) {
+  final route = ModalRoute.of(context);
+  if (isDesktopPlatform &&
+      route != null &&
+      route.isActive &&
+      !route.isCurrent) {
+    Navigator.of(context).removeRoute(route);
+  }
+}
 
 class CommunityAvatar extends StatelessWidget {
   const CommunityAvatar({

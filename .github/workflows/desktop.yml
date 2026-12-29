@@ -7,6 +7,10 @@ on:
         description: Sign and notarize the macOS DMG
         type: boolean
         default: true
+      publish:
+        description: Add the installers to this version's GitHub release (run the Android release first)
+        type: boolean
+        default: false
       notary_submission_id:
         description: Retrieve an existing Apple notarization log instead of building
         type: string
@@ -14,8 +18,22 @@ on:
 
 # Windows and Linux installers are unsigned. macOS is signed unless unticked.
 jobs:
-  build:
+  check:
     if: inputs.notary_submission_id == ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the release can take the installers
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGN_MACOS: ${{ inputs.sign_macos }}
+        run: |
+          if [ "$SIGN_MACOS" != 'true' ]; then echo 'A published macOS installer must be signed.' >&2; exit 1; fi
+          .github/scripts/desktop_release.sh check
+
+  build:
+    needs: check
     strategy:
       fail-fast: false
       matrix:
@@ -277,6 +295,27 @@ jobs:
           archive: false
           if-no-files-found: error
           retention-days: 7
+
+  release:
+    if: inputs.publish
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: mobile-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: YakiPro-*
+          path: installers
+          merge-multiple: true
+      - name: Add the installers and checksums to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/desktop_release.sh publish installers
 
   notarization-log:
     if: inputs.notary_submission_id != ''

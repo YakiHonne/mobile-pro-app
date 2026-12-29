@@ -268,6 +268,27 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get subs_tab_delegated => 'Delegados';
 	@override String get subs_tab_direct => 'Directos';
 	@override String get subs_tab_payments => 'Pagos';
+	@override String get subs_tour_skip => 'Omitir';
+	@override String get subs_tour_previous => 'Anterior';
+	@override String get subs_tour_next => 'Siguiente';
+	@override String get subs_tour_done => 'Entendido';
+	@override String get subs_tour_relay_title => 'Las publicaciones premium necesitan un relé premium';
+	@override String get subs_tour_relay_subtitle => 'Solo los relés con la corona pueden alojarlas.';
+	@override String get subs_tour_invite_title => 'La mayoría requiere una invitación';
+	@override String get subs_tour_invite_subtitle => 'Toca Unirse al relé y pega el código del operador.';
+	@override String get subs_tour_autojoin_title => 'Ya formas parte del nuestro';
+	@override String get subs_tour_autojoin_subtitle => 'Tu plan te une automáticamente. No tienes que hacer nada.';
+	@override String get subs_tour_delegation_title => 'Permite la delegación una vez';
+	@override String get subs_tour_delegation_subtitle => 'Después, los suscriptores se añaden y se quitan por ti.';
+	@override String get subs_tour_tabs_title => 'Tres vistas de tus suscriptores';
+	@override String get subs_tour_tabs_subtitle => 'Quién pagó, a quién diste acceso gratis y cuánto ganaste.';
+	@override String get subs_tour_mock_join_relay => 'Unirse al relé';
+	@override String get subs_tour_mock_member => 'Miembro';
+	@override String get subs_tour_mock_invitation_code => 'Código de invitación';
+	@override String get subs_tour_mock_your_subscribers => 'Tus suscriptores';
+	@override String get subs_tour_mock_added_for_you => 'añadido automáticamente';
+	@override String get subs_tour_mock_active => 'Activo';
+	@override String get subs_tour_mock_canceling => 'Cancelándose';
 	@override String get subs_payments_empty => 'Aún no hay pagos. Los pagos de los suscriptores aparecerán aquí.';
 	@override String get subs_payment_amount => 'Importe';
 	@override String get subs_payment_subscription => 'Suscripción';
@@ -298,6 +319,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get content_filter_drafts => 'Borradores';
 	@override String get content_filter_live => 'Publicados';
 	@override String get content_filter_scheduled => 'Programados';
+	@override String get content_filter_premium => 'Premium';
 	@override String get content_empty_notes => 'No se encontraron notas';
 	@override String get content_empty_articles => 'No se encontraron artículos publicados';
 	@override String get content_empty_drafts => 'No se encontraron borradores';
@@ -315,6 +337,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get content_delete_note_desc => 'Se publicará un evento de eliminación. La nota puede seguir apareciendo en algunos relés.';
 	@override String get content_delete_article_desc => 'Se publicará un evento de eliminación. El artículo puede seguir apareciendo en algunos relés.';
 	@override String get content_delete_draft_desc => 'Se publicará un evento de eliminación. El borrador puede seguir apareciendo en algunos relés.';
+	@override String get article_editor_delete_draft_desc => 'Se publicará un evento de eliminación y se borrarán el contenido del artículo, la conversación con la IA y los comentarios de Second Reader de este borrador. El borrador puede seguir apareciendo en algunos relés.';
 	@override String get content_note_deleted => 'Nota eliminada';
 	@override String get content_article_deleted => 'Artículo eliminado';
 	@override String get content_draft_deleted => 'Borrador eliminado';
@@ -436,6 +459,12 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get media_meta_hash => 'Hash';
 	@override String get media_meta_date => 'Fecha';
 	@override String get media_meta_size => 'Tamaño';
+	@override String get media_servers_section => 'Servidores Blossom';
+	@override String get media_servers_my_list => 'Mis servidores';
+	@override String get media_servers_main => 'Servidor principal';
+	@override String get media_servers_add_hint => 'URL del servidor (https://...)';
+	@override String get media_servers_select => 'Seleccionar';
+	@override String get media_servers_none => 'Aún no has añadido servidores Blossom';
 	@override String get settings_section_account => 'Cuenta';
 	@override String get settings_section_appearance => 'Apariencia';
 	@override String get settings_section_preferences => 'Preferencias';
@@ -602,6 +631,9 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get legal => 'Legal';
 	@override String get termsOfUse => 'Términos de uso';
 	@override String get privacyPolicy => 'Política de privacidad';
+	@override String get settings_section_about => 'Acerca de';
+	@override String get whatsNew => 'Novedades';
+	@override String get whatsNew_intro => 'Todas las novedades de Yaki Pro, de la más reciente a la más antigua.';
 	@override String get pricing_pay_lightning => 'Pagar con Lightning';
 	@override String get pricing_waiting => 'Esperando el pago…';
 	@override String get pricing_cancel => 'Cancelar';
@@ -746,6 +778,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get publish_modal_title => 'Publicar artículo';
 	@override String get publish_modal_cover => 'Imagen de portada';
 	@override String get publish_modal_cover_upload => 'Subir portada';
+	@override String get publish_modal_cover_change => 'Cambiar';
 	@override String get publish_modal_cover_remove => 'Quitar';
 	@override String get publish_modal_summary => 'Resumen';
 	@override String get publish_modal_summary_placeholder => 'Breve descripción de tu artículo…';
@@ -788,6 +821,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get second_reader_analyzing => 'Analizando el párrafo…';
 	@override String get second_reader_no_reactions => 'Tu lector todavía no tiene comentarios. Sigue escribiendo.';
 	@override String get second_reader_fix_with_ai => 'Corregir con IA';
+	@override String get second_reader_improve_with_ai => 'Mejorar con IA';
 	@override String get second_reader_ignore => 'Ignorar';
 	@override String get second_reader_clear => 'Borrar';
 	@override String get second_reader_switch => 'Cambiar';
@@ -1126,6 +1160,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_deleted => 'Comunidad eliminada';
 	@override String get cm_about => 'Descripción';
 	@override String get cm_pictures_note => 'Las imágenes se suben a tu servidor multimedia, como tu foto de perfil.';
+	@override String get cm_image_types => 'Elige una imagen JPG, PNG, GIF o WebP.';
 	@override String get cm_add_banner => 'Añadir una portada';
 	@override String get cm_add_picture => 'Añadir una imagen';
 	@override String get cm_members_only => 'Solo miembros';
@@ -1498,6 +1533,27 @@ extension on TranslationsEs {
 			'subs_tab_delegated' => 'Delegados',
 			'subs_tab_direct' => 'Directos',
 			'subs_tab_payments' => 'Pagos',
+			'subs_tour_skip' => 'Omitir',
+			'subs_tour_previous' => 'Anterior',
+			'subs_tour_next' => 'Siguiente',
+			'subs_tour_done' => 'Entendido',
+			'subs_tour_relay_title' => 'Las publicaciones premium necesitan un relé premium',
+			'subs_tour_relay_subtitle' => 'Solo los relés con la corona pueden alojarlas.',
+			'subs_tour_invite_title' => 'La mayoría requiere una invitación',
+			'subs_tour_invite_subtitle' => 'Toca Unirse al relé y pega el código del operador.',
+			'subs_tour_autojoin_title' => 'Ya formas parte del nuestro',
+			'subs_tour_autojoin_subtitle' => 'Tu plan te une automáticamente. No tienes que hacer nada.',
+			'subs_tour_delegation_title' => 'Permite la delegación una vez',
+			'subs_tour_delegation_subtitle' => 'Después, los suscriptores se añaden y se quitan por ti.',
+			'subs_tour_tabs_title' => 'Tres vistas de tus suscriptores',
+			'subs_tour_tabs_subtitle' => 'Quién pagó, a quién diste acceso gratis y cuánto ganaste.',
+			'subs_tour_mock_join_relay' => 'Unirse al relé',
+			'subs_tour_mock_member' => 'Miembro',
+			'subs_tour_mock_invitation_code' => 'Código de invitación',
+			'subs_tour_mock_your_subscribers' => 'Tus suscriptores',
+			'subs_tour_mock_added_for_you' => 'añadido automáticamente',
+			'subs_tour_mock_active' => 'Activo',
+			'subs_tour_mock_canceling' => 'Cancelándose',
 			'subs_payments_empty' => 'Aún no hay pagos. Los pagos de los suscriptores aparecerán aquí.',
 			'subs_payment_amount' => 'Importe',
 			'subs_payment_subscription' => 'Suscripción',
@@ -1528,6 +1584,7 @@ extension on TranslationsEs {
 			'content_filter_drafts' => 'Borradores',
 			'content_filter_live' => 'Publicados',
 			'content_filter_scheduled' => 'Programados',
+			'content_filter_premium' => 'Premium',
 			'content_empty_notes' => 'No se encontraron notas',
 			'content_empty_articles' => 'No se encontraron artículos publicados',
 			'content_empty_drafts' => 'No se encontraron borradores',
@@ -1545,6 +1602,7 @@ extension on TranslationsEs {
 			'content_delete_note_desc' => 'Se publicará un evento de eliminación. La nota puede seguir apareciendo en algunos relés.',
 			'content_delete_article_desc' => 'Se publicará un evento de eliminación. El artículo puede seguir apareciendo en algunos relés.',
 			'content_delete_draft_desc' => 'Se publicará un evento de eliminación. El borrador puede seguir apareciendo en algunos relés.',
+			'article_editor_delete_draft_desc' => 'Se publicará un evento de eliminación y se borrarán el contenido del artículo, la conversación con la IA y los comentarios de Second Reader de este borrador. El borrador puede seguir apareciendo en algunos relés.',
 			'content_note_deleted' => 'Nota eliminada',
 			'content_article_deleted' => 'Artículo eliminado',
 			'content_draft_deleted' => 'Borrador eliminado',
@@ -1666,6 +1724,12 @@ extension on TranslationsEs {
 			'media_meta_hash' => 'Hash',
 			'media_meta_date' => 'Fecha',
 			'media_meta_size' => 'Tamaño',
+			'media_servers_section' => 'Servidores Blossom',
+			'media_servers_my_list' => 'Mis servidores',
+			'media_servers_main' => 'Servidor principal',
+			'media_servers_add_hint' => 'URL del servidor (https://...)',
+			'media_servers_select' => 'Seleccionar',
+			'media_servers_none' => 'Aún no has añadido servidores Blossom',
 			'settings_section_account' => 'Cuenta',
 			'settings_section_appearance' => 'Apariencia',
 			'settings_section_preferences' => 'Preferencias',
@@ -1752,6 +1816,8 @@ extension on TranslationsEs {
 			'settings_logout_confirm_title' => '¿Cerrar sesión?',
 			'settings_logout_confirm_desc' => 'Tus claves se eliminarán de este dispositivo.',
 			'settings_payment_method_lightning' => 'Lightning',
+			_ => null,
+		} ?? switch (path) {
 			'settings_payment_method_card' => 'Tarjeta',
 			'settings_payment_method_points' => 'Puntos',
 			'analytics_no_data' => 'Todavía no hay datos',
@@ -1781,8 +1847,6 @@ extension on TranslationsEs {
 			'analytics_col_kind' => 'Tipo',
 			'analytics_col_date' => 'Fecha',
 			'analytics_col_sats' => 'Sats',
-			_ => null,
-		} ?? switch (path) {
 			'analytics_col_reactions' => 'Reacciones',
 			'analytics_col_reposts' => 'Republicaciones',
 			'analytics_col_zaps' => 'Zaps',
@@ -1834,6 +1898,9 @@ extension on TranslationsEs {
 			'legal' => 'Legal',
 			'termsOfUse' => 'Términos de uso',
 			'privacyPolicy' => 'Política de privacidad',
+			'settings_section_about' => 'Acerca de',
+			'whatsNew' => 'Novedades',
+			'whatsNew_intro' => 'Todas las novedades de Yaki Pro, de la más reciente a la más antigua.',
 			'pricing_pay_lightning' => 'Pagar con Lightning',
 			'pricing_waiting' => 'Esperando el pago…',
 			'pricing_cancel' => 'Cancelar',
@@ -1978,6 +2045,7 @@ extension on TranslationsEs {
 			'publish_modal_title' => 'Publicar artículo',
 			'publish_modal_cover' => 'Imagen de portada',
 			'publish_modal_cover_upload' => 'Subir portada',
+			'publish_modal_cover_change' => 'Cambiar',
 			'publish_modal_cover_remove' => 'Quitar',
 			'publish_modal_summary' => 'Resumen',
 			'publish_modal_summary_placeholder' => 'Breve descripción de tu artículo…',
@@ -2020,6 +2088,7 @@ extension on TranslationsEs {
 			'second_reader_analyzing' => 'Analizando el párrafo…',
 			'second_reader_no_reactions' => 'Tu lector todavía no tiene comentarios. Sigue escribiendo.',
 			'second_reader_fix_with_ai' => 'Corregir con IA',
+			'second_reader_improve_with_ai' => 'Mejorar con IA',
 			'second_reader_ignore' => 'Ignorar',
 			'second_reader_clear' => 'Borrar',
 			'second_reader_switch' => 'Cambiar',
@@ -2261,6 +2330,8 @@ extension on TranslationsEs {
 			'desktopCloseGuide' => 'Cerrar guía de escritura',
 			'desktopOpenGuide' => 'Abrir guía de escritura',
 			'desktopResizePanes' => 'Cambiar tamaño de los paneles',
+			_ => null,
+		} ?? switch (path) {
 			'desktopPixels' => ({required Object count}) => '${count} píxeles',
 			'desktopRefreshContent' => 'Actualizar contenido',
 			'addZapGoal' => 'Añadir una meta de zaps',
@@ -2295,8 +2366,6 @@ extension on TranslationsEs {
 			'storage_failure_confirm_title' => '¿Quitar la cuenta de este teléfono?',
 			'storage_failure_confirm_desc' => 'Se eliminarán de este teléfono tu clave guardada y las conexiones de tus billeteras. No se puede deshacer.',
 			'storage_failure_confirm_backup' => 'Si iniciaste sesión con una clave privada y no tienes copia, perderás el acceso a la cuenta para siempre.',
-			_ => null,
-		} ?? switch (path) {
 			'storage_failure_confirm_button' => 'Quitar',
 			'cm_public' => 'Pública',
 			'cm_invite_only' => 'Solo con invitación',
@@ -2360,6 +2429,7 @@ extension on TranslationsEs {
 			'cm_deleted' => 'Comunidad eliminada',
 			'cm_about' => 'Descripción',
 			'cm_pictures_note' => 'Las imágenes se suben a tu servidor multimedia, como tu foto de perfil.',
+			'cm_image_types' => 'Elige una imagen JPG, PNG, GIF o WebP.',
 			'cm_add_banner' => 'Añadir una portada',
 			'cm_add_picture' => 'Añadir una imagen',
 			'cm_members_only' => 'Solo miembros',

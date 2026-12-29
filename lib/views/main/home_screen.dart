@@ -18,6 +18,7 @@ import '../../utils/desktop_platform.dart';
 import '../../routes/navigator.dart';
 import '../../utils/utils.dart';
 import '../analytics/analytics_screen.dart';
+import '../communities/widgets/desktop_communities_scope.dart';
 import '../communities/widgets/sync/community_sync_host.dart';
 import '../content/content_screen.dart';
 import '../media/media_screen.dart';
@@ -246,58 +247,64 @@ class _HomeScreenState extends State<HomeScreen> {
       return DesktopAccountScope(
         signers: nostrRepository.currentSignerStream,
         initialSigner: currentSigner,
-        builder: (context) => DesktopContentWorkspace(
+        builder: (context) => DesktopCommunitiesScope(
           selected: _desktopSelected,
-          accountBuilder: (railContext, expanded) => _DesktopAccountFooter(
-            expanded: expanded,
-            onTap: () {
-              Scaffold.maybeOf(railContext)?.closeDrawer();
-              DesktopPaneNavigation.push(
-                railContext,
-                ProfileSettingsScreen.route(),
+          plansIndex: _kCombinedTabIndex,
+          builder: (context, communities, pane) => DesktopContentWorkspace(
+            paneController: pane,
+            selected: _desktopSelected,
+            accountBuilder: (railContext, expanded) => _DesktopAccountFooter(
+              expanded: expanded,
+              onTap: () {
+                Scaffold.maybeOf(railContext)?.closeDrawer();
+                DesktopPaneNavigation.push(
+                  railContext,
+                  ProfileSettingsScreen.route(),
+                );
+              },
+            ),
+            settingsBuilder: (railContext, expanded) => _DesktopSettingsButton(
+              expanded: expanded,
+              label: context.t.drawer_settings,
+              onPressed: () {
+                Scaffold.maybeOf(railContext)?.closeDrawer();
+                DesktopPaneNavigation.push(railContext, SettingsScreen.route());
+              },
+            ),
+            secondaryBuilder: (railContext) {
+              void closeMenu() => Scaffold.maybeOf(railContext)?.closeDrawer();
+              return Column(
+                children: [
+                  DesktopLabeledIconButton(
+                    label: context.t.drawer_yaki_points,
+                    icon: FeatureIcons.reward,
+                    onPressed: () {
+                      closeMenu();
+                      final user = context.read<YakiProAuthCubit>().state.user;
+                      if (user != null) {
+                        DesktopPaneNavigation.push(
+                          railContext,
+                          YakiPointsScreen.route(user),
+                        );
+                      }
+                    },
+                  ),
+                ],
               );
             },
+            screens: [
+              AnalyticsScreen(scrollController: _tabControllers[0]),
+              ContentScreen(
+                scrollController: _tabControllers[1],
+                initialArticles: true,
+              ),
+              MediaScreen(scrollController: _tabControllers[2]),
+              PlansSubscribersScreen(
+                onActiveControllerChanged: _onCombinedControllerChanged,
+                communities: communities,
+              ),
+            ],
           ),
-          settingsBuilder: (railContext, expanded) => _DesktopSettingsButton(
-            expanded: expanded,
-            label: context.t.drawer_settings,
-            onPressed: () {
-              Scaffold.maybeOf(railContext)?.closeDrawer();
-              DesktopPaneNavigation.push(railContext, SettingsScreen.route());
-            },
-          ),
-          secondaryBuilder: (railContext) {
-            void closeMenu() => Scaffold.maybeOf(railContext)?.closeDrawer();
-            return Column(
-              children: [
-                DesktopLabeledIconButton(
-                  label: context.t.drawer_yaki_points,
-                  icon: FeatureIcons.reward,
-                  onPressed: () {
-                    closeMenu();
-                    final user = context.read<YakiProAuthCubit>().state.user;
-                    if (user != null) {
-                      DesktopPaneNavigation.push(
-                        railContext,
-                        YakiPointsScreen.route(user),
-                      );
-                    }
-                  },
-                ),
-              ],
-            );
-          },
-          screens: [
-            AnalyticsScreen(scrollController: _tabControllers[0]),
-            ContentScreen(
-              scrollController: _tabControllers[1],
-              initialArticles: true,
-            ),
-            MediaScreen(scrollController: _tabControllers[2]),
-            PlansSubscribersScreen(
-              onActiveControllerChanged: _onCombinedControllerChanged,
-            ),
-          ],
         ),
       );
     }

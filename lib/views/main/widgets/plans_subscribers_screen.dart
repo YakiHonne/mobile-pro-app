@@ -34,7 +34,6 @@ class PlansSubscribersScreen extends StatefulWidget {
   /// collapse on scroll.
   final ValueChanged<ScrollController>? onActiveControllerChanged;
 
-  /// Phones only for now; the desktop workspace has no Communities tab yet.
   final CreatorCommunitiesCubit? communities;
 
   @override
@@ -52,6 +51,11 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
 
   CreatorCommunitiesCubit? get _communities => widget.communities;
   bool _subscriptionLoaded = false;
+  static const _kHomeIndex = 3;
+
+  /// The list stays in reach next to the desktop pane, where a double click
+  /// would open the same page twice.
+  (Object, Route<void>)? _opened;
 
   int get _selected => _tabs.index;
 
@@ -62,8 +66,9 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
   @override
   void initState() {
     super.initState();
-    unawaited(_communities?.loadForPlans());
-    _tabs = TabController(length: isDesktopPlatform ? 4 : 3, vsync: this)
+    // DesktopCommunitiesScope does this once the screen is really opened.
+    if (!isDesktopPlatform) unawaited(_communities?.loadForPlans());
+    _tabs = TabController(length: isDesktopPlatform ? 5 : 3, vsync: this)
       ..addListener(_onTabChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.onActiveControllerChanged?.call(_plansController);
@@ -86,7 +91,7 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
     if (_tabs.indexIsChanging) return;
     _visited.add(_selected);
     if (_selected == 2) unawaited(_communities?.loadOnce());
-    if (isDesktopPlatform && _selected >= 2 && !_subscriptionLoaded) {
+    if (isDesktopPlatform && _selected >= 3 && !_subscriptionLoaded) {
       _subscriptionLoaded = true;
       subscriptionCubit.loadViewData();
     }
@@ -94,11 +99,8 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
     final controllers = [
       _plansController,
       _subscribersController,
-      if (isDesktopPlatform) ...[
-        _subscriptionController,
-        _usageController,
-      ] else
-        _communitiesController,
+      _communitiesController,
+      if (isDesktopPlatform) ...[_subscriptionController, _usageController],
     ];
     widget.onActiveControllerChanged?.call(controllers[_selected]);
   }
@@ -119,16 +121,30 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
     );
   }
 
-  void _createCommunity(CreatorCommunitiesCubit communities) =>
-      DesktopPaneNavigation.push(
-        context,
-        CreateCommunityPage.route(
-          communities,
-          onOpenPlans: () {
-            if (mounted) _tabs.animateTo(0);
-          },
-        ),
-      );
+  void _createCommunity(CreatorCommunitiesCubit communities) => _openOnce(
+    CreateCommunityPage,
+    () => CreateCommunityPage.route(
+      communities,
+      onOpenPlans: () {
+        if (!mounted) return;
+        // The rail can have led to another screen meanwhile.
+        if (isDesktopPlatform) HomeNav.maybeOf(context)?.goTo(_kHomeIndex);
+        _tabs.animateTo(0);
+      },
+    ),
+  );
+
+  void _openOnce(Object page, Route<void> Function() route) {
+    if (_opened case (
+      final opened,
+      final current,
+    ) when opened == page && current.isCurrent) {
+      return;
+    }
+    final next = route();
+    _opened = (page, next);
+    DesktopPaneNavigation.push(context, next);
+  }
 
   void _openPricing() {
     DesktopPaneNavigation.push(context, PricingScreen.route());
@@ -166,9 +182,9 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
                   topInset: contentTopInset,
                   bottomInset: insets?.bottomInset ?? kDefaultPadding * 2,
                   onCreate: () => _createCommunity(communities),
-                  onOpen: (community) => DesktopPaneNavigation.push(
-                    context,
-                    CommunityPage.route(community, communities),
+                  onOpen: (community) => _openOnce(
+                    community.groupId,
+                    () => CommunityPage.route(community, communities),
                   ),
                   onReview: (community) => unawaited(
                     showCommunitySyncSheet(
@@ -180,14 +196,14 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
                   ),
                 ),
               if (isDesktopPlatform) ...[
-                _visited.contains(2)
+                _visited.contains(3)
                     ? _desktopSubscriptionSection(
                         usage: false,
                         topInset: contentTopInset,
                         bottomInset: insets?.bottomInset ?? kDefaultPadding * 2,
                       )
                     : const SizedBox.shrink(),
-                _visited.contains(3)
+                _visited.contains(4)
                     ? _desktopSubscriptionSection(
                         usage: true,
                         topInset: contentTopInset,
@@ -225,6 +241,7 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
                         tabs: [
                           Tab(text: context.t.plans_tab),
                           Tab(text: context.t.manage_subs_tab),
+                          Tab(text: context.t.cm_tab),
                           Tab(text: context.t.sub_subscription_tab),
                           Tab(text: context.t.sub_usage_tab),
                         ],

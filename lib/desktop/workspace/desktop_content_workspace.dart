@@ -20,6 +20,7 @@ class DesktopContentWorkspace extends StatefulWidget {
     this.accountBuilder,
     this.secondaryBuilder,
     this.settingsBuilder,
+    this.paneController,
   });
 
   final List<Widget> screens;
@@ -28,6 +29,7 @@ class DesktopContentWorkspace extends StatefulWidget {
   final Widget Function(BuildContext, bool)? accountBuilder;
   final WidgetBuilder? secondaryBuilder;
   final Widget Function(BuildContext, bool)? settingsBuilder;
+  final DesktopPaneController? paneController;
 
   @override
   State<DesktopContentWorkspace> createState() =>
@@ -36,7 +38,7 @@ class DesktopContentWorkspace extends StatefulWidget {
 
 class _DesktopContentWorkspaceState extends State<DesktopContentWorkspace> {
   final _contentNavigator = GlobalKey<NavigatorState>();
-  final _paneController = DesktopPaneController();
+  late final _paneController = widget.paneController ?? DesktopPaneController();
   late final _contentRoutes = DesktopPaneRouteObserver(
     onChanged: () {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -372,6 +374,18 @@ class _EmptyDetailPane extends StatelessWidget {
       'fr' => (
         'Votre espace de travail',
         'Ouvrez du contenu, votre profil ou les paramètres pour les afficher ici.',
+      ),
+      'it' => (
+        'Il tuo spazio di lavoro',
+        'Apri contenuti, il tuo profilo o le impostazioni per vederli qui.',
+      ),
+      'pt' => (
+        'Seu espaço de trabalho',
+        'Abra conteúdo, seu perfil ou as configurações para ver aqui.',
+      ),
+      'th' => (
+        'พื้นที่ทำงานของคุณ',
+        'เปิดเนื้อหา โปรไฟล์ หรือการตั้งค่าเพื่อดูที่นี่',
       ),
       'ja' => ('ワークスペース', 'コンテンツ、プロフィール、設定を開くとここに表示されます。'),
       'zh' => ('你的工作区', '打开内容、个人资料或设置，即可在此处查看。'),

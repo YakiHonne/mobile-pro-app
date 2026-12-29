@@ -3404,6 +3404,9 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// en: 'Pictures are uploaded to your media server, like your profile picture.'
 	String get cm_pictures_note => 'Pictures are uploaded to your media server, like your profile picture.';
 
+	/// en: 'Choose a JPG, PNG, GIF or WebP image.'
+	String get cm_image_types => 'Choose a JPG, PNG, GIF or WebP image.';
+
 	/// en: 'Add a banner'
 	String get cm_add_banner => 'Add a banner';
 
@@ -4937,6 +4940,7 @@ extension on Translations {
 			'cm_deleted' => 'Community deleted',
 			'cm_about' => 'About',
 			'cm_pictures_note' => 'Pictures are uploaded to your media server, like your profile picture.',
+			'cm_image_types' => 'Choose a JPG, PNG, GIF or WebP image.',
 			'cm_add_banner' => 'Add a banner',
 			'cm_add_picture' => 'Add a picture',
 			'cm_members_only' => 'Members only',

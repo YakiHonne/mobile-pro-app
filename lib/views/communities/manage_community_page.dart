@@ -10,6 +10,7 @@ import '../../utils/utils.dart';
 import '../widgets/fluid_glass_tab_bar.dart';
 import '../widgets/glass/yaki_glass_nav_app_bar.dart';
 import '../widgets/glass/yaki_glass_scaffold.dart';
+import 'widgets/community_common.dart';
 import 'widgets/manage/community_tabs.dart';
 import 'widgets/manage/manage_access_tab.dart';
 import 'widgets/manage/manage_common.dart';
@@ -75,7 +76,8 @@ class _ManageCommunityPageState extends State<ManageCommunityPage>
 
     var result = await cubit.deleteCommunity();
     while (result == ManageResult.stillInPlans) {
-      if (!mounted || !_isInFront) return;
+      if (!mounted) return;
+      if (!_isInFront) return removeCoveredPage(context);
       final triesAgain = await confirmManageAction(
         context,
         title: context.t.cm_still_in_plans(name: name),
@@ -87,10 +89,10 @@ class _ManageCommunityPageState extends State<ManageCommunityPage>
     }
     if (!mounted) return;
     showManageResult(context, result, success: context.t.cm_deleted);
-    if (_isInFront &&
-        (result == ManageResult.done || result == ManageResult.stillInPlans)) {
-      Navigator.of(context).pop(true);
+    if (result != ManageResult.done && result != ManageResult.stillInPlans) {
+      return;
     }
+    _isInFront ? Navigator.of(context).pop(true) : removeCoveredPage(context);
   }
 
   /// Still mounted while it closes, when closing again takes the next page.
@@ -106,8 +108,16 @@ class _ManageCommunityPageState extends State<ManageCommunityPage>
       MediaQuery.paddingOf(context).bottom + kDefaultPadding,
     );
 
-    return BlocBuilder<CreatorCommunitiesCubit, CreatorCommunitiesState>(
+    return BlocConsumer<CreatorCommunitiesCubit, CreatorCommunitiesState>(
       bloc: widget.communities,
+      listenWhen: (before, state) =>
+          before.deleted != state.deleted &&
+          state.deleted.contains(_community.groupId),
+      listener: (context, _) {
+        // The page that is deleting still has to tell how it went.
+        final cubit = context.read<ManageCommunityCubit>();
+        if (cubit.state.task != ManageTask.delete) removeCoveredPage(context);
+      },
       builder: (context, state) {
         _community = state.communities.firstWhere(
           (c) => c.groupId == _community.groupId,

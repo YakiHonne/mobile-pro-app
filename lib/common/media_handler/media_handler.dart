@@ -50,6 +50,7 @@ class MediaHandler {
 
   static Future<Map<String, String>> uploadMediaWithData(
     File media, {
+    bool isAllowedOnDesktop = false,
     String? message,
     Function(int, int)? onSendProgress,
   }) async {
@@ -57,10 +58,29 @@ class MediaHandler {
       return await mediaServersCubit.uploadMedia(
         file: media,
         onSendProgress: onSendProgress,
+        isAllowedOnDesktop: isAllowedOnDesktop,
       );
     } catch (_) {
       return {};
     }
+  }
+
+  static const _desktopImageTypes = {'jpg', 'jpeg', 'png', 'gif', 'webp'};
+
+  /// The only media that can be picked on desktop, for a community's picture
+  /// and banner. Its file window also offers types few apps can show.
+  static Future<File?> selectDesktopImage() async {
+    try {
+      final image = await ImagePicker().pickImage(source: ImageSource.gallery);
+      if (image == null) return null;
+      final type = image.path.split('.').last.toLowerCase();
+      if (_desktopImageTypes.contains(type)) return File(image.path);
+      BotToastUtils.showError(t.cm_image_types);
+    } catch (e) {
+      lg.i('MediaHandler.selectDesktopImage: ${e.runtimeType}');
+      BotToastUtils.showError(t.errorSelectingMedia);
+    }
+    return null;
   }
 
   static Future<File?> selectMedia(MediaType mediaType) async {
