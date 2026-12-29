@@ -1211,6 +1211,48 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_sign_in_desc => 'รีเลย์นี้ต้องทราบว่าคุณเป็นใครก่อนให้คุณสร้างชุมชน คุณอนุมัติได้ในแอปลงนามของคุณ';
 	@override String get cm_sign_in => 'ลงชื่อเข้าใช้';
 	@override String get cm_not_now => 'ไว้ทีหลัง';
+	@override String cm_sync_title({required Object name}) => 'ซิงค์ ${name}';
+	@override String cm_approvals({required Object number}) => 'แอปลงนามของคุณจะขอให้อนุมัติ ${number} รายการ';
+	@override String get cm_approvals_one => 'แอปลงนามของคุณจะขอให้อนุมัติ 1 รายการ';
+	@override String cm_approvals_more({required Object number}) => 'แอปลงนามของคุณจะขอให้อนุมัติอีก ${number} รายการ';
+	@override String get cm_approvals_one_more => 'แอปลงนามของคุณจะขอให้อนุมัติอีก 1 รายการ';
+	@override String cm_sync_add({required Object number}) => 'เพิ่ม ${number} คนที่ชำระแล้วและกำลังรอ';
+	@override String get cm_sync_add_one => 'เพิ่ม 1 คนที่ชำระแล้วและกำลังรอ';
+	@override String cm_sync_remove({required Object number}) => 'นำ ${number} คนที่การสมัครรับสิ้นสุดแล้วออก';
+	@override String get cm_sync_remove_one => 'นำ 1 คนที่การสมัครรับสิ้นสุดแล้วออก';
+	@override String cm_sync_codes({required Object number, required Object total}) => 'สร้างคำเชิญใหม่ ${number} รายการ (กลับมาพร้อมใช้ ${total} รายการ)';
+	@override String cm_sync_codes_one({required Object total}) => 'สร้างคำเชิญใหม่ 1 รายการ (กลับมาพร้อมใช้ ${total} รายการ)';
+	@override String get cm_sync_button => 'ลงนามและซิงค์';
+	@override String get cm_signing => 'กำลังลงนาม…';
+	@override String get cm_synced => 'ซิงค์ครบแล้ว';
+	@override String cm_synced_added({required Object number}) => 'เพิ่มแล้ว: ${number}';
+	@override String cm_synced_removed({required Object number}) => 'นำออกแล้ว: ${number}';
+	@override String cm_synced_codes({required Object number}) => 'คำเชิญที่พร้อมใช้: ${number}';
+	@override String get cm_up_to_date => 'ทุกอย่างเป็นปัจจุบันแล้ว';
+	@override String get cm_done => 'เสร็จสิ้น';
+	@override String get cm_not_signed => 'ยังไม่ได้ลงนาม';
+	@override String get cm_too_slow => 'ใช้เวลาลงนามนานเกินไป โปรดลองอีกครั้ง';
+	@override String cm_relay_refused({required Object message}) => 'รีเลย์ปฏิเสธ: ${message}';
+	@override String get cm_not_saved => 'รีเลย์รับแล้ว แต่ YakiPro บันทึกไม่ได้ โปรดลองอีกครั้ง โดยไม่ต้องลงนามใหม่';
+	@override String get cm_other_creator => 'มีผู้ดูแลคนอื่นจัดการการสมัครรับของชุมชนนี้อยู่แล้ว โปรดนำออกจากการสมัครรับของคุณ เพราะผู้สมัครรับเข้าร่วมไม่ได้';
+	@override String get cm_now_public => 'ตอนนี้ชุมชนนี้เป็นสาธารณะ จึงมีคำเชิญไม่ได้ ปิดแล้วเปิด “เป็นส่วนหนึ่งของการสมัครรับของฉัน” อีกครั้งเพื่อตั้งเป็นส่วนตัว';
+	@override String get cm_own_plans_unknown => 'ตรวจสอบการสมัครรับของคุณไม่ได้ โปรดลองอีกครั้ง';
+	@override String get cm_plans_not_sent => 'ลงนามการสมัครรับของคุณแล้ว แต่ยังไม่ได้ส่ง โปรดลองอีกครั้ง โดยไม่ต้องลงนามใหม่';
+	@override String get cm_not_private => 'รีเลย์ไม่ได้ตั้งเป็นส่วนตัว จึงยังไม่ได้เพิ่มลงในการสมัครรับของคุณ';
+	@override String cm_sub_on_title({required Object name}) => 'รวม ${name} ไว้ในการสมัครรับของคุณไหม';
+	@override String get cm_sub_on_desc => 'ชุมชนจะเป็นส่วนตัว เฉพาะสมาชิกเท่านั้นที่อ่านและโพสต์ได้ สมาชิกปัจจุบันยังอยู่ และคุณนำคนออกได้ในจัดการชุมชน ลิงก์เชิญที่แชร์ไปแล้วยังใช้ได้จนกว่าจะถูกใช้';
+	@override String get cm_sub_on_private => 'ตั้งเป็นส่วนตัว';
+	@override String get cm_sub_on_plans => 'เพิ่มลงในการสมัครรับของคุณ';
+	@override String cm_sub_on_codes({required Object number}) => 'สร้างคำเชิญ ${number} รายการ';
+	@override String get cm_sub_on_codes_one => 'สร้างคำเชิญ 1 รายการ';
+	@override String get cm_sub_on_button => 'รวมไว้ในการสมัครรับของฉัน';
+	@override String cm_sub_off_title({required Object name}) => 'นำ ${name} ออกจากการสมัครรับของคุณไหม';
+	@override String get cm_sub_off_desc => 'ผู้สมัครรับจะเข้าร่วมด้วยการสมัครรับไม่ได้อีก และการซิงค์จะหยุด สมาชิกปัจจุบันยังอยู่';
+	@override String get cm_keep_private => 'คงเป็นส่วนตัว';
+	@override String get cm_keep_private_desc => 'เฉพาะสมาชิกเท่านั้นที่อ่านได้ คนใหม่ต้องใช้ลิงก์เชิญ';
+	@override String get cm_become_public => 'เปลี่ยนเป็นสาธารณะ';
+	@override String get cm_sub_off_button => 'นำออก';
+	@override String get cm_relay_no_subs_note => 'รีเลย์ของชุมชนนี้ใช้กับการสมัครรับไม่ได้';
 }
 
 /// The flat map containing all translations for locale <th>.
@@ -2397,6 +2439,48 @@ extension on TranslationsTh {
 			'cm_sign_in_desc' => 'รีเลย์นี้ต้องทราบว่าคุณเป็นใครก่อนให้คุณสร้างชุมชน คุณอนุมัติได้ในแอปลงนามของคุณ',
 			'cm_sign_in' => 'ลงชื่อเข้าใช้',
 			'cm_not_now' => 'ไว้ทีหลัง',
+			'cm_sync_title' => ({required Object name}) => 'ซิงค์ ${name}',
+			'cm_approvals' => ({required Object number}) => 'แอปลงนามของคุณจะขอให้อนุมัติ ${number} รายการ',
+			'cm_approvals_one' => 'แอปลงนามของคุณจะขอให้อนุมัติ 1 รายการ',
+			'cm_approvals_more' => ({required Object number}) => 'แอปลงนามของคุณจะขอให้อนุมัติอีก ${number} รายการ',
+			'cm_approvals_one_more' => 'แอปลงนามของคุณจะขอให้อนุมัติอีก 1 รายการ',
+			'cm_sync_add' => ({required Object number}) => 'เพิ่ม ${number} คนที่ชำระแล้วและกำลังรอ',
+			'cm_sync_add_one' => 'เพิ่ม 1 คนที่ชำระแล้วและกำลังรอ',
+			'cm_sync_remove' => ({required Object number}) => 'นำ ${number} คนที่การสมัครรับสิ้นสุดแล้วออก',
+			'cm_sync_remove_one' => 'นำ 1 คนที่การสมัครรับสิ้นสุดแล้วออก',
+			'cm_sync_codes' => ({required Object number, required Object total}) => 'สร้างคำเชิญใหม่ ${number} รายการ (กลับมาพร้อมใช้ ${total} รายการ)',
+			'cm_sync_codes_one' => ({required Object total}) => 'สร้างคำเชิญใหม่ 1 รายการ (กลับมาพร้อมใช้ ${total} รายการ)',
+			'cm_sync_button' => 'ลงนามและซิงค์',
+			'cm_signing' => 'กำลังลงนาม…',
+			'cm_synced' => 'ซิงค์ครบแล้ว',
+			'cm_synced_added' => ({required Object number}) => 'เพิ่มแล้ว: ${number}',
+			'cm_synced_removed' => ({required Object number}) => 'นำออกแล้ว: ${number}',
+			'cm_synced_codes' => ({required Object number}) => 'คำเชิญที่พร้อมใช้: ${number}',
+			'cm_up_to_date' => 'ทุกอย่างเป็นปัจจุบันแล้ว',
+			'cm_done' => 'เสร็จสิ้น',
+			'cm_not_signed' => 'ยังไม่ได้ลงนาม',
+			'cm_too_slow' => 'ใช้เวลาลงนามนานเกินไป โปรดลองอีกครั้ง',
+			'cm_relay_refused' => ({required Object message}) => 'รีเลย์ปฏิเสธ: ${message}',
+			'cm_not_saved' => 'รีเลย์รับแล้ว แต่ YakiPro บันทึกไม่ได้ โปรดลองอีกครั้ง โดยไม่ต้องลงนามใหม่',
+			'cm_other_creator' => 'มีผู้ดูแลคนอื่นจัดการการสมัครรับของชุมชนนี้อยู่แล้ว โปรดนำออกจากการสมัครรับของคุณ เพราะผู้สมัครรับเข้าร่วมไม่ได้',
+			'cm_now_public' => 'ตอนนี้ชุมชนนี้เป็นสาธารณะ จึงมีคำเชิญไม่ได้ ปิดแล้วเปิด “เป็นส่วนหนึ่งของการสมัครรับของฉัน” อีกครั้งเพื่อตั้งเป็นส่วนตัว',
+			'cm_own_plans_unknown' => 'ตรวจสอบการสมัครรับของคุณไม่ได้ โปรดลองอีกครั้ง',
+			'cm_plans_not_sent' => 'ลงนามการสมัครรับของคุณแล้ว แต่ยังไม่ได้ส่ง โปรดลองอีกครั้ง โดยไม่ต้องลงนามใหม่',
+			'cm_not_private' => 'รีเลย์ไม่ได้ตั้งเป็นส่วนตัว จึงยังไม่ได้เพิ่มลงในการสมัครรับของคุณ',
+			'cm_sub_on_title' => ({required Object name}) => 'รวม ${name} ไว้ในการสมัครรับของคุณไหม',
+			'cm_sub_on_desc' => 'ชุมชนจะเป็นส่วนตัว เฉพาะสมาชิกเท่านั้นที่อ่านและโพสต์ได้ สมาชิกปัจจุบันยังอยู่ และคุณนำคนออกได้ในจัดการชุมชน ลิงก์เชิญที่แชร์ไปแล้วยังใช้ได้จนกว่าจะถูกใช้',
+			'cm_sub_on_private' => 'ตั้งเป็นส่วนตัว',
+			'cm_sub_on_plans' => 'เพิ่มลงในการสมัครรับของคุณ',
+			'cm_sub_on_codes' => ({required Object number}) => 'สร้างคำเชิญ ${number} รายการ',
+			'cm_sub_on_codes_one' => 'สร้างคำเชิญ 1 รายการ',
+			'cm_sub_on_button' => 'รวมไว้ในการสมัครรับของฉัน',
+			'cm_sub_off_title' => ({required Object name}) => 'นำ ${name} ออกจากการสมัครรับของคุณไหม',
+			'cm_sub_off_desc' => 'ผู้สมัครรับจะเข้าร่วมด้วยการสมัครรับไม่ได้อีก และการซิงค์จะหยุด สมาชิกปัจจุบันยังอยู่',
+			'cm_keep_private' => 'คงเป็นส่วนตัว',
+			'cm_keep_private_desc' => 'เฉพาะสมาชิกเท่านั้นที่อ่านได้ คนใหม่ต้องใช้ลิงก์เชิญ',
+			'cm_become_public' => 'เปลี่ยนเป็นสาธารณะ',
+			'cm_sub_off_button' => 'นำออก',
+			'cm_relay_no_subs_note' => 'รีเลย์ของชุมชนนี้ใช้กับการสมัครรับไม่ได้',
 			_ => null,
 		};
 	}

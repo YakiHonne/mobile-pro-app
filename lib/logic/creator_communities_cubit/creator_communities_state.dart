@@ -10,6 +10,9 @@ class CreatorCommunitiesState extends Equatable {
     this.isBannerHidden = false,
     this.activeSubscribers,
     this.deleted = const {},
+    this.hasPrices = true,
+    this.wasSyncShown = false,
+    this.isSavingSettings = false,
   });
 
   final bool isLoading;
@@ -31,11 +34,35 @@ class CreatorCommunitiesState extends Equatable {
   /// Deleted here since the list was opened.
   final Set<GroupId> deleted;
 
-  /// The community the banner is about.
-  CreatorCommunity? get toSync => isBannerHidden
+  /// Whether there is a plan someone can subscribe to.
+  final bool hasPrices;
+
+  /// Since the app was opened.
+  final bool wasSyncShown;
+  final bool isSavingSettings;
+
+  /// The community the banner is about. Without known plans it could have been
+  /// taken out of the subscription.
+  CreatorCommunity? get toSync => isBannerHidden || !arePlansKnown
       ? null
       : communities
             .where((c) => c.changes > 0 && (c.data?.isAutoSync ?? false))
+            .firstOrNull;
+
+  /// The community whose sync opens by itself. While loading it can still be
+  /// without its name.
+  CreatorCommunity? get toOpen =>
+      isLoading || isBannerHidden || wasSyncShown || !arePlansKnown
+      ? null
+      : included
+            .where(
+              (c) =>
+                  c.isForSubscribers &&
+                  (c.data?.isAutoSync ?? false) &&
+                  (c.data!.waiting.isNotEmpty ||
+                      // It could be a moderator, who stays.
+                      (c.staff != null && c.data!.dueCount > 0)),
+            )
             .firstOrNull;
 
   CreatorCommunitiesState copyWith({
@@ -47,6 +74,9 @@ class CreatorCommunitiesState extends Equatable {
     bool? isBannerHidden,
     int? Function()? activeSubscribers,
     Set<GroupId>? deleted,
+    bool? hasPrices,
+    bool? wasSyncShown,
+    bool? isSavingSettings,
   }) => CreatorCommunitiesState(
     isLoading: isLoading ?? this.isLoading,
     communities: communities ?? this.communities,
@@ -58,6 +88,9 @@ class CreatorCommunitiesState extends Equatable {
         ? this.activeSubscribers
         : activeSubscribers(),
     deleted: deleted ?? this.deleted,
+    hasPrices: hasPrices ?? this.hasPrices,
+    wasSyncShown: wasSyncShown ?? this.wasSyncShown,
+    isSavingSettings: isSavingSettings ?? this.isSavingSettings,
   );
 
   @override
@@ -70,5 +103,8 @@ class CreatorCommunitiesState extends Equatable {
     isBannerHidden,
     activeSubscribers,
     deleted,
+    hasPrices,
+    wasSyncShown,
+    isSavingSettings,
   ];
 }

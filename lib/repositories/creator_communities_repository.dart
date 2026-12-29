@@ -7,6 +7,7 @@ import 'package:nostr_core_enhanced/utils/utils.dart';
 
 import '../models/creator_community.dart';
 import '../utils/event_authenticity.dart';
+import '../utils/timed_signer.dart';
 import '../utils/utils.dart';
 import 'nostr_functions_repository.dart';
 
@@ -30,7 +31,7 @@ class CreatorCommunitiesRepository {
         relays ??
         GroupRelayService(
           createCore: () => NostrCore(db: nc.db, loadRemoteCache: false),
-          signer: () => currentSigner,
+          signer: () => TimedSigner.of(currentSigner),
           autoSignIn: _signInRelays.contains,
           isOwnRelay: _signInRelays.contains,
         );
@@ -97,6 +98,13 @@ class CreatorCommunitiesRepository {
     return _signInIfAllowed(groupId.relay);
   }
 
+  /// Relays can hide what is private without saying why.
+  bool isSignInMissing(GroupId groupId) =>
+      switch (relays.stateOf(groupId.relay).auth) {
+        GroupAuthStatus.needed || GroupAuthStatus.failed => true,
+        _ => false,
+      };
+
   Future<GroupsList?> loadGroupsList(String pubkey) async =>
       await lists.load(pubkey) ?? await lists.loadCached(pubkey);
 
@@ -131,13 +139,15 @@ class CreatorCommunitiesRepository {
     }
     final ids = [
       for (final entry in admins.entries)
-        if (_isAdmin(entry.value, pubkey)) entry.key,
+        if (isManagedBy(entry.value, pubkey)) entry.key,
     ];
     final details = await detailsOf(relay, ids);
-    return RelayCommunities(
-      details.communities,
-      isReachable: isSignedIn && result.isComplete && details.isReachable,
-    );
+    return RelayCommunities([
+      for (final community in details.communities)
+        community.withDetails(
+          staff: admins[community.groupId.id]?.pubkeys.toSet(),
+        ),
+    ], isReachable: isSignedIn && result.isComplete && details.isReachable);
   }
 
   /// Every id is returned, also when the relay says nothing about it.
@@ -184,7 +194,7 @@ class CreatorCommunitiesRepository {
   }
 
   /// As in YakiHonne: listed without a role counts as admin.
-  static bool _isAdmin(GroupAdmins admins, String pubkey) {
+  static bool isManagedBy(GroupAdmins admins, String pubkey) {
     if (!admins.isAdmin(pubkey)) return false;
     final roles = admins.rolesOf(pubkey);
     return roles.isEmpty || roles.any((role) => role != _moderator);

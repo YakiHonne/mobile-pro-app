@@ -63,7 +63,10 @@ CreatorCommunityData _data({int free = 10, int waiting = 0, int due = 0}) =>
       groupId: GroupId('s', 'wss://premium.yakihonne.com'),
       freeCodes: free,
       waiting: List.filled(waiting, const CommunityPerson(pubkey: 'w', at: 1)),
-      ended: List.filled(due, const CommunityPerson(pubkey: 'e', at: 1)),
+      ended: List.filled(
+        due,
+        const CommunityPerson(pubkey: 'e', at: 1, isDue: true),
+      ),
     );
 
 void main() {
@@ -116,6 +119,7 @@ void main() {
       tester,
       CreatorCommunitiesState(
         isLoading: false,
+        arePlansKnown: true,
         communities: [
           studio,
           _community('Print Swap', isClosed: true),
@@ -141,6 +145,7 @@ void main() {
       tester,
       CreatorCommunitiesState(
         isLoading: false,
+        arePlansKnown: true,
         communities: [
           _community('Studio', isForSubscribers: true, data: _data(free: 6)),
         ],

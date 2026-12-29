@@ -96,8 +96,8 @@ CreatorCommunityData _data({int graceDays = 7}) => CreatorCommunityData(
     CommunityPerson(pubkey: 'c' * 64, at: _at(6, 22)),
   ],
   ended: [
-    CommunityPerson(pubkey: 'd' * 64, at: _at(6, 15)),
-    CommunityPerson(pubkey: 'e' * 64, at: _at(6, 20), isDue: false),
+    CommunityPerson(pubkey: 'd' * 64, at: _at(6, 15), isDue: true),
+    CommunityPerson(pubkey: 'e' * 64, at: _at(6, 20)),
   ],
 );
 
@@ -106,7 +106,11 @@ CreatorCommunitiesState _state(
   int? active = 5,
   bool isLoading = false,
   bool arePlansKnown = true,
+  bool hasPrices = true,
+  bool isSaving = false,
 }) => CreatorCommunitiesState(
+  hasPrices: hasPrices,
+  isSavingSettings: isSaving,
   isLoading: isLoading,
   communities: [community],
   activeSubscribers: active,
@@ -151,6 +155,8 @@ void main() {
     addTearDown(tester.view.reset);
     final cubit = _Cubit(state);
     addTearDown(cubit.close);
+    // The navigator's key would keep the page of an earlier call.
+    await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(
       LiquidGlassWidgets.wrap(
         child: TranslationProvider(
@@ -386,6 +392,113 @@ void main() {
     await tester.tapAt(tester.getCenter(find.byType(GlassSwitch)));
     await tester.pump(const Duration(milliseconds: 300));
     expect(changes, 0);
+  });
+
+  testWidgets('says why it cannot be part of the subscription', (tester) async {
+    var changes = 0;
+    final free = _community(isForSubscribers: false);
+    Future<void> tapSwitch() async {
+      await tester.tapAt(tester.getCenter(find.byType(GlassSwitch).first));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    await show(
+      tester,
+      _state(free, hasPrices: false),
+      actions: CommunityActions(onPartOfSubscription: (_) => changes++),
+    );
+    expect(find.text('You need subscription plans first.'), findsOne);
+    await tapSwitch();
+    await show(
+      tester,
+      _state(free),
+      actions: CommunityActions(
+        canJoinSubscription: false,
+        onPartOfSubscription: (_) => changes++,
+      ),
+    );
+    expect(find.text('Its relay doesn’t work with subscriptions.'), findsOne);
+    await tapSwitch();
+    expect(changes, 0);
+
+    // Taking it out must always be possible.
+    await show(
+      tester,
+      _state(_community(data: _data()), hasPrices: false),
+      actions: CommunityActions(
+        canJoinSubscription: false,
+        onPartOfSubscription: (_) => changes++,
+      ),
+    );
+    await tapSwitch();
+    expect(changes, 1);
+  });
+
+  testWidgets('settings wait for new information', (tester) async {
+    var changes = 0;
+    final actions = CommunityActions(
+      onSync: (_) => changes++,
+      onPartOfSubscription: (_) => changes++,
+      onAutoSync: (_) => changes++,
+      onGraceDays: (_) => changes++,
+    );
+    Future<void> tapAll({required int switches}) async {
+      for (var i = 0; i < switches; i++) {
+        await tester.tapAt(tester.getCenter(find.byType(GlassSwitch).at(i)));
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+    }
+
+    await show(
+      tester,
+      _state(_community(data: _data()), isLoading: true),
+      actions: actions,
+    );
+    await tapAll(switches: 1);
+    expect(changes, 0);
+
+    await show(
+      tester,
+      _state(_community(data: _data()), isSaving: true),
+      actions: actions,
+    );
+    await tester.tapAt(tester.getCenter(find.byType(GlassSwitch).at(1)));
+    await tester.tapAt(tester.getCenter(find.text('After 7 days')));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(changes, 0);
+    expect(find.text('Right away'), findsNothing);
+
+    // Nothing is synced while it could be out of the subscription.
+    await show(
+      tester,
+      _state(_community(data: _data()), arePlansKnown: false),
+      actions: actions,
+    );
+    await tester.tapAt(tester.getCenter(find.text('Sync 3 changes')));
+    expect(changes, 0);
+  });
+
+  testWidgets('before the first codes it can be synced, not set', (
+    tester,
+  ) async {
+    var syncs = 0;
+    var settings = 0;
+    await show(
+      tester,
+      _state(_community(data: CreatorCommunityData.unregistered(_groupId))),
+      actions: CommunityActions(
+        onSync: (_) => syncs++,
+        onAutoSync: (_) => settings++,
+        onGraceDays: (_) => settings++,
+      ),
+    );
+    expect(find.text('0 / 10'), findsOne);
+    await tester.tapAt(tester.getCenter(find.byType(GlassSwitch).at(1)));
+    await tester.tapAt(tester.getCenter(find.text('Right away')));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(settings, 0);
+    await tester.tap(find.text('Sync 1 change'));
+    expect(syncs, 1);
   });
 
   testWidgets('opens the community outside the app', (tester) async {

@@ -175,6 +175,9 @@ class _Communities extends Cubit<CreatorCommunitiesState>
   final _Manage manager;
 
   @override
+  bool worksWithSubscriptions(GroupId groupId) => true;
+
+  @override
   ManageCommunityCubit manage(CreatorCommunity community) => manager;
 
   @override

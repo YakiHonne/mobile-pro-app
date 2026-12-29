@@ -1211,6 +1211,48 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_sign_in_desc => 'Este relay pergunta quem você é antes de deixar você criar uma comunidade. Você aprova isso no seu assinador.';
 	@override String get cm_sign_in => 'Entrar';
 	@override String get cm_not_now => 'Agora não';
+	@override String cm_sync_title({required Object name}) => 'Sincronizar ${name}';
+	@override String cm_approvals({required Object number}) => 'Seu assinador vai pedir que você aprove ${number} eventos.';
+	@override String get cm_approvals_one => 'Seu assinador vai pedir que você aprove 1 evento.';
+	@override String cm_approvals_more({required Object number}) => 'Seu assinador vai pedir que você aprove mais ${number} eventos.';
+	@override String get cm_approvals_one_more => 'Seu assinador vai pedir que você aprove mais 1 evento.';
+	@override String cm_sync_add({required Object number}) => 'Adicionar ${number} pessoas que pagaram e estão esperando';
+	@override String get cm_sync_add_one => 'Adicionar 1 pessoa que pagou e está esperando';
+	@override String cm_sync_remove({required Object number}) => 'Remover ${number} pessoas cuja assinatura terminou';
+	@override String get cm_sync_remove_one => 'Remover 1 pessoa cuja assinatura terminou';
+	@override String cm_sync_codes({required Object number, required Object total}) => 'Criar ${number} novos convites (de volta a ${total} prontos)';
+	@override String cm_sync_codes_one({required Object total}) => 'Criar 1 novo convite (de volta a ${total} prontos)';
+	@override String get cm_sync_button => 'Assinar e sincronizar';
+	@override String get cm_signing => 'Assinando…';
+	@override String get cm_synced => 'Tudo sincronizado';
+	@override String cm_synced_added({required Object number}) => 'Adicionados: ${number}';
+	@override String cm_synced_removed({required Object number}) => 'Removidos: ${number}';
+	@override String cm_synced_codes({required Object number}) => 'Convites prontos: ${number}';
+	@override String get cm_up_to_date => 'Está tudo em dia.';
+	@override String get cm_done => 'Concluir';
+	@override String get cm_not_signed => 'Não foi assinado.';
+	@override String get cm_too_slow => 'A assinatura demorou demais. Tente de novo.';
+	@override String cm_relay_refused({required Object message}) => 'O relay recusou: ${message}';
+	@override String get cm_not_saved => 'O relay aceitou, mas o YakiPro não conseguiu salvar. Tente de novo; você não vai precisar assinar outra vez.';
+	@override String get cm_other_creator => 'Outro admin já gerencia as assinaturas desta comunidade. Tire-a da sua assinatura, porque os assinantes não conseguem entrar.';
+	@override String get cm_now_public => 'Esta comunidade agora é pública e não pode ter convites. Desative e ative de novo “Parte da minha assinatura” para torná-la privada.';
+	@override String get cm_own_plans_unknown => 'Não foi possível verificar sua assinatura. Tente de novo.';
+	@override String get cm_plans_not_sent => 'Sua assinatura foi aprovada, mas ainda não foi enviada. Tente de novo; você não vai precisar aprovar outra vez.';
+	@override String get cm_not_private => 'O relay não a tornou privada, então ela não foi adicionada à sua assinatura.';
+	@override String cm_sub_on_title({required Object name}) => 'Tornar ${name} parte da sua assinatura?';
+	@override String get cm_sub_on_desc => 'Ela fica privada: só membros podem ler e publicar. Os membros atuais ficam, e você pode remover pessoas em Gerenciar comunidade. Os links de convite já compartilhados funcionam até serem usados.';
+	@override String get cm_sub_on_private => 'Torná-la privada';
+	@override String get cm_sub_on_plans => 'Adicioná-la à sua assinatura';
+	@override String cm_sub_on_codes({required Object number}) => 'Criar ${number} convites';
+	@override String get cm_sub_on_codes_one => 'Criar 1 convite';
+	@override String get cm_sub_on_button => 'Incluir na minha assinatura';
+	@override String cm_sub_off_title({required Object name}) => 'Tirar ${name} da sua assinatura?';
+	@override String get cm_sub_off_desc => 'Os assinantes não podem mais entrar com a assinatura, e a sincronização para. Os membros atuais ficam.';
+	@override String get cm_keep_private => 'Manter privada';
+	@override String get cm_keep_private_desc => 'Só membros podem ler. Para entrar é preciso um link de convite.';
+	@override String get cm_become_public => 'Tornar pública';
+	@override String get cm_sub_off_button => 'Tirar';
+	@override String get cm_relay_no_subs_note => 'O relay dela não funciona com assinaturas.';
 }
 
 /// The flat map containing all translations for locale <pt>.
@@ -2397,6 +2439,48 @@ extension on TranslationsPt {
 			'cm_sign_in_desc' => 'Este relay pergunta quem você é antes de deixar você criar uma comunidade. Você aprova isso no seu assinador.',
 			'cm_sign_in' => 'Entrar',
 			'cm_not_now' => 'Agora não',
+			'cm_sync_title' => ({required Object name}) => 'Sincronizar ${name}',
+			'cm_approvals' => ({required Object number}) => 'Seu assinador vai pedir que você aprove ${number} eventos.',
+			'cm_approvals_one' => 'Seu assinador vai pedir que você aprove 1 evento.',
+			'cm_approvals_more' => ({required Object number}) => 'Seu assinador vai pedir que você aprove mais ${number} eventos.',
+			'cm_approvals_one_more' => 'Seu assinador vai pedir que você aprove mais 1 evento.',
+			'cm_sync_add' => ({required Object number}) => 'Adicionar ${number} pessoas que pagaram e estão esperando',
+			'cm_sync_add_one' => 'Adicionar 1 pessoa que pagou e está esperando',
+			'cm_sync_remove' => ({required Object number}) => 'Remover ${number} pessoas cuja assinatura terminou',
+			'cm_sync_remove_one' => 'Remover 1 pessoa cuja assinatura terminou',
+			'cm_sync_codes' => ({required Object number, required Object total}) => 'Criar ${number} novos convites (de volta a ${total} prontos)',
+			'cm_sync_codes_one' => ({required Object total}) => 'Criar 1 novo convite (de volta a ${total} prontos)',
+			'cm_sync_button' => 'Assinar e sincronizar',
+			'cm_signing' => 'Assinando…',
+			'cm_synced' => 'Tudo sincronizado',
+			'cm_synced_added' => ({required Object number}) => 'Adicionados: ${number}',
+			'cm_synced_removed' => ({required Object number}) => 'Removidos: ${number}',
+			'cm_synced_codes' => ({required Object number}) => 'Convites prontos: ${number}',
+			'cm_up_to_date' => 'Está tudo em dia.',
+			'cm_done' => 'Concluir',
+			'cm_not_signed' => 'Não foi assinado.',
+			'cm_too_slow' => 'A assinatura demorou demais. Tente de novo.',
+			'cm_relay_refused' => ({required Object message}) => 'O relay recusou: ${message}',
+			'cm_not_saved' => 'O relay aceitou, mas o YakiPro não conseguiu salvar. Tente de novo; você não vai precisar assinar outra vez.',
+			'cm_other_creator' => 'Outro admin já gerencia as assinaturas desta comunidade. Tire-a da sua assinatura, porque os assinantes não conseguem entrar.',
+			'cm_now_public' => 'Esta comunidade agora é pública e não pode ter convites. Desative e ative de novo “Parte da minha assinatura” para torná-la privada.',
+			'cm_own_plans_unknown' => 'Não foi possível verificar sua assinatura. Tente de novo.',
+			'cm_plans_not_sent' => 'Sua assinatura foi aprovada, mas ainda não foi enviada. Tente de novo; você não vai precisar aprovar outra vez.',
+			'cm_not_private' => 'O relay não a tornou privada, então ela não foi adicionada à sua assinatura.',
+			'cm_sub_on_title' => ({required Object name}) => 'Tornar ${name} parte da sua assinatura?',
+			'cm_sub_on_desc' => 'Ela fica privada: só membros podem ler e publicar. Os membros atuais ficam, e você pode remover pessoas em Gerenciar comunidade. Os links de convite já compartilhados funcionam até serem usados.',
+			'cm_sub_on_private' => 'Torná-la privada',
+			'cm_sub_on_plans' => 'Adicioná-la à sua assinatura',
+			'cm_sub_on_codes' => ({required Object number}) => 'Criar ${number} convites',
+			'cm_sub_on_codes_one' => 'Criar 1 convite',
+			'cm_sub_on_button' => 'Incluir na minha assinatura',
+			'cm_sub_off_title' => ({required Object name}) => 'Tirar ${name} da sua assinatura?',
+			'cm_sub_off_desc' => 'Os assinantes não podem mais entrar com a assinatura, e a sincronização para. Os membros atuais ficam.',
+			'cm_keep_private' => 'Manter privada',
+			'cm_keep_private_desc' => 'Só membros podem ler. Para entrar é preciso um link de convite.',
+			'cm_become_public' => 'Tornar pública',
+			'cm_sub_off_button' => 'Tirar',
+			'cm_relay_no_subs_note' => 'O relay dela não funciona com assinaturas.',
 			_ => null,
 		};
 	}

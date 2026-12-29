@@ -3676,6 +3676,132 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// en: 'Not now'
 	String get cm_not_now => 'Not now';
+
+	/// en: 'Sync {{name}}'
+	String cm_sync_title({required Object name}) => 'Sync ${name}';
+
+	/// en: 'Your signer will ask you to approve {{number}} events.'
+	String cm_approvals({required Object number}) => 'Your signer will ask you to approve ${number} events.';
+
+	/// en: 'Your signer will ask you to approve 1 event.'
+	String get cm_approvals_one => 'Your signer will ask you to approve 1 event.';
+
+	/// en: 'Your signer will ask you to approve {{number}} more events.'
+	String cm_approvals_more({required Object number}) => 'Your signer will ask you to approve ${number} more events.';
+
+	/// en: 'Your signer will ask you to approve 1 more event.'
+	String get cm_approvals_one_more => 'Your signer will ask you to approve 1 more event.';
+
+	/// en: 'Add {{number}} people who paid and are waiting'
+	String cm_sync_add({required Object number}) => 'Add ${number} people who paid and are waiting';
+
+	/// en: 'Add 1 person who paid and is waiting'
+	String get cm_sync_add_one => 'Add 1 person who paid and is waiting';
+
+	/// en: 'Remove {{number}} people whose subscription ended'
+	String cm_sync_remove({required Object number}) => 'Remove ${number} people whose subscription ended';
+
+	/// en: 'Remove 1 person whose subscription ended'
+	String get cm_sync_remove_one => 'Remove 1 person whose subscription ended';
+
+	/// en: 'Create {{number}} new invites (back to {{total}} ready)'
+	String cm_sync_codes({required Object number, required Object total}) => 'Create ${number} new invites (back to ${total} ready)';
+
+	/// en: 'Create 1 new invite (back to {{total}} ready)'
+	String cm_sync_codes_one({required Object total}) => 'Create 1 new invite (back to ${total} ready)';
+
+	/// en: 'Sign and sync'
+	String get cm_sync_button => 'Sign and sync';
+
+	/// en: 'Signing…'
+	String get cm_signing => 'Signing…';
+
+	/// en: 'All synced'
+	String get cm_synced => 'All synced';
+
+	/// en: 'Added: {{number}}'
+	String cm_synced_added({required Object number}) => 'Added: ${number}';
+
+	/// en: 'Removed: {{number}}'
+	String cm_synced_removed({required Object number}) => 'Removed: ${number}';
+
+	/// en: 'Invites ready: {{number}}'
+	String cm_synced_codes({required Object number}) => 'Invites ready: ${number}';
+
+	/// en: 'Everything is up to date.'
+	String get cm_up_to_date => 'Everything is up to date.';
+
+	/// en: 'Done'
+	String get cm_done => 'Done';
+
+	/// en: 'It wasn’t signed.'
+	String get cm_not_signed => 'It wasn’t signed.';
+
+	/// en: 'It took too long to sign. Please try again.'
+	String get cm_too_slow => 'It took too long to sign. Please try again.';
+
+	/// en: 'The relay refused: {{message}}'
+	String cm_relay_refused({required Object message}) => 'The relay refused: ${message}';
+
+	/// en: 'The relay accepted it, but YakiPro couldn’t save it. Try again; you won’t need to sign again.'
+	String get cm_not_saved => 'The relay accepted it, but YakiPro couldn’t save it. Try again; you won’t need to sign again.';
+
+	/// en: 'Another admin already manages subscriptions for this community. Take it out of your subscription, because subscribers can’t join it.'
+	String get cm_other_creator => 'Another admin already manages subscriptions for this community. Take it out of your subscription, because subscribers can’t join it.';
+
+	/// en: 'This community is public now, so it can’t have invites. Turn “Part of my subscription” off and on again to make it private.'
+	String get cm_now_public => 'This community is public now, so it can’t have invites. Turn “Part of my subscription” off and on again to make it private.';
+
+	/// en: 'Your subscription couldn’t be checked. Please try again.'
+	String get cm_own_plans_unknown => 'Your subscription couldn’t be checked. Please try again.';
+
+	/// en: 'Your subscription is signed, but not sent yet. Try again; you won’t need to sign it again.'
+	String get cm_plans_not_sent => 'Your subscription is signed, but not sent yet. Try again; you won’t need to sign it again.';
+
+	/// en: 'The relay didn’t make it private, so it wasn’t added to your subscription.'
+	String get cm_not_private => 'The relay didn’t make it private, so it wasn’t added to your subscription.';
+
+	/// en: 'Make {{name}} part of your subscription?'
+	String cm_sub_on_title({required Object name}) => 'Make ${name} part of your subscription?';
+
+	/// en: 'It becomes private: only members can read and post. Current members stay, and you can remove people in Manage community. Invite links you already shared keep working until they’re used.'
+	String get cm_sub_on_desc => 'It becomes private: only members can read and post. Current members stay, and you can remove people in Manage community. Invite links you already shared keep working until they’re used.';
+
+	/// en: 'Make it private'
+	String get cm_sub_on_private => 'Make it private';
+
+	/// en: 'Add it to your subscription'
+	String get cm_sub_on_plans => 'Add it to your subscription';
+
+	/// en: 'Create {{number}} invites'
+	String cm_sub_on_codes({required Object number}) => 'Create ${number} invites';
+
+	/// en: 'Create 1 invite'
+	String get cm_sub_on_codes_one => 'Create 1 invite';
+
+	/// en: 'Make it part of my subscription'
+	String get cm_sub_on_button => 'Make it part of my subscription';
+
+	/// en: 'Take {{name}} out of your subscription?'
+	String cm_sub_off_title({required Object name}) => 'Take ${name} out of your subscription?';
+
+	/// en: 'Subscribers can no longer join with their subscription, and syncing stops. Current members stay.'
+	String get cm_sub_off_desc => 'Subscribers can no longer join with their subscription, and syncing stops. Current members stay.';
+
+	/// en: 'Keep it private'
+	String get cm_keep_private => 'Keep it private';
+
+	/// en: 'Only members can read. New people need an invite link.'
+	String get cm_keep_private_desc => 'Only members can read. New people need an invite link.';
+
+	/// en: 'Make it public'
+	String get cm_become_public => 'Make it public';
+
+	/// en: 'Take it out'
+	String get cm_sub_off_button => 'Take it out';
+
+	/// en: 'Its relay doesn’t work with subscriptions.'
+	String get cm_relay_no_subs_note => 'Its relay doesn’t work with subscriptions.';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -4902,6 +5028,48 @@ extension on Translations {
 			'cm_sign_in_desc' => 'This relay asks who you are before you can create a community on it. You approve this in your signer.',
 			'cm_sign_in' => 'Sign in',
 			'cm_not_now' => 'Not now',
+			'cm_sync_title' => ({required Object name}) => 'Sync ${name}',
+			'cm_approvals' => ({required Object number}) => 'Your signer will ask you to approve ${number} events.',
+			'cm_approvals_one' => 'Your signer will ask you to approve 1 event.',
+			'cm_approvals_more' => ({required Object number}) => 'Your signer will ask you to approve ${number} more events.',
+			'cm_approvals_one_more' => 'Your signer will ask you to approve 1 more event.',
+			'cm_sync_add' => ({required Object number}) => 'Add ${number} people who paid and are waiting',
+			'cm_sync_add_one' => 'Add 1 person who paid and is waiting',
+			'cm_sync_remove' => ({required Object number}) => 'Remove ${number} people whose subscription ended',
+			'cm_sync_remove_one' => 'Remove 1 person whose subscription ended',
+			'cm_sync_codes' => ({required Object number, required Object total}) => 'Create ${number} new invites (back to ${total} ready)',
+			'cm_sync_codes_one' => ({required Object total}) => 'Create 1 new invite (back to ${total} ready)',
+			'cm_sync_button' => 'Sign and sync',
+			'cm_signing' => 'Signing…',
+			'cm_synced' => 'All synced',
+			'cm_synced_added' => ({required Object number}) => 'Added: ${number}',
+			'cm_synced_removed' => ({required Object number}) => 'Removed: ${number}',
+			'cm_synced_codes' => ({required Object number}) => 'Invites ready: ${number}',
+			'cm_up_to_date' => 'Everything is up to date.',
+			'cm_done' => 'Done',
+			'cm_not_signed' => 'It wasn’t signed.',
+			'cm_too_slow' => 'It took too long to sign. Please try again.',
+			'cm_relay_refused' => ({required Object message}) => 'The relay refused: ${message}',
+			'cm_not_saved' => 'The relay accepted it, but YakiPro couldn’t save it. Try again; you won’t need to sign again.',
+			'cm_other_creator' => 'Another admin already manages subscriptions for this community. Take it out of your subscription, because subscribers can’t join it.',
+			'cm_now_public' => 'This community is public now, so it can’t have invites. Turn “Part of my subscription” off and on again to make it private.',
+			'cm_own_plans_unknown' => 'Your subscription couldn’t be checked. Please try again.',
+			'cm_plans_not_sent' => 'Your subscription is signed, but not sent yet. Try again; you won’t need to sign it again.',
+			'cm_not_private' => 'The relay didn’t make it private, so it wasn’t added to your subscription.',
+			'cm_sub_on_title' => ({required Object name}) => 'Make ${name} part of your subscription?',
+			'cm_sub_on_desc' => 'It becomes private: only members can read and post. Current members stay, and you can remove people in Manage community. Invite links you already shared keep working until they’re used.',
+			'cm_sub_on_private' => 'Make it private',
+			'cm_sub_on_plans' => 'Add it to your subscription',
+			'cm_sub_on_codes' => ({required Object number}) => 'Create ${number} invites',
+			'cm_sub_on_codes_one' => 'Create 1 invite',
+			'cm_sub_on_button' => 'Make it part of my subscription',
+			'cm_sub_off_title' => ({required Object name}) => 'Take ${name} out of your subscription?',
+			'cm_sub_off_desc' => 'Subscribers can no longer join with their subscription, and syncing stops. Current members stay.',
+			'cm_keep_private' => 'Keep it private',
+			'cm_keep_private_desc' => 'Only members can read. New people need an invite link.',
+			'cm_become_public' => 'Make it public',
+			'cm_sub_off_button' => 'Take it out',
+			'cm_relay_no_subs_note' => 'Its relay doesn’t work with subscriptions.',
 			_ => null,
 		};
 	}

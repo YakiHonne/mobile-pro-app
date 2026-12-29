@@ -18,7 +18,12 @@ import '../../utils/utils.dart';
 part 'manage_community_state.dart';
 
 typedef CommunityChanged =
-    void Function(GroupId groupId, {GroupInfo? info, int? membersCount});
+    void Function(
+      GroupId groupId, {
+      GroupInfo? info,
+      int? membersCount,
+      Set<String>? staff,
+    });
 
 /// Follows YakiHonne's rules. Everything it sends is public and permanent, so
 /// each change starts from what the relay says at that moment.
@@ -165,6 +170,7 @@ class ManageCommunityCubit extends Cubit<ManageCommunityState> {
           return;
         }
         emit(state.copyWith(admins: admins));
+        onChanged(groupId, staff: admins.pubkeys.toSet());
       case EventKind.GROUP_MEMBERS:
         final members = GroupMembers.fromEvent(event, relay);
         if (members == null ||

@@ -15,9 +15,13 @@ class CommunitySettings extends StatelessWidget {
     this.onPartOfSubscription,
     this.onAutoSync,
     this.onGraceDays,
+    this.lockedReason,
   });
 
   final CreatorCommunity community;
+
+  /// Why it cannot become part of the subscription.
+  final String? lockedReason;
   final ValueChanged<bool>? onPartOfSubscription;
   final ValueChanged<bool>? onAutoSync;
   final ValueChanged<int>? onGraceDays;
@@ -28,7 +32,7 @@ class CommunitySettings extends StatelessWidget {
     final isForSubscribers = community.isForSubscribers;
     final data = community.data;
     // Unknown settings must not be overwritten with the ones shown here.
-    final isLocked = isForSubscribers && data == null;
+    final isLocked = isForSubscribers && !(data?.isRegistered ?? false);
     final graceDays = data?.graceDays ?? 0;
     final setGraceDays = isLocked ? null : onGraceDays;
 
@@ -78,7 +82,7 @@ class CommunitySettings extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(6, 10, 6, 0),
             child: Text(
-              context.t.cm_free_note,
+              lockedReason ?? context.t.cm_free_note,
               style: theme.textTheme.labelMedium?.copyWith(
                 color: theme.highlightColor,
               ),

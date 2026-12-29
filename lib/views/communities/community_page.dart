@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
@@ -5,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../logic/creator_communities_cubit/creator_communities_cubit.dart';
+import '../../logic/community_sync_cubit/community_sync_cubit.dart';
 import '../../models/creator_community.dart';
 import '../../utils/bot_toast_util.dart';
 import '../../utils/utils.dart';
@@ -15,6 +18,7 @@ import 'widgets/community_common.dart';
 import 'widgets/community_numbers.dart';
 import 'widgets/community_people.dart';
 import 'widgets/community_settings.dart';
+import 'widgets/sync/community_sync_sheet.dart';
 
 /// What the page can do. Anything left out is shown but locked.
 class CommunityActions {
@@ -24,6 +28,7 @@ class CommunityActions {
     this.onPartOfSubscription,
     this.onAutoSync,
     this.onGraceDays,
+    this.canJoinSubscription = true,
   });
 
   final ValueChanged<CreatorCommunity>? onSync;
@@ -31,6 +36,9 @@ class CommunityActions {
   final ValueChanged<bool>? onPartOfSubscription;
   final ValueChanged<bool>? onAutoSync;
   final ValueChanged<int>? onGraceDays;
+
+  /// Whether its relay works with subscriptions.
+  final bool canJoinSubscription;
 }
 
 class CommunityPage extends StatefulWidget {
@@ -53,6 +61,30 @@ class CommunityPage extends StatefulWidget {
       community: community,
       cubit: cubit,
       actions: CommunityActions(
+        canJoinSubscription: cubit.worksWithSubscriptions(community.groupId),
+        onSync: (community) => unawaited(
+          showCommunitySyncSheet(context, cubit, community, CommunityTask.sync),
+        ),
+        onPartOfSubscription: (isPart) => unawaited(
+          showCommunitySyncSheet(
+            context,
+            cubit,
+            community,
+            isPart ? CommunityTask.addToSubscription : CommunityTask.takeOut,
+          ),
+        ),
+        onAutoSync: (isOn) => unawaited(
+          _save(
+            context,
+            cubit.saveSettings(community.groupId, isAutoSync: isOn),
+          ),
+        ),
+        onGraceDays: (days) => unawaited(
+          _save(
+            context,
+            cubit.saveSettings(community.groupId, graceDays: days),
+          ),
+        ),
         onManage: (community) async {
           final isDeleted = await Navigator.of(
             context,
@@ -66,6 +98,11 @@ class CommunityPage extends StatefulWidget {
       ),
     ),
   );
+
+  static Future<void> _save(BuildContext context, Future<bool> saving) async {
+    final failed = context.t.cm_action_failed;
+    if (!await saving) BotToastUtils.showError(failed);
+  }
 
   /// Only while in front: closing twice would take the page below with it.
   static void _close(BuildContext context) {
@@ -185,7 +222,10 @@ class _CommunityPageState extends State<CommunityPage> {
                     Size.fromHeight(48),
                   ),
                 ),
-                onPressed: sync == null ? null : () => sync(community),
+                // It could have been taken out of the subscription.
+                onPressed: sync == null || !state.arePlansKnown
+                    ? null
+                    : () => sync(community),
                 icon: const Icon(LucideIcons.refreshCw, size: 16),
                 label: Text(
                   changes == 1
@@ -223,14 +263,24 @@ class _CommunityPageState extends State<CommunityPage> {
       SliverToBoxAdapter(
         child: CommunitySettings(
           community: community,
+          lockedReason: !state.arePlansKnown
+              ? null
+              : !state.hasPrices
+              ? context.t.cm_needs_plans
+              : !actions.canJoinSubscription
+              ? context.t.cm_relay_no_subs_note
+              : null,
+          // Not while what it shows is being replaced.
           onPartOfSubscription:
               state.arePlansKnown &&
-                  (!community.isForSubscribers ||
-                      state.activeSubscribers != null)
+                  !state.isLoading &&
+                  (community.isForSubscribers
+                      ? state.activeSubscribers != null
+                      : state.hasPrices && actions.canJoinSubscription)
               ? actions.onPartOfSubscription
               : null,
-          onAutoSync: actions.onAutoSync,
-          onGraceDays: actions.onGraceDays,
+          onAutoSync: state.isSavingSettings ? null : actions.onAutoSync,
+          onGraceDays: state.isSavingSettings ? null : actions.onGraceDays,
         ),
       ),
       SliverPadding(

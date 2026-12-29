@@ -1217,6 +1217,48 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_sign_in_desc => 'Ce relais demande qui vous êtes avant de vous laisser créer une communauté. Vous l’approuvez dans votre signataire.';
 	@override String get cm_sign_in => 'Se connecter';
 	@override String get cm_not_now => 'Pas maintenant';
+	@override String cm_sync_title({required Object name}) => 'Synchroniser ${name}';
+	@override String cm_approvals({required Object number}) => 'Votre signataire vous demandera d’approuver ${number} événements.';
+	@override String get cm_approvals_one => 'Votre signataire vous demandera d’approuver 1 événement.';
+	@override String cm_approvals_more({required Object number}) => 'Votre signataire vous demandera d’approuver encore ${number} événements.';
+	@override String get cm_approvals_one_more => 'Votre signataire vous demandera d’approuver encore 1 événement.';
+	@override String cm_sync_add({required Object number}) => 'Ajouter ${number} personnes qui ont payé et attendent';
+	@override String get cm_sync_add_one => 'Ajouter 1 personne qui a payé et attend';
+	@override String cm_sync_remove({required Object number}) => 'Retirer ${number} personnes dont l’abonnement est terminé';
+	@override String get cm_sync_remove_one => 'Retirer 1 personne dont l’abonnement est terminé';
+	@override String cm_sync_codes({required Object number, required Object total}) => 'Créer ${number} nouvelles invitations (de nouveau ${total} prêtes)';
+	@override String cm_sync_codes_one({required Object total}) => 'Créer 1 nouvelle invitation (de nouveau ${total} prêtes)';
+	@override String get cm_sync_button => 'Signer et synchroniser';
+	@override String get cm_signing => 'Signature…';
+	@override String get cm_synced => 'Tout est synchronisé';
+	@override String cm_synced_added({required Object number}) => 'Ajoutés : ${number}';
+	@override String cm_synced_removed({required Object number}) => 'Retirés : ${number}';
+	@override String cm_synced_codes({required Object number}) => 'Invitations prêtes : ${number}';
+	@override String get cm_up_to_date => 'Tout est à jour.';
+	@override String get cm_done => 'Terminé';
+	@override String get cm_not_signed => 'Cela n’a pas été signé.';
+	@override String get cm_too_slow => 'La signature a pris trop de temps. Réessayez.';
+	@override String cm_relay_refused({required Object message}) => 'Le relais a refusé : ${message}';
+	@override String get cm_not_saved => 'Le relais l’a accepté, mais YakiPro n’a pas pu l’enregistrer. Réessayez, vous n’aurez pas à signer de nouveau.';
+	@override String get cm_other_creator => 'Un autre admin gère déjà les abonnements de cette communauté. Retirez-la de votre abonnement, car les abonnés ne peuvent pas la rejoindre.';
+	@override String get cm_now_public => 'Cette communauté est maintenant publique et ne peut pas avoir d’invitations. Désactivez puis réactivez « Inclus dans mon abonnement » pour la rendre privée.';
+	@override String get cm_own_plans_unknown => 'Votre abonnement n’a pas pu être vérifié. Réessayez.';
+	@override String get cm_plans_not_sent => 'Votre abonnement est signé, mais pas encore envoyé. Réessayez, vous n’aurez pas à le signer de nouveau.';
+	@override String get cm_not_private => 'Le relais ne l’a pas rendue privée, elle n’a donc pas été ajoutée à votre abonnement.';
+	@override String cm_sub_on_title({required Object name}) => 'Inclure ${name} dans votre abonnement ?';
+	@override String get cm_sub_on_desc => 'Elle devient privée : seuls les membres peuvent lire et publier. Les membres actuels restent, et vous pouvez en retirer dans Gérer la communauté. Les liens d’invitation déjà partagés fonctionnent jusqu’à leur utilisation.';
+	@override String get cm_sub_on_private => 'La rendre privée';
+	@override String get cm_sub_on_plans => 'L’ajouter à votre abonnement';
+	@override String cm_sub_on_codes({required Object number}) => 'Créer ${number} invitations';
+	@override String get cm_sub_on_codes_one => 'Créer 1 invitation';
+	@override String get cm_sub_on_button => 'L’inclure dans mon abonnement';
+	@override String cm_sub_off_title({required Object name}) => 'Retirer ${name} de votre abonnement ?';
+	@override String get cm_sub_off_desc => 'Les abonnés ne peuvent plus rejoindre avec leur abonnement, et la synchronisation s’arrête. Les membres actuels restent.';
+	@override String get cm_keep_private => 'La garder privée';
+	@override String get cm_keep_private_desc => 'Seuls les membres peuvent lire. Il faut un lien d’invitation pour rejoindre.';
+	@override String get cm_become_public => 'La rendre publique';
+	@override String get cm_sub_off_button => 'La retirer';
+	@override String get cm_relay_no_subs_note => 'Son relais ne fonctionne pas avec les abonnements.';
 }
 
 /// The flat map containing all translations for locale <fr>.
@@ -2409,6 +2451,48 @@ extension on TranslationsFr {
 			'cm_sign_in_desc' => 'Ce relais demande qui vous êtes avant de vous laisser créer une communauté. Vous l’approuvez dans votre signataire.',
 			'cm_sign_in' => 'Se connecter',
 			'cm_not_now' => 'Pas maintenant',
+			'cm_sync_title' => ({required Object name}) => 'Synchroniser ${name}',
+			'cm_approvals' => ({required Object number}) => 'Votre signataire vous demandera d’approuver ${number} événements.',
+			'cm_approvals_one' => 'Votre signataire vous demandera d’approuver 1 événement.',
+			'cm_approvals_more' => ({required Object number}) => 'Votre signataire vous demandera d’approuver encore ${number} événements.',
+			'cm_approvals_one_more' => 'Votre signataire vous demandera d’approuver encore 1 événement.',
+			'cm_sync_add' => ({required Object number}) => 'Ajouter ${number} personnes qui ont payé et attendent',
+			'cm_sync_add_one' => 'Ajouter 1 personne qui a payé et attend',
+			'cm_sync_remove' => ({required Object number}) => 'Retirer ${number} personnes dont l’abonnement est terminé',
+			'cm_sync_remove_one' => 'Retirer 1 personne dont l’abonnement est terminé',
+			'cm_sync_codes' => ({required Object number, required Object total}) => 'Créer ${number} nouvelles invitations (de nouveau ${total} prêtes)',
+			'cm_sync_codes_one' => ({required Object total}) => 'Créer 1 nouvelle invitation (de nouveau ${total} prêtes)',
+			'cm_sync_button' => 'Signer et synchroniser',
+			'cm_signing' => 'Signature…',
+			'cm_synced' => 'Tout est synchronisé',
+			'cm_synced_added' => ({required Object number}) => 'Ajoutés : ${number}',
+			'cm_synced_removed' => ({required Object number}) => 'Retirés : ${number}',
+			'cm_synced_codes' => ({required Object number}) => 'Invitations prêtes : ${number}',
+			'cm_up_to_date' => 'Tout est à jour.',
+			'cm_done' => 'Terminé',
+			'cm_not_signed' => 'Cela n’a pas été signé.',
+			'cm_too_slow' => 'La signature a pris trop de temps. Réessayez.',
+			'cm_relay_refused' => ({required Object message}) => 'Le relais a refusé : ${message}',
+			'cm_not_saved' => 'Le relais l’a accepté, mais YakiPro n’a pas pu l’enregistrer. Réessayez, vous n’aurez pas à signer de nouveau.',
+			'cm_other_creator' => 'Un autre admin gère déjà les abonnements de cette communauté. Retirez-la de votre abonnement, car les abonnés ne peuvent pas la rejoindre.',
+			'cm_now_public' => 'Cette communauté est maintenant publique et ne peut pas avoir d’invitations. Désactivez puis réactivez « Inclus dans mon abonnement » pour la rendre privée.',
+			'cm_own_plans_unknown' => 'Votre abonnement n’a pas pu être vérifié. Réessayez.',
+			'cm_plans_not_sent' => 'Votre abonnement est signé, mais pas encore envoyé. Réessayez, vous n’aurez pas à le signer de nouveau.',
+			'cm_not_private' => 'Le relais ne l’a pas rendue privée, elle n’a donc pas été ajoutée à votre abonnement.',
+			'cm_sub_on_title' => ({required Object name}) => 'Inclure ${name} dans votre abonnement ?',
+			'cm_sub_on_desc' => 'Elle devient privée : seuls les membres peuvent lire et publier. Les membres actuels restent, et vous pouvez en retirer dans Gérer la communauté. Les liens d’invitation déjà partagés fonctionnent jusqu’à leur utilisation.',
+			'cm_sub_on_private' => 'La rendre privée',
+			'cm_sub_on_plans' => 'L’ajouter à votre abonnement',
+			'cm_sub_on_codes' => ({required Object number}) => 'Créer ${number} invitations',
+			'cm_sub_on_codes_one' => 'Créer 1 invitation',
+			'cm_sub_on_button' => 'L’inclure dans mon abonnement',
+			'cm_sub_off_title' => ({required Object name}) => 'Retirer ${name} de votre abonnement ?',
+			'cm_sub_off_desc' => 'Les abonnés ne peuvent plus rejoindre avec leur abonnement, et la synchronisation s’arrête. Les membres actuels restent.',
+			'cm_keep_private' => 'La garder privée',
+			'cm_keep_private_desc' => 'Seuls les membres peuvent lire. Il faut un lien d’invitation pour rejoindre.',
+			'cm_become_public' => 'La rendre publique',
+			'cm_sub_off_button' => 'La retirer',
+			'cm_relay_no_subs_note' => 'Son relais ne fonctionne pas avec les abonnements.',
 			_ => null,
 		};
 	}

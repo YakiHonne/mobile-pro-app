@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:equatable/equatable.dart';
@@ -12,10 +11,11 @@ import 'package:nostr_core_enhanced/utils/utils.dart';
 
 import '../../models/creator_community.dart';
 import '../../models/creator_plans.dart';
+import '../../repositories/community_invite_codes.dart';
 import '../../repositories/creator_communities_api.dart';
 import '../../repositories/creator_communities_repository.dart';
+import '../../repositories/creator_plans_editor.dart';
 import '../../repositories/creator_plans_repository.dart';
-import '../../utils/event_authenticity.dart';
 import '../../utils/utils.dart';
 
 part 'create_community_state.dart';
@@ -32,7 +32,7 @@ class CreateCommunityCubit extends Cubit<CreateCommunityState> {
     required this.onCreated,
     required this.onLeftUnfinished,
     this.premiumRelay = yakiProPremiumDefaultRelay,
-    this.otherRelays = const [_pyramidRelay],
+    this.otherRelays = const [pyramidRelay],
     bool? Function()? hasPaidPlan,
     Future<void> Function(String pubkey, String? event)? savePendingPlans,
     this.retryDelay = const Duration(seconds: 2),
@@ -49,7 +49,7 @@ class CreateCommunityCubit extends Cubit<CreateCommunityState> {
        _account = currentSigner?.getPublicKey(),
        super(const CreateCommunityState());
 
-  static const _pyramidRelay = 'wss://pyramid.fiatjaf.com';
+  static const pyramidRelay = 'wss://pyramid.fiatjaf.com';
   static const _relayMembersKind = 13534;
   static const _idLength = 16;
   static const _idCharacters =
@@ -59,6 +59,7 @@ class CreateCommunityCubit extends Cubit<CreateCommunityState> {
   final CreatorCommunitiesRepository _repository;
   final CreatorPlansRepository _plans;
   final CreatorCommunitiesApi _api;
+  final _codes = CommunityInviteCodes();
 
   /// The plans this app already has, null while they could not be loaded.
   final OwnPlans? Function() knownPlans;
@@ -87,14 +88,19 @@ class CreateCommunityCubit extends Cubit<CreateCommunityState> {
 
   /// Sent without an answer, so the relay may have made it.
   bool _mayExist = false;
-  bool _mayHaveCodes = false;
   bool _isKnownPrivate = false;
-
-  /// Let a subscriber in without paying: never shown, logged or saved.
-  List<String>? _codes;
 
   /// Our API gets the very event the relay accepted, without a new signature.
   Event? _codesEvent;
+
+  late final _plansEditor = CreatorPlansEditor(
+    plans: _plans,
+    account: _account!,
+    isActive: () => _isActive,
+    knownPlans: knownPlans,
+    savePending: _savePendingPlans,
+    retryDelay: retryDelay,
+  );
 
   GroupRelayService get _relays => _repository.relays;
 
@@ -265,7 +271,7 @@ class CreateCommunityCubit extends Cubit<CreateCommunityState> {
     if (_isLoadingPlans || !_isActive) return;
     _isLoadingPlans = true;
     emit(state.copyWith(plansStatus: () => null));
-    final plans = await _currentPlans();
+    final plans = await _plansEditor.current();
     _isLoadingPlans = false;
     if (!_isActive) return;
     emit(state.copyWith(plansStatus: () => _statusOf(plans)));
@@ -276,17 +282,6 @@ class CreateCommunityCubit extends Cubit<CreateCommunityState> {
       own.plans != null && !own.plans!.hasAnyPrice
       ? OwnPlansStatus.none
       : own.status;
-
-  /// Relays can still have older plans than this app.
-  Future<OwnPlans> _currentPlans() async {
-    final loaded = await _plans.load(_account!);
-    final known = knownPlans()?.plans;
-    if (!loaded.isKnown || known == null) return loaded;
-    final current = loaded.plans;
-    return current == null || current.event.createdAt < known.event.createdAt
-        ? const OwnPlans.notLoaded()
-        : loaded;
-  }
 
   void setName(String value) => _setBasics(name: value);
 
@@ -511,132 +506,54 @@ class CreateCommunityCubit extends Cubit<CreateCommunityState> {
         return null;
       }
     }
-    return info == null && _isSignInMissing(groupId)
+    return info == null && _repository.isSignInMissing(groupId)
         ? CreateCommunityResult.signInNeeded
         : CreateCommunityResult.stopped;
   }
 
   Future<CreateCommunityResult?> _addToPlans(GroupId groupId) async {
     if (_isInPlans) return null;
-    final plans = (await _currentPlans()).plans;
-    if (!_isActive) return CreateCommunityResult.notSigned;
-    if (plans == null) return CreateCommunityResult.plansNotUpdated;
-
-    var event = plans.event;
-    var isPublished = false;
-    if (plans.communities.contains(groupId)) {
-      isPublished = _plans.pendingOf(_account!)?.id != event.id;
-    } else {
-      final changed = await _signPlansWith(plans, groupId);
-      if (changed == null) return CreateCommunityResult.notSigned;
-      event = changed;
-      // Lets the list finish the job when this page or the app is closed.
-      await _savePendingPlans(_account!, jsonEncode(event.toJson()));
-    }
-    _setSigned(CreateCommunityPart.plans);
-    if (!isPublished) {
-      if (!await _publishPlans(event)) {
+    final result = await _plansEditor.setCommunity(
+      groupId,
+      isIncluded: true,
+      onSigned: () => _setSigned(CreateCommunityPart.plans),
+      onPublished: onPlansPublished,
+    );
+    switch (result) {
+      case PlansEditResult.done:
+        _isInPlans = true;
+        return null;
+      case PlansEditResult.notSigned:
+        return CreateCommunityResult.notSigned;
+      case PlansEditResult.notLoaded || PlansEditResult.notPublished:
         return CreateCommunityResult.plansNotUpdated;
-      }
-      await _savePendingPlans(_account, null);
     }
-    _isInPlans = true;
-    onPlansPublished(CreatorPlans(event));
-    return null;
-  }
-
-  Future<Event?> _signPlansWith(CreatorPlans current, GroupId groupId) async {
-    try {
-      final event = CreatorPlans.replacing(
-        current,
-        creator: _account!,
-        tags: current.tagsWithCommunity(groupId),
-        now: currentUnixTimestampSeconds(),
-      );
-      await currentSigner!.sign(event);
-      return event.sig.isEmpty || !_isActive ? null : event;
-    } catch (e) {
-      lg.i('CreateCommunityCubit.signPlans: ${e.runtimeType}');
-      return null;
-    }
-  }
-
-  Future<bool> _publishPlans(Event event) async {
-    for (var attempt = 1; attempt <= _attempts; attempt++) {
-      if (attempt > 1) await Future<void>.delayed(retryDelay);
-      if (!_isActive) return false;
-      try {
-        if (await _plans.publish(event)) return true;
-      } catch (e) {
-        lg.i('CreateCommunityCubit.publishPlans: ${e.runtimeType}');
-      }
-    }
-    return false;
   }
 
   Future<CreateCommunityResult?> _sendCodes(GroupId groupId) async {
     if (_codesEvent != null) return null;
-    final codes = _codes ??= List.generate(
-      Nip29Builder.maxInviteCodes,
-      (_) => generate64RandomHexChars().substring(0, 16),
+    final result = await _codes.send(
+      _repository,
+      groupId,
+      count: Nip29Builder.maxInviteCodes,
+      account: _account!,
+      isActive: () => _isActive,
     );
-    Event? event;
-    if (_mayHaveCodes) {
-      final (:found, :failure) = await _findCodes(groupId, codes);
-      if (failure != null) return failure;
-      event = found;
+    switch (result.status) {
+      case InviteCodesStatus.sent:
+        _codesEvent = result.event;
+        _setSigned(CreateCommunityPart.codes);
+        return null;
+      case InviteCodesStatus.failed:
+        return _failureOf(result.answer!);
+      case InviteCodesStatus.signInNeeded:
+        return CreateCommunityResult.signInNeeded;
+      case InviteCodesStatus.stopped:
+        return _isActive
+            ? CreateCommunityResult.stopped
+            : CreateCommunityResult.notSigned;
     }
-    if (event == null) {
-      if (!_isActive) return CreateCommunityResult.notSigned;
-      final sent = await _relays.send(
-        Nip29Builder.createInvites(groupId, codes, tracker: _relays.tracker),
-      );
-      if (!sent.isAccepted) {
-        _mayHaveCodes = _mayHaveCodes || _isUnanswered(sent);
-        return _failureOf(sent);
-      }
-      event = sent.event;
-    }
-    _codesEvent = event;
-    _setSigned(CreateCommunityPart.codes);
-    return null;
   }
-
-  /// The relay may have taken them without saying so.
-  Future<({Event? found, CreateCommunityResult? failure})> _findCodes(
-    GroupId groupId,
-    List<String> codes,
-  ) async {
-    final answer = await _relays.query(groupId, [
-      Filter(kinds: [EventKind.GROUP_CREATE_INVITE], authors: [_account!]),
-    ]);
-    final found = answer.events.where((event) {
-      final sent = {
-        for (final tag in event.tags)
-          if (tag.length > 1 && tag[0] == 'code') tag[1],
-      };
-      return event.pubkey == _account &&
-          sent.length == codes.length &&
-          sent.containsAll(codes) &&
-          isAuthentic(event);
-    }).firstOrNull;
-    final CreateCommunityResult? failure;
-    if (found != null) {
-      failure = null;
-    } else if (answer.isLocked || _isSignInMissing(groupId)) {
-      failure = CreateCommunityResult.signInNeeded;
-    } else {
-      failure = answer.isComplete ? null : CreateCommunityResult.stopped;
-    }
-    return (found: found, failure: failure);
-  }
-
-  /// Relays can hide what is private without saying why.
-  bool _isSignInMissing(GroupId groupId) =>
-      switch (_relays.stateOf(groupId.relay).auth) {
-        GroupAuthStatus.needed || GroupAuthStatus.failed => true,
-        _ => false,
-      };
 
   Future<CreateCommunityResult?> _shareCodes(GroupId groupId) async {
     Event? admins;
@@ -658,7 +575,7 @@ class CreateCommunityCubit extends Cubit<CreateCommunityState> {
     }
     if (!_isActive) return CreateCommunityResult.notSigned;
     if (admins == null) {
-      return _isSignInMissing(groupId)
+      return _repository.isSignInMissing(groupId)
           ? CreateCommunityResult.signInNeeded
           : CreateCommunityResult.stopped;
     }

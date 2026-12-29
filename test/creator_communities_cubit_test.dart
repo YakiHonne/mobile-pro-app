@@ -8,8 +8,10 @@ import 'package:nostr_core_enhanced/models/models.dart';
 import 'package:nostr_core_enhanced/nostr/nostr.dart';
 import 'package:nostr_core_enhanced/nostr_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yaki_pro/logic/community_sync_cubit/community_sync_cubit.dart';
 import 'package:yaki_pro/logic/creator_communities_cubit/creator_communities_cubit.dart';
 import 'package:yaki_pro/models/creator_community.dart';
+import 'package:yaki_pro/models/creator_community_data.dart';
 import 'package:yaki_pro/models/creator_plans.dart';
 import 'package:yaki_pro/repositories/creator_communities_api.dart';
 import 'package:yaki_pro/repositories/creator_plans_repository.dart';
@@ -121,7 +123,7 @@ void main() {
     'settings': {'auto_sync': autoSync, 'grace_days': 3},
     'codes': {'free': free},
     'waiting': [
-      for (var i = 0; i < waiting; i++) {'pubkey': 'w$i', 'since': 1},
+      for (var i = 0; i < waiting; i++) {'pubkey': '$i' * 64, 'since': 1},
     ],
     'to_remove': [
       for (final due in ended) {'pubkey': 'e', 'ended_at': 1, 'due': due},
@@ -442,6 +444,252 @@ void main() {
       expect(community.access, CommunityAccess.public);
       expect(community.changes, 0);
     });
+  });
+
+  group('sync settings', () {
+    setUp(() {
+      addCommunity('s', name: 'Studio');
+      planTags = [
+        ['group', 's', relay.url],
+      ];
+      apiBody = {
+        'communities': [apiCommunity('s', waiting: 1)],
+      };
+    });
+
+    CreatorCommunityData data(CreatorCommunitiesCubit cubit) =>
+        cubit.state.communities.single.data!;
+
+    test('are saved and shown right away', () async {
+      final cubit = await load();
+      final id = GroupId('s', relay.url);
+      final saving = cubit.saveSettings(id, graceDays: 7);
+      expect(data(cubit).graceDays, 7);
+      expect(cubit.state.isSavingSettings, isTrue);
+      expect(await cubit.saveSettings(id, graceDays: 0), isFalse);
+      expect(await saving, isTrue);
+      expect(cubit.state.isSavingSettings, isFalse);
+    });
+
+    test('go back when our API did not save them', () async {
+      final cubit = await load();
+      apiBody = null;
+      final saving = cubit.saveSettings(
+        GroupId('s', relay.url),
+        isAutoSync: false,
+      );
+      expect(data(cubit).isAutoSync, isFalse);
+      expect(await saving, isFalse);
+      expect(data(cubit).isAutoSync, isTrue);
+    });
+
+    test('cannot be saved before the first codes', () async {
+      apiBody = {'communities': <Object>[]};
+      final cubit = await load();
+      expect(data(cubit).isRegistered, isFalse);
+      expect(data(cubit).freeCodes, 0);
+      expect(cubit.state.communities.single.changes, 1);
+      final calls = apiCalls;
+      expect(
+        await cubit.saveSettings(GroupId('s', relay.url), graceDays: 3),
+        isFalse,
+      );
+      expect(apiCalls, calls);
+    });
+  });
+
+  group('opening the sync by itself', () {
+    setUp(() {
+      addCommunity('s', name: 'Studio');
+      planTags = [
+        ['group', 's', relay.url],
+      ];
+    });
+
+    Future<CreatorCommunitiesCubit> check() =>
+        load(start: (cubit) => cubit.checkPeople());
+
+    test('happens when someone waits, once', () async {
+      apiBody = {
+        'communities': [apiCommunity('s', waiting: 1)],
+      };
+      final names = <String>[];
+      final cubit = await load(
+        start: (cubit) {
+          cubit.stream.listen((s) => names.addAll([?s.toOpen?.name]));
+          return cubit.checkPeople();
+        },
+      );
+      await Future<void>.delayed(Duration.zero);
+      // Never before its name is known.
+      expect(names.toSet(), {'Studio'});
+      expect(cubit.state.toOpen!.name, 'Studio');
+      cubit.setSyncShown();
+      expect(cubit.state.toOpen, isNull);
+      expect((await check()).state.toOpen, isNull);
+    });
+
+    test('is not for a moderator whose own subscription ended', () async {
+      relay.stored
+        ..removeWhere((e) => e['kind'] == 39001)
+        ..add(
+          relay.event(
+            39001,
+            group: 's',
+            tags: [
+              ['p', me, 'admin'],
+              ['p', 'e', 'moderator'],
+            ],
+          ),
+        );
+      apiBody = {
+        'communities': [
+          apiCommunity('s', ended: [true]),
+        ],
+      };
+      final cubit = await check();
+      expect(cubit.state.toOpen, isNull);
+      expect(cubit.state.communities.single.changes, 0);
+      expect(cubit.state.communities.single.data!.ended, isEmpty);
+    });
+
+    test('follows roles that are changed in Manage community', () async {
+      apiBody = {
+        'communities': [
+          apiCommunity('s', ended: [true]),
+        ],
+      };
+      final cubit = await load();
+      CreatorCommunity studio() => cubit.state.communities.single;
+      expect(studio().changes, 1);
+      final manage = cubit.manage(studio());
+      manage.onChanged(studio().groupId, staff: {me, 'e'});
+      expect(studio().changes, 0);
+      manage.onChanged(studio().groupId, staff: {me});
+      expect(studio().changes, 1);
+      await manage.close();
+    });
+
+    test('an outside signer hears of removals once roles are known', () async {
+      currentSigner = _OutsideSigner(currentSigner!);
+      apiBody = {
+        'communities': [
+          apiCommunity('s', ended: [true]),
+        ],
+      };
+      final cubit = await check();
+      expect(relay.signIns, 0);
+      expect(cubit.state.toOpen, isNull);
+      await cubit.load();
+      expect(cubit.state.toOpen, isNotNull);
+    });
+
+    test('happens when someone has to be removed', () async {
+      apiBody = {
+        'communities': [
+          apiCommunity('s', ended: [true]),
+        ],
+      };
+      expect((await check()).state.toOpen, isNotNull);
+    });
+
+    test('is not for invites, later removals or when it is off', () async {
+      for (final community in [
+        apiCommunity('s', free: 0),
+        apiCommunity('s', ended: [false]),
+        apiCommunity('s', waiting: 1, autoSync: false),
+      ]) {
+        apiBody = {
+          'communities': [community],
+        };
+        expect((await check()).state.toOpen, isNull);
+      }
+      expect(relay.received, isEmpty);
+    });
+
+    test('needs a community that is in the known subscription', () async {
+      apiBody = {
+        'communities': [apiCommunity('s', waiting: 1)],
+      };
+      planTags = [];
+      expect((await check()).state.toOpen, isNull);
+      planTags = null;
+      final state = (await check()).state;
+      expect(state.toOpen, isNull);
+      expect(state.toSync, isNull);
+    });
+
+    test('a sync asks an outside signer about no other relay', () async {
+      final other = await FakeCommunityRelay.start();
+      addTearDown(other.stop);
+      groupsList = GroupsList(
+        tags: [
+          ['group', 'x', other.url],
+        ],
+      );
+      currentSigner = _OutsideSigner(currentSigner!);
+      apiBody = {
+        'communities': [apiCommunity('s', waiting: 1)],
+      };
+      final cubit = await check();
+      final community = cubit.state.toOpen!;
+      final calls = apiCalls;
+      cubit.sync(community, CommunityTask.sync)
+        ..onChanged()
+        ..close();
+      await eventually(() => apiCalls > calls);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(other.received, isEmpty);
+      expect(relay.signIns, 0);
+    });
+
+    test('what our API missed outlives the home screen', () async {
+      apiBody = {
+        'communities': [apiCommunity('s', waiting: 1)],
+      };
+      final first = await check();
+      final community = first.state.toOpen!;
+      final sync = first.sync(community, CommunityTask.sync);
+      await sync.start();
+      apiBody = null;
+      await sync.run();
+      expect(sync.state.failure, CommunitySyncFailure.notSaved);
+      await sync.close();
+      await first.close();
+
+      apiBody = {
+        'communities': [apiCommunity('s')],
+      };
+      final next = (await check()).sync(community, CommunityTask.sync);
+      final calls = apiCalls;
+      await next.start();
+      // Saves it, then asks for the numbers.
+      expect(apiCalls, calls + 2);
+      expect(next.state.status, CommunitySyncStatus.done);
+      await next.close();
+    });
+
+    test('Later also stops it', () async {
+      apiBody = {
+        'communities': [apiCommunity('s', waiting: 1)],
+      };
+      final cubit = await check();
+      cubit.hideBanner();
+      expect(cubit.state.toOpen, isNull);
+    });
+  });
+
+  test('knows which relays work with subscriptions', () async {
+    final cubit = await load();
+    expect(cubit.worksWithSubscriptions(GroupId('g', relay.url)), isTrue);
+    expect(
+      cubit.worksWithSubscriptions(GroupId('g', 'wss://pyramid.fiatjaf.com/')),
+      isTrue,
+    );
+    expect(
+      cubit.worksWithSubscriptions(GroupId('g', 'wss://groups.example.org')),
+      isFalse,
+    );
   });
 
   test('an answer for the previous account is dropped', () async {

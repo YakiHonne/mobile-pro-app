@@ -1217,6 +1217,48 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_sign_in_desc => 'Este relé pregunta quién eres antes de dejarte crear una comunidad. Lo apruebas en tu firmador.';
 	@override String get cm_sign_in => 'Iniciar sesión';
 	@override String get cm_not_now => 'Ahora no';
+	@override String cm_sync_title({required Object name}) => 'Sincronizar ${name}';
+	@override String cm_approvals({required Object number}) => 'Tu firmador te pedirá aprobar ${number} eventos.';
+	@override String get cm_approvals_one => 'Tu firmador te pedirá aprobar 1 evento.';
+	@override String cm_approvals_more({required Object number}) => 'Tu firmador te pedirá aprobar ${number} eventos más.';
+	@override String get cm_approvals_one_more => 'Tu firmador te pedirá aprobar 1 evento más.';
+	@override String cm_sync_add({required Object number}) => 'Añadir a ${number} personas que pagaron y esperan';
+	@override String get cm_sync_add_one => 'Añadir a 1 persona que pagó y espera';
+	@override String cm_sync_remove({required Object number}) => 'Quitar a ${number} personas cuya suscripción terminó';
+	@override String get cm_sync_remove_one => 'Quitar a 1 persona cuya suscripción terminó';
+	@override String cm_sync_codes({required Object number, required Object total}) => 'Crear ${number} invitaciones nuevas (de nuevo ${total} listas)';
+	@override String cm_sync_codes_one({required Object total}) => 'Crear 1 invitación nueva (de nuevo ${total} listas)';
+	@override String get cm_sync_button => 'Firmar y sincronizar';
+	@override String get cm_signing => 'Firmando…';
+	@override String get cm_synced => 'Todo sincronizado';
+	@override String cm_synced_added({required Object number}) => 'Añadidos: ${number}';
+	@override String cm_synced_removed({required Object number}) => 'Quitados: ${number}';
+	@override String cm_synced_codes({required Object number}) => 'Invitaciones listas: ${number}';
+	@override String get cm_up_to_date => 'Todo está al día.';
+	@override String get cm_done => 'Listo';
+	@override String get cm_not_signed => 'No se firmó.';
+	@override String get cm_too_slow => 'La firma tardó demasiado. Inténtalo de nuevo.';
+	@override String cm_relay_refused({required Object message}) => 'El relé lo rechazó: ${message}';
+	@override String get cm_not_saved => 'El relé lo aceptó, pero YakiPro no pudo guardarlo. Inténtalo de nuevo; no tendrás que volver a firmar.';
+	@override String get cm_other_creator => 'Otro admin ya gestiona las suscripciones de esta comunidad. Quítala de tu suscripción, porque los suscriptores no pueden unirse.';
+	@override String get cm_now_public => 'Esta comunidad ahora es pública y no puede tener invitaciones. Desactiva y vuelve a activar “Parte de mi suscripción” para hacerla privada.';
+	@override String get cm_own_plans_unknown => 'No se pudo comprobar tu suscripción. Inténtalo de nuevo.';
+	@override String get cm_plans_not_sent => 'Tu suscripción está firmada, pero aún no se envió. Inténtalo de nuevo; no tendrás que volver a firmarla.';
+	@override String get cm_not_private => 'El relé no la hizo privada, así que no se añadió a tu suscripción.';
+	@override String cm_sub_on_title({required Object name}) => '¿Hacer que ${name} sea parte de tu suscripción?';
+	@override String get cm_sub_on_desc => 'Pasa a ser privada: solo los miembros pueden leer y publicar. Los miembros actuales se quedan, y puedes quitar personas en Gestionar comunidad. Los enlaces de invitación ya compartidos funcionan hasta que se usen.';
+	@override String get cm_sub_on_private => 'Hacerla privada';
+	@override String get cm_sub_on_plans => 'Añadirla a tu suscripción';
+	@override String cm_sub_on_codes({required Object number}) => 'Crear ${number} invitaciones';
+	@override String get cm_sub_on_codes_one => 'Crear 1 invitación';
+	@override String get cm_sub_on_button => 'Incluirla en mi suscripción';
+	@override String cm_sub_off_title({required Object name}) => '¿Quitar ${name} de tu suscripción?';
+	@override String get cm_sub_off_desc => 'Los suscriptores ya no podrán unirse con su suscripción y la sincronización se detiene. Los miembros actuales se quedan.';
+	@override String get cm_keep_private => 'Mantenerla privada';
+	@override String get cm_keep_private_desc => 'Solo los miembros pueden leer. Para unirse hace falta un enlace de invitación.';
+	@override String get cm_become_public => 'Hacerla pública';
+	@override String get cm_sub_off_button => 'Quitarla';
+	@override String get cm_relay_no_subs_note => 'Su relé no funciona con suscripciones.';
 }
 
 /// The flat map containing all translations for locale <es>.
@@ -2409,6 +2451,48 @@ extension on TranslationsEs {
 			'cm_sign_in_desc' => 'Este relé pregunta quién eres antes de dejarte crear una comunidad. Lo apruebas en tu firmador.',
 			'cm_sign_in' => 'Iniciar sesión',
 			'cm_not_now' => 'Ahora no',
+			'cm_sync_title' => ({required Object name}) => 'Sincronizar ${name}',
+			'cm_approvals' => ({required Object number}) => 'Tu firmador te pedirá aprobar ${number} eventos.',
+			'cm_approvals_one' => 'Tu firmador te pedirá aprobar 1 evento.',
+			'cm_approvals_more' => ({required Object number}) => 'Tu firmador te pedirá aprobar ${number} eventos más.',
+			'cm_approvals_one_more' => 'Tu firmador te pedirá aprobar 1 evento más.',
+			'cm_sync_add' => ({required Object number}) => 'Añadir a ${number} personas que pagaron y esperan',
+			'cm_sync_add_one' => 'Añadir a 1 persona que pagó y espera',
+			'cm_sync_remove' => ({required Object number}) => 'Quitar a ${number} personas cuya suscripción terminó',
+			'cm_sync_remove_one' => 'Quitar a 1 persona cuya suscripción terminó',
+			'cm_sync_codes' => ({required Object number, required Object total}) => 'Crear ${number} invitaciones nuevas (de nuevo ${total} listas)',
+			'cm_sync_codes_one' => ({required Object total}) => 'Crear 1 invitación nueva (de nuevo ${total} listas)',
+			'cm_sync_button' => 'Firmar y sincronizar',
+			'cm_signing' => 'Firmando…',
+			'cm_synced' => 'Todo sincronizado',
+			'cm_synced_added' => ({required Object number}) => 'Añadidos: ${number}',
+			'cm_synced_removed' => ({required Object number}) => 'Quitados: ${number}',
+			'cm_synced_codes' => ({required Object number}) => 'Invitaciones listas: ${number}',
+			'cm_up_to_date' => 'Todo está al día.',
+			'cm_done' => 'Listo',
+			'cm_not_signed' => 'No se firmó.',
+			'cm_too_slow' => 'La firma tardó demasiado. Inténtalo de nuevo.',
+			'cm_relay_refused' => ({required Object message}) => 'El relé lo rechazó: ${message}',
+			'cm_not_saved' => 'El relé lo aceptó, pero YakiPro no pudo guardarlo. Inténtalo de nuevo; no tendrás que volver a firmar.',
+			'cm_other_creator' => 'Otro admin ya gestiona las suscripciones de esta comunidad. Quítala de tu suscripción, porque los suscriptores no pueden unirse.',
+			'cm_now_public' => 'Esta comunidad ahora es pública y no puede tener invitaciones. Desactiva y vuelve a activar “Parte de mi suscripción” para hacerla privada.',
+			'cm_own_plans_unknown' => 'No se pudo comprobar tu suscripción. Inténtalo de nuevo.',
+			'cm_plans_not_sent' => 'Tu suscripción está firmada, pero aún no se envió. Inténtalo de nuevo; no tendrás que volver a firmarla.',
+			'cm_not_private' => 'El relé no la hizo privada, así que no se añadió a tu suscripción.',
+			'cm_sub_on_title' => ({required Object name}) => '¿Hacer que ${name} sea parte de tu suscripción?',
+			'cm_sub_on_desc' => 'Pasa a ser privada: solo los miembros pueden leer y publicar. Los miembros actuales se quedan, y puedes quitar personas en Gestionar comunidad. Los enlaces de invitación ya compartidos funcionan hasta que se usen.',
+			'cm_sub_on_private' => 'Hacerla privada',
+			'cm_sub_on_plans' => 'Añadirla a tu suscripción',
+			'cm_sub_on_codes' => ({required Object number}) => 'Crear ${number} invitaciones',
+			'cm_sub_on_codes_one' => 'Crear 1 invitación',
+			'cm_sub_on_button' => 'Incluirla en mi suscripción',
+			'cm_sub_off_title' => ({required Object name}) => '¿Quitar ${name} de tu suscripción?',
+			'cm_sub_off_desc' => 'Los suscriptores ya no podrán unirse con su suscripción y la sincronización se detiene. Los miembros actuales se quedan.',
+			'cm_keep_private' => 'Mantenerla privada',
+			'cm_keep_private_desc' => 'Solo los miembros pueden leer. Para unirse hace falta un enlace de invitación.',
+			'cm_become_public' => 'Hacerla pública',
+			'cm_sub_off_button' => 'Quitarla',
+			'cm_relay_no_subs_note' => 'Su relé no funciona con suscripciones.',
 			_ => null,
 		};
 	}

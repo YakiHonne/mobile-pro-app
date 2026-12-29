@@ -19,6 +19,7 @@ class CreatorCommunity extends Equatable {
     this.membersCount,
     this.isForSubscribers = false,
     this.data,
+    this.staff,
   });
 
   final GroupId groupId;
@@ -26,6 +27,10 @@ class CreatorCommunity extends Equatable {
   final int? membersCount;
   final bool isForSubscribers;
   final CreatorCommunityData? data;
+
+  /// Admins and moderators, who stay when their own subscription ends. Null
+  /// while the relay has not shown them.
+  final Set<String>? staff;
 
   String get name {
     final name = info?.name.trim() ?? '';
@@ -62,16 +67,21 @@ class CreatorCommunity extends Equatable {
     membersCount: membersCount,
     isForSubscribers: isForSubscribers,
     data: data,
+    staff: staff,
   );
 
-  CreatorCommunity withDetails({GroupInfo? info, int? membersCount}) =>
-      CreatorCommunity(
-        groupId: groupId,
-        info: info ?? this.info,
-        membersCount: membersCount ?? this.membersCount,
-        isForSubscribers: isForSubscribers,
-        data: data,
-      );
+  CreatorCommunity withDetails({
+    GroupInfo? info,
+    int? membersCount,
+    Set<String>? staff,
+  }) => CreatorCommunity(
+    groupId: groupId,
+    info: info ?? this.info,
+    membersCount: membersCount ?? this.membersCount,
+    isForSubscribers: isForSubscribers,
+    data: data,
+    staff: staff ?? this.staff,
+  );
 
   static int compare(CreatorCommunity a, CreatorCommunity b) {
     int rank(CreatorCommunity c) =>
@@ -91,5 +101,6 @@ class CreatorCommunity extends Equatable {
     membersCount,
     isForSubscribers,
     data,
+    staff,
   ];
 }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../../desktop/workspace/desktop_workspace_shell.dart';
+import '../../../logic/community_sync_cubit/community_sync_cubit.dart';
 import '../../../logic/creator_communities_cubit/creator_communities_cubit.dart';
 import '../../../utils/desktop_platform.dart';
 import '../../../utils/theme/no_hover_theme.dart';
@@ -11,6 +12,7 @@ import '../../../utils/utils.dart';
 import '../../communities/communities_tab.dart';
 import '../../communities/community_page.dart';
 import '../../communities/create_community_page.dart';
+import '../../communities/widgets/sync/community_sync_sheet.dart';
 import '../../pricing/pricing_screen.dart';
 import '../../subscription/widgets/subscription_section.dart';
 import '../../subscription/widgets/usage_section.dart';
@@ -25,14 +27,15 @@ class PlansSubscribersScreen extends StatefulWidget {
   const PlansSubscribersScreen({
     super.key,
     this.onActiveControllerChanged,
-    this.createCommunities = CreatorCommunitiesCubit.new,
+    this.communities,
   });
 
   /// Reports the active sub-view's scroll controller so the bottom bar can
   /// collapse on scroll.
   final ValueChanged<ScrollController>? onActiveControllerChanged;
 
-  final CreatorCommunitiesCubit Function() createCommunities;
+  /// Phones only for now; the desktop workspace has no Communities tab yet.
+  final CreatorCommunitiesCubit? communities;
 
   @override
   State<PlansSubscribersScreen> createState() => _PlansSubscribersScreenState();
@@ -47,8 +50,7 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
   final _usageController = ScrollController();
   final _communitiesController = ScrollController();
 
-  /// Phones only for now; the desktop workspace has no Communities tab yet.
-  CreatorCommunitiesCubit? _communities;
+  CreatorCommunitiesCubit? get _communities => widget.communities;
   bool _subscriptionLoaded = false;
 
   int get _selected => _tabs.index;
@@ -60,9 +62,7 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
   @override
   void initState() {
     super.initState();
-    if (!isDesktopPlatform) {
-      _communities = widget.createCommunities()..loadForPlans();
-    }
+    unawaited(_communities?.loadForPlans());
     _tabs = TabController(length: isDesktopPlatform ? 4 : 3, vsync: this)
       ..addListener(_onTabChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -79,7 +79,6 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
     _subscriptionController.dispose();
     _usageController.dispose();
     _communitiesController.dispose();
-    _communities?.close();
     super.dispose();
   }
 
@@ -171,8 +170,14 @@ class _PlansSubscribersScreenState extends State<PlansSubscribersScreen>
                     context,
                     CommunityPage.route(community, communities),
                   ),
-                  // The sync window follows with YP-5.
-                  onReview: (_) {},
+                  onReview: (community) => unawaited(
+                    showCommunitySyncSheet(
+                      context,
+                      communities,
+                      community,
+                      CommunityTask.sync,
+                    ),
+                  ),
                 ),
               if (isDesktopPlatform) ...[
                 _visited.contains(2)

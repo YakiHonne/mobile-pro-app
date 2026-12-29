@@ -1217,6 +1217,48 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_sign_in_desc => 'このリレーでコミュニティを作成するには、本人確認が必要です。署名アプリで承認します。';
 	@override String get cm_sign_in => 'サインイン';
 	@override String get cm_not_now => '今はしない';
+	@override String cm_sync_title({required Object name}) => '${name}を同期';
+	@override String cm_approvals({required Object number}) => '署名アプリで${number}件のイベントの承認が必要です。';
+	@override String get cm_approvals_one => '署名アプリで1件のイベントの承認が必要です。';
+	@override String cm_approvals_more({required Object number}) => '署名アプリであと${number}件のイベントの承認が必要です。';
+	@override String get cm_approvals_one_more => '署名アプリであと1件のイベントの承認が必要です。';
+	@override String cm_sync_add({required Object number}) => '支払い済みで待っている${number}人を追加';
+	@override String get cm_sync_add_one => '支払い済みで待っている1人を追加';
+	@override String cm_sync_remove({required Object number}) => 'サブスクリプションが終了した${number}人を削除';
+	@override String get cm_sync_remove_one => 'サブスクリプションが終了した1人を削除';
+	@override String cm_sync_codes({required Object number, required Object total}) => '新しい招待を${number}件作成（${total}件に補充）';
+	@override String cm_sync_codes_one({required Object total}) => '新しい招待を1件作成（${total}件に補充）';
+	@override String get cm_sync_button => '署名して同期';
+	@override String get cm_signing => '署名中…';
+	@override String get cm_synced => 'すべて同期しました';
+	@override String cm_synced_added({required Object number}) => '追加：${number}';
+	@override String cm_synced_removed({required Object number}) => '削除：${number}';
+	@override String cm_synced_codes({required Object number}) => '使える招待：${number}';
+	@override String get cm_up_to_date => 'すべて最新の状態です。';
+	@override String get cm_done => '完了';
+	@override String get cm_not_signed => '署名されませんでした。';
+	@override String get cm_too_slow => '署名に時間がかかりすぎました。もう一度お試しください。';
+	@override String cm_relay_refused({required Object message}) => 'リレーに拒否されました：${message}';
+	@override String get cm_not_saved => 'リレーには受け付けられましたが、YakiProに保存できませんでした。もう一度お試しください。再度の署名は不要です。';
+	@override String get cm_other_creator => 'このコミュニティのサブスクリプションは、すでに別の管理者が管理しています。購読者が参加できないため、サブスクリプションから外してください。';
+	@override String get cm_now_public => 'このコミュニティは公開されているため、招待を作成できません。「サブスクリプションに含める」を一度オフにしてからオンにすると、非公開になります。';
+	@override String get cm_own_plans_unknown => 'サブスクリプションを確認できませんでした。もう一度お試しください。';
+	@override String get cm_plans_not_sent => 'サブスクリプションは署名済みですが、まだ送信されていません。もう一度お試しください。再度の署名は不要です。';
+	@override String get cm_not_private => 'リレーで非公開にならなかったため、サブスクリプションには追加していません。';
+	@override String cm_sub_on_title({required Object name}) => '${name}をサブスクリプションに含めますか？';
+	@override String get cm_sub_on_desc => '非公開になり、メンバーだけが閲覧と投稿をできます。今のメンバーは残り、「コミュニティを管理」で削除できます。共有済みの招待リンクは使われるまで有効です。';
+	@override String get cm_sub_on_private => '非公開にする';
+	@override String get cm_sub_on_plans => 'サブスクリプションに追加';
+	@override String cm_sub_on_codes({required Object number}) => '招待を${number}件作成';
+	@override String get cm_sub_on_codes_one => '招待を1件作成';
+	@override String get cm_sub_on_button => 'サブスクリプションに含める';
+	@override String cm_sub_off_title({required Object name}) => '${name}をサブスクリプションから外しますか？';
+	@override String get cm_sub_off_desc => '購読者はサブスクリプションで参加できなくなり、同期も止まります。今のメンバーは残ります。';
+	@override String get cm_keep_private => '非公開のままにする';
+	@override String get cm_keep_private_desc => 'メンバーだけが閲覧できます。新しい人には招待リンクが必要です。';
+	@override String get cm_become_public => '公開する';
+	@override String get cm_sub_off_button => '外す';
+	@override String get cm_relay_no_subs_note => 'このリレーはサブスクリプションに対応していません。';
 }
 
 /// The flat map containing all translations for locale <ja>.
@@ -2409,6 +2451,48 @@ extension on TranslationsJa {
 			'cm_sign_in_desc' => 'このリレーでコミュニティを作成するには、本人確認が必要です。署名アプリで承認します。',
 			'cm_sign_in' => 'サインイン',
 			'cm_not_now' => '今はしない',
+			'cm_sync_title' => ({required Object name}) => '${name}を同期',
+			'cm_approvals' => ({required Object number}) => '署名アプリで${number}件のイベントの承認が必要です。',
+			'cm_approvals_one' => '署名アプリで1件のイベントの承認が必要です。',
+			'cm_approvals_more' => ({required Object number}) => '署名アプリであと${number}件のイベントの承認が必要です。',
+			'cm_approvals_one_more' => '署名アプリであと1件のイベントの承認が必要です。',
+			'cm_sync_add' => ({required Object number}) => '支払い済みで待っている${number}人を追加',
+			'cm_sync_add_one' => '支払い済みで待っている1人を追加',
+			'cm_sync_remove' => ({required Object number}) => 'サブスクリプションが終了した${number}人を削除',
+			'cm_sync_remove_one' => 'サブスクリプションが終了した1人を削除',
+			'cm_sync_codes' => ({required Object number, required Object total}) => '新しい招待を${number}件作成（${total}件に補充）',
+			'cm_sync_codes_one' => ({required Object total}) => '新しい招待を1件作成（${total}件に補充）',
+			'cm_sync_button' => '署名して同期',
+			'cm_signing' => '署名中…',
+			'cm_synced' => 'すべて同期しました',
+			'cm_synced_added' => ({required Object number}) => '追加：${number}',
+			'cm_synced_removed' => ({required Object number}) => '削除：${number}',
+			'cm_synced_codes' => ({required Object number}) => '使える招待：${number}',
+			'cm_up_to_date' => 'すべて最新の状態です。',
+			'cm_done' => '完了',
+			'cm_not_signed' => '署名されませんでした。',
+			'cm_too_slow' => '署名に時間がかかりすぎました。もう一度お試しください。',
+			'cm_relay_refused' => ({required Object message}) => 'リレーに拒否されました：${message}',
+			'cm_not_saved' => 'リレーには受け付けられましたが、YakiProに保存できませんでした。もう一度お試しください。再度の署名は不要です。',
+			'cm_other_creator' => 'このコミュニティのサブスクリプションは、すでに別の管理者が管理しています。購読者が参加できないため、サブスクリプションから外してください。',
+			'cm_now_public' => 'このコミュニティは公開されているため、招待を作成できません。「サブスクリプションに含める」を一度オフにしてからオンにすると、非公開になります。',
+			'cm_own_plans_unknown' => 'サブスクリプションを確認できませんでした。もう一度お試しください。',
+			'cm_plans_not_sent' => 'サブスクリプションは署名済みですが、まだ送信されていません。もう一度お試しください。再度の署名は不要です。',
+			'cm_not_private' => 'リレーで非公開にならなかったため、サブスクリプションには追加していません。',
+			'cm_sub_on_title' => ({required Object name}) => '${name}をサブスクリプションに含めますか？',
+			'cm_sub_on_desc' => '非公開になり、メンバーだけが閲覧と投稿をできます。今のメンバーは残り、「コミュニティを管理」で削除できます。共有済みの招待リンクは使われるまで有効です。',
+			'cm_sub_on_private' => '非公開にする',
+			'cm_sub_on_plans' => 'サブスクリプションに追加',
+			'cm_sub_on_codes' => ({required Object number}) => '招待を${number}件作成',
+			'cm_sub_on_codes_one' => '招待を1件作成',
+			'cm_sub_on_button' => 'サブスクリプションに含める',
+			'cm_sub_off_title' => ({required Object name}) => '${name}をサブスクリプションから外しますか？',
+			'cm_sub_off_desc' => '購読者はサブスクリプションで参加できなくなり、同期も止まります。今のメンバーは残ります。',
+			'cm_keep_private' => '非公開のままにする',
+			'cm_keep_private_desc' => 'メンバーだけが閲覧できます。新しい人には招待リンクが必要です。',
+			'cm_become_public' => '公開する',
+			'cm_sub_off_button' => '外す',
+			'cm_relay_no_subs_note' => 'このリレーはサブスクリプションに対応していません。',
 			_ => null,
 		};
 	}

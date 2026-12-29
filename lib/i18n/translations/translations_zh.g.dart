@@ -1217,6 +1217,48 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_sign_in_desc => '此中继需要先确认你的身份，才能让你创建社区。请在签名器中批准。';
 	@override String get cm_sign_in => '登录';
 	@override String get cm_not_now => '暂不';
+	@override String cm_sync_title({required Object name}) => '同步 ${name}';
+	@override String cm_approvals({required Object number}) => '签名器将请你批准 ${number} 个事件。';
+	@override String get cm_approvals_one => '签名器将请你批准 1 个事件。';
+	@override String cm_approvals_more({required Object number}) => '签名器还将请你批准 ${number} 个事件。';
+	@override String get cm_approvals_one_more => '签名器还将请你批准 1 个事件。';
+	@override String cm_sync_add({required Object number}) => '添加 ${number} 位已付款并在等待的人';
+	@override String get cm_sync_add_one => '添加 1 位已付款并在等待的人';
+	@override String cm_sync_remove({required Object number}) => '移除 ${number} 位订阅已结束的人';
+	@override String get cm_sync_remove_one => '移除 1 位订阅已结束的人';
+	@override String cm_sync_codes({required Object number, required Object total}) => '创建 ${number} 个新邀请（补足到 ${total} 个）';
+	@override String cm_sync_codes_one({required Object total}) => '创建 1 个新邀请（补足到 ${total} 个）';
+	@override String get cm_sync_button => '签名并同步';
+	@override String get cm_signing => '正在签名…';
+	@override String get cm_synced => '已全部同步';
+	@override String cm_synced_added({required Object number}) => '已添加：${number}';
+	@override String cm_synced_removed({required Object number}) => '已移除：${number}';
+	@override String cm_synced_codes({required Object number}) => '可用邀请：${number}';
+	@override String get cm_up_to_date => '一切都是最新的。';
+	@override String get cm_done => '完成';
+	@override String get cm_not_signed => '尚未签名。';
+	@override String get cm_too_slow => '签名用时过长，请重试。';
+	@override String cm_relay_refused({required Object message}) => '中继拒绝了：${message}';
+	@override String get cm_not_saved => '中继已接受，但 YakiPro 未能保存。请重试，无需再次签名。';
+	@override String get cm_other_creator => '另一位管理员已在管理此社区的订阅。订阅者无法加入，请将它移出你的订阅。';
+	@override String get cm_now_public => '此社区现在是公开的，无法使用邀请。请关闭再重新打开“包含在我的订阅中”，将它设为私密。';
+	@override String get cm_own_plans_unknown => '无法检查你的订阅，请重试。';
+	@override String get cm_plans_not_sent => '你的订阅已签名，但尚未发送。请重试，无需再次签名。';
+	@override String get cm_not_private => '中继没有将它设为私密，因此未加入你的订阅。';
+	@override String cm_sub_on_title({required Object name}) => '将 ${name} 加入你的订阅？';
+	@override String get cm_sub_on_desc => '它将变为私密：只有成员可以阅读和发布。现有成员会保留，你可以在“管理社区”中移除成员。已分享的邀请链接在使用前仍然有效。';
+	@override String get cm_sub_on_private => '设为私密';
+	@override String get cm_sub_on_plans => '加入你的订阅';
+	@override String cm_sub_on_codes({required Object number}) => '创建 ${number} 个邀请';
+	@override String get cm_sub_on_codes_one => '创建 1 个邀请';
+	@override String get cm_sub_on_button => '加入我的订阅';
+	@override String cm_sub_off_title({required Object name}) => '将 ${name} 移出你的订阅？';
+	@override String get cm_sub_off_desc => '订阅者将无法再凭订阅加入，同步也会停止。现有成员会保留。';
+	@override String get cm_keep_private => '保持私密';
+	@override String get cm_keep_private_desc => '只有成员可以阅读，新成员需要邀请链接。';
+	@override String get cm_become_public => '设为公开';
+	@override String get cm_sub_off_button => '移出';
+	@override String get cm_relay_no_subs_note => '它的中继不支持订阅。';
 }
 
 /// The flat map containing all translations for locale <zh>.
@@ -2409,6 +2451,48 @@ extension on TranslationsZh {
 			'cm_sign_in_desc' => '此中继需要先确认你的身份，才能让你创建社区。请在签名器中批准。',
 			'cm_sign_in' => '登录',
 			'cm_not_now' => '暂不',
+			'cm_sync_title' => ({required Object name}) => '同步 ${name}',
+			'cm_approvals' => ({required Object number}) => '签名器将请你批准 ${number} 个事件。',
+			'cm_approvals_one' => '签名器将请你批准 1 个事件。',
+			'cm_approvals_more' => ({required Object number}) => '签名器还将请你批准 ${number} 个事件。',
+			'cm_approvals_one_more' => '签名器还将请你批准 1 个事件。',
+			'cm_sync_add' => ({required Object number}) => '添加 ${number} 位已付款并在等待的人',
+			'cm_sync_add_one' => '添加 1 位已付款并在等待的人',
+			'cm_sync_remove' => ({required Object number}) => '移除 ${number} 位订阅已结束的人',
+			'cm_sync_remove_one' => '移除 1 位订阅已结束的人',
+			'cm_sync_codes' => ({required Object number, required Object total}) => '创建 ${number} 个新邀请（补足到 ${total} 个）',
+			'cm_sync_codes_one' => ({required Object total}) => '创建 1 个新邀请（补足到 ${total} 个）',
+			'cm_sync_button' => '签名并同步',
+			'cm_signing' => '正在签名…',
+			'cm_synced' => '已全部同步',
+			'cm_synced_added' => ({required Object number}) => '已添加：${number}',
+			'cm_synced_removed' => ({required Object number}) => '已移除：${number}',
+			'cm_synced_codes' => ({required Object number}) => '可用邀请：${number}',
+			'cm_up_to_date' => '一切都是最新的。',
+			'cm_done' => '完成',
+			'cm_not_signed' => '尚未签名。',
+			'cm_too_slow' => '签名用时过长，请重试。',
+			'cm_relay_refused' => ({required Object message}) => '中继拒绝了：${message}',
+			'cm_not_saved' => '中继已接受，但 YakiPro 未能保存。请重试，无需再次签名。',
+			'cm_other_creator' => '另一位管理员已在管理此社区的订阅。订阅者无法加入，请将它移出你的订阅。',
+			'cm_now_public' => '此社区现在是公开的，无法使用邀请。请关闭再重新打开“包含在我的订阅中”，将它设为私密。',
+			'cm_own_plans_unknown' => '无法检查你的订阅，请重试。',
+			'cm_plans_not_sent' => '你的订阅已签名，但尚未发送。请重试，无需再次签名。',
+			'cm_not_private' => '中继没有将它设为私密，因此未加入你的订阅。',
+			'cm_sub_on_title' => ({required Object name}) => '将 ${name} 加入你的订阅？',
+			'cm_sub_on_desc' => '它将变为私密：只有成员可以阅读和发布。现有成员会保留，你可以在“管理社区”中移除成员。已分享的邀请链接在使用前仍然有效。',
+			'cm_sub_on_private' => '设为私密',
+			'cm_sub_on_plans' => '加入你的订阅',
+			'cm_sub_on_codes' => ({required Object number}) => '创建 ${number} 个邀请',
+			'cm_sub_on_codes_one' => '创建 1 个邀请',
+			'cm_sub_on_button' => '加入我的订阅',
+			'cm_sub_off_title' => ({required Object name}) => '将 ${name} 移出你的订阅？',
+			'cm_sub_off_desc' => '订阅者将无法再凭订阅加入，同步也会停止。现有成员会保留。',
+			'cm_keep_private' => '保持私密',
+			'cm_keep_private_desc' => '只有成员可以阅读，新成员需要邀请链接。',
+			'cm_become_public' => '设为公开',
+			'cm_sub_off_button' => '移出',
+			'cm_relay_no_subs_note' => '它的中继不支持订阅。',
 			_ => null,
 		};
 	}

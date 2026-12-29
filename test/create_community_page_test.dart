@@ -126,6 +126,9 @@ class _Communities extends Cubit<CreatorCommunitiesState>
   _Communities() : super(const CreatorCommunitiesState(isLoading: false));
 
   @override
+  bool worksWithSubscriptions(GroupId groupId) => true;
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

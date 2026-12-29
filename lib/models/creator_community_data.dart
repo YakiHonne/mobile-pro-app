@@ -6,7 +6,7 @@ class CommunityPerson extends Equatable {
   const CommunityPerson({
     required this.pubkey,
     required this.at,
-    this.isDue = true,
+    this.isDue = false,
   });
 
   final String pubkey;
@@ -30,7 +30,12 @@ class CreatorCommunityData extends Equatable {
     this.freeCodes = 0,
     this.waiting = const [],
     this.ended = const [],
+    this.isRegistered = true,
   });
+
+  /// In the subscription, but our API never got codes for it.
+  const CreatorCommunityData.unregistered(GroupId groupId)
+    : this(groupId: groupId, isRegistered: false);
 
   static const int fullCodes = 10;
 
@@ -40,6 +45,11 @@ class CreatorCommunityData extends Equatable {
   final int freeCodes;
   final List<CommunityPerson> waiting;
   final List<CommunityPerson> ended;
+
+  /// Its settings can only be saved after its first codes.
+  final bool isRegistered;
+
+  bool get hasPeopleToSync => waiting.isNotEmpty || dueCount > 0;
 
   int get dueCount => ended.where((p) => p.isDue).length;
 
@@ -51,6 +61,33 @@ class CreatorCommunityData extends Equatable {
     dueCount > 0,
     missingCodes > 0,
   ].where((isNeeded) => isNeeded).length;
+
+  CreatorCommunityData withSettings({bool? isAutoSync, int? graceDays}) =>
+      CreatorCommunityData(
+        groupId: groupId,
+        isAutoSync: isAutoSync ?? this.isAutoSync,
+        graceDays: graceDays ?? this.graceDays,
+        freeCodes: freeCodes,
+        waiting: waiting,
+        ended: ended,
+        isRegistered: isRegistered,
+      );
+
+  CreatorCommunityData withoutEnded(Set<String> staff) =>
+      ended.any((person) => staff.contains(person.pubkey))
+      ? CreatorCommunityData(
+          groupId: groupId,
+          isAutoSync: isAutoSync,
+          graceDays: graceDays,
+          freeCodes: freeCodes,
+          waiting: waiting,
+          ended: [
+            for (final person in ended)
+              if (!staff.contains(person.pubkey)) person,
+          ],
+          isRegistered: isRegistered,
+        )
+      : this;
 
   static CreatorCommunityData? fromJson(Object? json) {
     if (json is! Map) return null;
@@ -78,7 +115,7 @@ class CreatorCommunityData extends Equatable {
           CommunityPerson(
             pubkey: item['pubkey'] as String,
             at: _int(item[dateKey]),
-            isDue: item['due'] != false,
+            isDue: item['due'] == true,
           ),
   ];
 
@@ -93,6 +130,7 @@ class CreatorCommunityData extends Equatable {
     freeCodes,
     waiting,
     ended,
+    isRegistered,
   ];
 }
 
@@ -104,6 +142,12 @@ class CreatorCommunitiesData extends Equatable {
 
   final Map<GroupId, CreatorCommunityData> communities;
   final List<String> activeSubscribers;
+
+  CreatorCommunitiesData withCommunity(CreatorCommunityData data) =>
+      CreatorCommunitiesData(
+        communities: {...communities, data.groupId: data},
+        activeSubscribers: activeSubscribers,
+      );
 
   static CreatorCommunitiesData? fromJson(Object? json) {
     if (json is! Map || json['communities'] is! List) return null;

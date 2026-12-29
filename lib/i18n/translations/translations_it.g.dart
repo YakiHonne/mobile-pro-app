@@ -1211,6 +1211,48 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_sign_in_desc => 'Questo relay chiede chi sei prima di farti creare una comunità. Lo approvi nel tuo firmatario.';
 	@override String get cm_sign_in => 'Accedi';
 	@override String get cm_not_now => 'Non ora';
+	@override String cm_sync_title({required Object name}) => 'Sincronizza ${name}';
+	@override String cm_approvals({required Object number}) => 'Il tuo firmatario ti chiederà di approvare ${number} eventi.';
+	@override String get cm_approvals_one => 'Il tuo firmatario ti chiederà di approvare 1 evento.';
+	@override String cm_approvals_more({required Object number}) => 'Il tuo firmatario ti chiederà di approvare ancora ${number} eventi.';
+	@override String get cm_approvals_one_more => 'Il tuo firmatario ti chiederà di approvare ancora 1 evento.';
+	@override String cm_sync_add({required Object number}) => 'Aggiungi ${number} persone che hanno pagato e aspettano';
+	@override String get cm_sync_add_one => 'Aggiungi 1 persona che ha pagato e aspetta';
+	@override String cm_sync_remove({required Object number}) => 'Rimuovi ${number} persone il cui abbonamento è finito';
+	@override String get cm_sync_remove_one => 'Rimuovi 1 persona il cui abbonamento è finito';
+	@override String cm_sync_codes({required Object number, required Object total}) => 'Crea ${number} nuovi inviti (di nuovo ${total} pronti)';
+	@override String cm_sync_codes_one({required Object total}) => 'Crea 1 nuovo invito (di nuovo ${total} pronti)';
+	@override String get cm_sync_button => 'Firma e sincronizza';
+	@override String get cm_signing => 'Firma in corso…';
+	@override String get cm_synced => 'Tutto sincronizzato';
+	@override String cm_synced_added({required Object number}) => 'Aggiunti: ${number}';
+	@override String cm_synced_removed({required Object number}) => 'Rimossi: ${number}';
+	@override String cm_synced_codes({required Object number}) => 'Inviti pronti: ${number}';
+	@override String get cm_up_to_date => 'È tutto aggiornato.';
+	@override String get cm_done => 'Fine';
+	@override String get cm_not_signed => 'Non è stato firmato.';
+	@override String get cm_too_slow => 'La firma ha richiesto troppo tempo. Riprova.';
+	@override String cm_relay_refused({required Object message}) => 'Il relay ha rifiutato: ${message}';
+	@override String get cm_not_saved => 'Il relay ha accettato, ma YakiPro non è riuscito a salvare. Riprova: non dovrai firmare di nuovo.';
+	@override String get cm_other_creator => 'Un altro admin gestisce già gli abbonamenti di questa comunità. Toglila dal tuo abbonamento, perché gli abbonati non possono unirsi.';
+	@override String get cm_now_public => 'Questa comunità ora è pubblica e non può avere inviti. Disattiva e riattiva “Parte del mio abbonamento” per renderla privata.';
+	@override String get cm_own_plans_unknown => 'Non è stato possibile controllare il tuo abbonamento. Riprova.';
+	@override String get cm_plans_not_sent => 'Il tuo abbonamento è firmato, ma non ancora inviato. Riprova: non dovrai firmarlo di nuovo.';
+	@override String get cm_not_private => 'Il relay non l’ha resa privata, quindi non è stata aggiunta al tuo abbonamento.';
+	@override String cm_sub_on_title({required Object name}) => 'Rendere ${name} parte del tuo abbonamento?';
+	@override String get cm_sub_on_desc => 'Diventa privata: solo i membri possono leggere e pubblicare. I membri attuali restano, e puoi rimuovere persone in Gestisci comunità. I link di invito già condivisi funzionano finché non vengono usati.';
+	@override String get cm_sub_on_private => 'Rendila privata';
+	@override String get cm_sub_on_plans => 'Aggiungila al tuo abbonamento';
+	@override String cm_sub_on_codes({required Object number}) => 'Crea ${number} inviti';
+	@override String get cm_sub_on_codes_one => 'Crea 1 invito';
+	@override String get cm_sub_on_button => 'Includila nel mio abbonamento';
+	@override String cm_sub_off_title({required Object name}) => 'Togliere ${name} dal tuo abbonamento?';
+	@override String get cm_sub_off_desc => 'Gli abbonati non potranno più unirsi con il loro abbonamento e la sincronizzazione si ferma. I membri attuali restano.';
+	@override String get cm_keep_private => 'Tienila privata';
+	@override String get cm_keep_private_desc => 'Solo i membri possono leggere. Per unirsi serve un link di invito.';
+	@override String get cm_become_public => 'Rendila pubblica';
+	@override String get cm_sub_off_button => 'Toglila';
+	@override String get cm_relay_no_subs_note => 'Il suo relay non funziona con gli abbonamenti.';
 }
 
 /// The flat map containing all translations for locale <it>.
@@ -2397,6 +2439,48 @@ extension on TranslationsIt {
 			'cm_sign_in_desc' => 'Questo relay chiede chi sei prima di farti creare una comunità. Lo approvi nel tuo firmatario.',
 			'cm_sign_in' => 'Accedi',
 			'cm_not_now' => 'Non ora',
+			'cm_sync_title' => ({required Object name}) => 'Sincronizza ${name}',
+			'cm_approvals' => ({required Object number}) => 'Il tuo firmatario ti chiederà di approvare ${number} eventi.',
+			'cm_approvals_one' => 'Il tuo firmatario ti chiederà di approvare 1 evento.',
+			'cm_approvals_more' => ({required Object number}) => 'Il tuo firmatario ti chiederà di approvare ancora ${number} eventi.',
+			'cm_approvals_one_more' => 'Il tuo firmatario ti chiederà di approvare ancora 1 evento.',
+			'cm_sync_add' => ({required Object number}) => 'Aggiungi ${number} persone che hanno pagato e aspettano',
+			'cm_sync_add_one' => 'Aggiungi 1 persona che ha pagato e aspetta',
+			'cm_sync_remove' => ({required Object number}) => 'Rimuovi ${number} persone il cui abbonamento è finito',
+			'cm_sync_remove_one' => 'Rimuovi 1 persona il cui abbonamento è finito',
+			'cm_sync_codes' => ({required Object number, required Object total}) => 'Crea ${number} nuovi inviti (di nuovo ${total} pronti)',
+			'cm_sync_codes_one' => ({required Object total}) => 'Crea 1 nuovo invito (di nuovo ${total} pronti)',
+			'cm_sync_button' => 'Firma e sincronizza',
+			'cm_signing' => 'Firma in corso…',
+			'cm_synced' => 'Tutto sincronizzato',
+			'cm_synced_added' => ({required Object number}) => 'Aggiunti: ${number}',
+			'cm_synced_removed' => ({required Object number}) => 'Rimossi: ${number}',
+			'cm_synced_codes' => ({required Object number}) => 'Inviti pronti: ${number}',
+			'cm_up_to_date' => 'È tutto aggiornato.',
+			'cm_done' => 'Fine',
+			'cm_not_signed' => 'Non è stato firmato.',
+			'cm_too_slow' => 'La firma ha richiesto troppo tempo. Riprova.',
+			'cm_relay_refused' => ({required Object message}) => 'Il relay ha rifiutato: ${message}',
+			'cm_not_saved' => 'Il relay ha accettato, ma YakiPro non è riuscito a salvare. Riprova: non dovrai firmare di nuovo.',
+			'cm_other_creator' => 'Un altro admin gestisce già gli abbonamenti di questa comunità. Toglila dal tuo abbonamento, perché gli abbonati non possono unirsi.',
+			'cm_now_public' => 'Questa comunità ora è pubblica e non può avere inviti. Disattiva e riattiva “Parte del mio abbonamento” per renderla privata.',
+			'cm_own_plans_unknown' => 'Non è stato possibile controllare il tuo abbonamento. Riprova.',
+			'cm_plans_not_sent' => 'Il tuo abbonamento è firmato, ma non ancora inviato. Riprova: non dovrai firmarlo di nuovo.',
+			'cm_not_private' => 'Il relay non l’ha resa privata, quindi non è stata aggiunta al tuo abbonamento.',
+			'cm_sub_on_title' => ({required Object name}) => 'Rendere ${name} parte del tuo abbonamento?',
+			'cm_sub_on_desc' => 'Diventa privata: solo i membri possono leggere e pubblicare. I membri attuali restano, e puoi rimuovere persone in Gestisci comunità. I link di invito già condivisi funzionano finché non vengono usati.',
+			'cm_sub_on_private' => 'Rendila privata',
+			'cm_sub_on_plans' => 'Aggiungila al tuo abbonamento',
+			'cm_sub_on_codes' => ({required Object number}) => 'Crea ${number} inviti',
+			'cm_sub_on_codes_one' => 'Crea 1 invito',
+			'cm_sub_on_button' => 'Includila nel mio abbonamento',
+			'cm_sub_off_title' => ({required Object name}) => 'Togliere ${name} dal tuo abbonamento?',
+			'cm_sub_off_desc' => 'Gli abbonati non potranno più unirsi con il loro abbonamento e la sincronizzazione si ferma. I membri attuali restano.',
+			'cm_keep_private' => 'Tienila privata',
+			'cm_keep_private_desc' => 'Solo i membri possono leggere. Per unirsi serve un link di invito.',
+			'cm_become_public' => 'Rendila pubblica',
+			'cm_sub_off_button' => 'Toglila',
+			'cm_relay_no_subs_note' => 'Il suo relay non funziona con gli abbonamenti.',
 			_ => null,
 		};
 	}

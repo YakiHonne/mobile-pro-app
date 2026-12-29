@@ -12,6 +12,7 @@ import '../../repositories/creator_communities_api.dart';
 import '../../repositories/creator_communities_repository.dart';
 import '../../repositories/creator_plans_repository.dart';
 import '../../utils/utils.dart';
+import '../community_sync_cubit/community_sync_cubit.dart';
 import '../create_community_cubit/create_community_cubit.dart';
 import '../manage_community_cubit/manage_community_cubit.dart';
 
@@ -25,6 +26,7 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
     Future<GroupsList?> Function(String pubkey)? loadGroupsList,
     List<String> Function()? userRelays,
     this.premiumRelay = yakiProPremiumDefaultRelay,
+    this.otherRelays = const [CreateCommunityCubit.pyramidRelay],
   }) : _repository = repository ?? CreatorCommunitiesRepository(),
        _api = api ?? CreatorCommunitiesApi(),
        _plansRepository = plans,
@@ -32,6 +34,7 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
        super(
          CreatorCommunitiesState(
            isBannerHidden: _hiddenBanners.contains(_currentPubkey),
+           wasSyncShown: _shownSyncs.contains(_currentPubkey),
          ),
        ) {
     _loadGroupsList = loadGroupsList ?? _repository.loadGroupsList;
@@ -39,6 +42,7 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
 
   /// "Later" lasts until the app is opened again.
   static final Set<String?> _hiddenBanners = {};
+  static final Set<String?> _shownSyncs = {};
 
   /// Logging in again can wait for a signer that never answers.
   static const _apiTimeout = Duration(seconds: 45);
@@ -49,7 +53,10 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
   final CreatorCommunitiesApi _api;
   final CreatorPlansRepository _plansRepository;
   final List<String> Function() _userRelays;
+
+  /// Together the relays that work with subscriptions.
   final String premiumRelay;
+  final List<String> otherRelays;
   late final Future<GroupsList?> Function(String pubkey) _loadGroupsList;
 
   final Map<String, List<CreatorCommunity>> _byRelay = {};
@@ -58,6 +65,7 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
   OwnPlans _plans = const OwnPlans.notLoaded();
   CreatorCommunitiesData? _data;
   int _generation = 0;
+  int _numbersRequest = 0;
   Set<String> _required = const {};
 
   /// An answer that was on its way must not bring these back.
@@ -65,6 +73,10 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
 
   /// Made here, until the relay lists them.
   final Map<GroupId, CreatorCommunity> _created = {};
+
+  /// By account and community. Outlives this cubit, which ends with the home
+  /// screen, but not the app.
+  static final Map<(String?, GroupId), CommunitySyncMemory> _syncMemories = {};
 
   bool _wasLoaded = false;
 
@@ -84,11 +96,43 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
     if (isCurrent()) _emit(const {}, isLoading: false);
   }
 
+  /// When the app is opened: whether someone has to be added or removed,
+  /// without anything the user's signer would have to approve while the session
+  /// still counts.
+  Future<void> checkPeople() async {
+    final data = await _loadNumbers();
+    final hasPeople = data?.communities.values.any(
+      (community) => community.isAutoSync && community.hasPeopleToSync,
+    );
+    if ((hasPeople ?? false) && !_wasLoaded) await loadForPlans();
+  }
+
+  /// Null when our API did not answer.
+  Future<CreatorCommunitiesData?> _loadNumbers() async {
+    final pubkey = _currentPubkey;
+    if (pubkey == null || isClosed) return null;
+    final request = ++_numbersRequest;
+    final data = await _api.load().timeout(_apiTimeout, onTimeout: () => null);
+    if (isClosed || _currentPubkey != pubkey) return null;
+    if (request == _numbersRequest) {
+      _data = data;
+      _emit(_required);
+    }
+    return data;
+  }
+
   /// Signers outside the app show a question for every signature.
   Future<void> loadForPlans() =>
       _wasLoaded || currentSigner is Bip340EventSigner
       ? load()
       : loadIncluded();
+
+  /// After a sync that opened by itself, a signer outside the app must not be
+  /// asked about every other relay.
+  Future<void> _reload() async {
+    if (_wasLoaded || currentSigner is Bip340EventSigner) return load();
+    await Future.wait([_loadNumbers(), loadIncluded()]);
+  }
 
   Future<void> loadOnce() async {
     if (!_wasLoaded) await load();
@@ -147,13 +191,8 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
     }
 
     Future<void> askApi() async {
-      final data = await _api.load().timeout(
-        _apiTimeout,
-        onTimeout: () => null,
-      );
+      final data = await _loadNumbers();
       if (!isCurrent()) return;
-      _data = data;
-      _emit(required);
       await askAll(data?.communities.keys.map((g) => g.relay) ?? const []);
     }
 
@@ -276,11 +315,85 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
     plans: _plansRepository,
     api: _api,
     premiumRelay: premiumRelay,
+    otherRelays: otherRelays,
     knownPlans: () => _plans.isKnown ? _plans : null,
     onPlansPublished: _replacePlans,
     onCreated: _add,
     onLeftUnfinished: () => unawaited(load()),
   );
+
+  CommunitySyncCubit sync(CreatorCommunity community, CommunityTask task) {
+    final groupId = community.groupId;
+    return CommunitySyncCubit(
+      groupId: groupId,
+      task: task,
+      repository: _repository,
+      plans: _plansRepository,
+      api: _api,
+      memory: _syncMemories.putIfAbsent((
+        _currentPubkey,
+        groupId,
+      ), CommunitySyncMemory.new),
+      loadNumbers: () async {
+        final data = await _loadNumbers();
+        if (data == null) return null;
+        final staff = state.communities
+            .where((c) => c.groupId == groupId)
+            .firstOrNull
+            ?.staff;
+        return data.communities[groupId]?.withoutEnded(staff ?? const {}) ??
+            CreatorCommunityData.unregistered(groupId);
+      },
+      knownPlans: () => _plans.isKnown ? _plans : null,
+      onPlans: _replacePlans,
+      onInfo: (info) => _update(groupId, info: info),
+      onChanged: () => unawaited(_reload()),
+    );
+  }
+
+  bool worksWithSubscriptions(GroupId groupId) => [
+    premiumRelay,
+    ...otherRelays,
+  ].map(GroupId.normalizeRelay).contains(groupId.relay);
+
+  /// False when our API did not save it.
+  Future<bool> saveSettings(
+    GroupId groupId, {
+    bool? isAutoSync,
+    int? graceDays,
+  }) async {
+    final pubkey = _currentPubkey;
+    final before = _data?.communities[groupId];
+    if (before == null || isClosed || state.isSavingSettings) return false;
+    void show(CreatorCommunityData data, {required bool isSaving}) {
+      // An answer that is on its way still has the old settings.
+      _numbersRequest++;
+      _data = _data?.withCommunity(data);
+      emit(state.copyWith(isSavingSettings: isSaving));
+      _emit(_required);
+    }
+
+    show(
+      before.withSettings(isAutoSync: isAutoSync, graceDays: graceDays),
+      isSaving: true,
+    );
+    final result = await _api
+        .saveSettings(groupId, isAutoSync: isAutoSync, graceDays: graceDays)
+        .timeout(
+          _apiTimeout,
+          onTimeout: () => const CommunityApiResult.failed(),
+        );
+    if (isClosed || _currentPubkey != pubkey) return result.isDone;
+    show(
+      result.isDone
+          ? before.withSettings(isAutoSync: isAutoSync, graceDays: graceDays)
+          : before,
+      isSaving: false,
+    );
+    // The days change who has to be removed now.
+    unawaited(_loadNumbers());
+    return result.isDone;
+  }
 
   void _add(CreatorCommunity community) {
     if (isClosed) return;
@@ -290,11 +403,20 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
     if (community.isForSubscribers) unawaited(load());
   }
 
-  void _update(GroupId groupId, {GroupInfo? info, int? membersCount}) {
+  void _update(
+    GroupId groupId, {
+    GroupInfo? info,
+    int? membersCount,
+    Set<String>? staff,
+  }) {
     if (isClosed) return;
     CreatorCommunity updated(CreatorCommunity community) =>
         community.groupId == groupId
-        ? community.withDetails(info: info, membersCount: membersCount)
+        ? community.withDetails(
+            info: info,
+            membersCount: membersCount,
+            staff: staff,
+          )
         : community;
     for (final relay in _byRelay.keys.toList()) {
       _byRelay[relay] = _byRelay[relay]!.map(updated).toList();
@@ -322,12 +444,23 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
     emit(state.copyWith(isBannerHidden: true));
   }
 
+  /// Also when it was opened by hand.
+  void setSyncShown() {
+    _shownSyncs.add(_currentPubkey);
+    if (!isClosed) emit(state.copyWith(wasSyncShown: true));
+  }
+
   CreatorCommunity _withStatus(CreatorCommunity community) {
-    final data = _data?.communities[community.groupId];
+    final groupId = community.groupId;
+    final data = _data?.communities[groupId];
     return community.withStatus(
-      data: data,
+      data:
+          data?.withoutEnded(community.staff ?? const {}) ??
+          (_data != null && _plans.isKnown && _included.contains(groupId)
+              ? CreatorCommunityData.unregistered(groupId)
+              : null),
       isForSubscribers: _plans.isKnown
-          ? _included.contains(community.groupId)
+          ? _included.contains(groupId)
           : data != null || community.info?.type == CommunityType.subscribers,
     );
   }
@@ -353,6 +486,7 @@ class CreatorCommunitiesCubit extends Cubit<CreatorCommunitiesState> {
             ),
         ]..sort(CreatorCommunity.compare),
         arePlansKnown: _plans.isKnown,
+        hasPrices: !_plans.isKnown || (_plans.plans?.hasAnyPrice ?? false),
         activeSubscribers: () => _data?.activeSubscribers.length,
         unreachable: [
           for (final relay in _unreachable)

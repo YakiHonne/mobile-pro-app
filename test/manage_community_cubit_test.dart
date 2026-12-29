@@ -217,7 +217,7 @@ void main() {
       isForSubscribers: () => isForSubscribers,
       knownPlans: () => knownPlans,
       savePendingPlans: (_, event) async => pendingPlans.add(event),
-      onChanged: (_, {info, membersCount}) =>
+      onChanged: (_, {info, membersCount, staff}) =>
           known = known.withDetails(info: info, membersCount: membersCount),
       onDeleted: deleted.add,
       onPlansPublished: (_) => plansReplaced++,

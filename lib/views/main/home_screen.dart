@@ -9,6 +9,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import '../../desktop/workspace/desktop_account_scope.dart';
 import '../../desktop/workspace/desktop_content_workspace.dart';
 import '../../desktop/workspace/desktop_workspace_shell.dart';
+import '../../logic/creator_communities_cubit/creator_communities_cubit.dart';
 import '../../logic/media_servers_cubit/media_servers_cubit.dart';
 import '../../logic/metadata_cubit/metadata_cubit.dart';
 import '../../logic/yakipro_auth_cubit/yakipro_auth_cubit.dart';
@@ -17,6 +18,7 @@ import '../../utils/desktop_platform.dart';
 import '../../routes/navigator.dart';
 import '../../utils/utils.dart';
 import '../analytics/analytics_screen.dart';
+import '../communities/widgets/sync/community_sync_host.dart';
 import '../content/content_screen.dart';
 import '../media/media_screen.dart';
 import '../settings/settings_screen.dart';
@@ -87,6 +89,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final _drawerOpen = ValueNotifier<bool>(false);
   StreamSubscription<EventSigner?>? _signerSubscription;
   EventSigner? _desktopSigner;
+  final _communities = isDesktopPlatform ? null : CreatorCommunitiesCubit();
 
   // Height of the glass app bar (toolbar only — safe area is applied inside
   // GlassAppBar), kept in sync for the top edge fade in GlassScaffold.
@@ -167,6 +170,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _kCombinedTabIndex,
       () => PlansSubscribersScreen(
         onActiveControllerChanged: _onCombinedControllerChanged,
+        communities: _communities,
       ),
     ),
   ];
@@ -193,6 +197,7 @@ class _HomeScreenState extends State<HomeScreen> {
       controller.dispose();
     }
     _drawerOpen.dispose();
+    _communities?.close();
     super.dispose();
   }
 
@@ -370,7 +375,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     // GlassScaffold has no drawer slot, so the drawer is parked behind the
     // body and the body slides right to reveal it (matching mobile-app).
-    return ValueListenableBuilder<bool>(
+    final home = ValueListenableBuilder<bool>(
       valueListenable: _drawerOpen,
       builder: (context, drawerOpen, _) => PopScope(
         canPop: !drawerOpen,
@@ -441,6 +446,10 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
+    final communities = _communities;
+    return communities == null
+        ? home
+        : CommunitySyncHost(communities: communities, child: home);
   }
 }
 
