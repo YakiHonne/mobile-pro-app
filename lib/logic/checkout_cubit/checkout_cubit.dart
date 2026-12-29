@@ -15,6 +15,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:yaki_pro/logic/subscribers_cubit/subscribers_cubit.dart';
 
 import '../../models/yakipro_pricing_plan_model.dart';
+import '../../models/yakipro_subscription_model.dart';
 import '../../repositories/http_functions_repository.dart';
 import '../../utils/desktop_platform.dart';
 import '../../utils/utils.dart';
@@ -106,7 +107,14 @@ class CheckoutCubit extends Cubit<CheckoutState> {
       required String comment,
     })?
     lightningInvoice,
-  }) : _stripeLink = stripeLink ?? _defaultStripeLink,
+    Future<Map<String, dynamic>?> Function()? lightningStatus,
+    void Function()? includedServices,
+    @visibleForTesting this.lightningRetryDelay = const Duration(seconds: 2),
+  }) : _lightningStatus =
+           lightningStatus ??
+           HttpFunctionsRepository.yakiProGetSubscriptionStatus,
+       _includedServices = includedServices ?? _defaultIncludedServices,
+       _stripeLink = stripeLink ?? _defaultStripeLink,
        _stripeLaunch = stripeLaunch ?? _defaultStripeLaunch,
        _stripeStatus =
            stripeStatus ?? HttpFunctionsRepository.yakiProGetSubscriptionStatus,
@@ -148,6 +156,9 @@ class CheckoutCubit extends Cubit<CheckoutState> {
     required String comment,
   })
   _lightningInvoice;
+  final Future<Map<String, dynamic>?> Function() _lightningStatus;
+  final void Function() _includedServices;
+  final Duration lightningRetryDelay;
 
   static Future<String?> _defaultStripeLink(String plan) =>
       HttpFunctionsRepository.yakiProGetSubscriptionLink(plan: plan);
@@ -171,6 +182,9 @@ class CheckoutCubit extends Cubit<CheckoutState> {
   /// Covers the LNURL metadata and invoice requests together.
   @visibleForTesting
   static const lightningSetupTimeout = Duration(seconds: 40);
+
+  @visibleForTesting
+  static const lightningStatusTimeout = Duration(seconds: 8);
 
   StreamSubscription<List<PurchaseDetails>>? _iapSub;
   PurchaseDetails? _androidPurchase;
@@ -233,12 +247,15 @@ class CheckoutCubit extends Cubit<CheckoutState> {
       yakiProAuthCubit.refreshSubscriptionStatus(),
       subscriptionCubit.refreshStatus(),
     ]);
-    // The plan includes our Blossom server; publishing it to relays must not
-    // hold up the success screen.
+    _includedServices();
+    _emit(state.copyWith(phase: CheckoutPhase.success));
+  }
+
+  // The plan includes our Blossom server; publishing it to relays must not
+  // hold up the success screen.
+  static void _defaultIncludedServices() {
     unawaited(mediaServersCubit.ensureYakiProBlossomServer());
     unawaited(SubscribersCubit.ensureForcedRelay());
-
-    _emit(state.copyWith(phase: CheckoutPhase.success));
   }
 
   Future<void> start() async {
@@ -686,6 +703,10 @@ class CheckoutCubit extends Cubit<CheckoutState> {
       return;
     }
 
+    _statusBefore = null;
+    _isDismissed = false;
+    final statusBefore = _readStatusBefore();
+
     // The paying phase is unpoppable; a stalled LNURL host must not trap the
     // user. Cancelled once the invoice is handed to the sheet.
     _stuck?.cancel();
@@ -733,6 +754,19 @@ class CheckoutCubit extends Cubit<CheckoutState> {
       return;
     }
     _stuck?.cancel();
+    // Taken before the invoice is shown: read later, it could already include
+    // the payment.
+    final before = await statusBefore;
+    if (isClosed ||
+        generation != _generation ||
+        state.phase != CheckoutPhase.paying) {
+      return;
+    }
+    if (!_sameLightningAccount) {
+      _fail(t.pricing_error_ln_invoice);
+      return;
+    }
+    _statusBefore = before;
     // The screen listens for this and opens the invoice sheet.
     _emit(state.copyWith(invoice: invoice));
   }
@@ -752,24 +786,94 @@ class CheckoutCubit extends Cubit<CheckoutState> {
   /// otherwise a later phase change re-triggers the listener and reopens it.
   void invoiceShown() => _emit(state.copyWith(clearInvoice: true));
 
-  /// Account-scoped events cannot prove which invoice was paid. Refresh the
-  /// account as a hint, without claiming payment or activating onboarding.
-  Future<void> lightningPaymentHint() async {
-    if (isClosed ||
-        _closing ||
-        method != CheckoutMethod.lightning ||
-        state.phase != CheckoutPhase.paying ||
-        !_sameLightningAccount) {
-      return;
-    }
+  /// About a minute with the default delay.
+  static const _lightningStatusTries = 30;
+
+  /// How many more reads follow once the invoice is closed.
+  static const _lightningClosedTries = 3;
+  YakiProSubscriptionStatus? _statusBefore;
+  bool _isConfirming = false;
+  bool _isDismissed = false;
+
+  Future<YakiProSubscriptionStatus?> _readLightningStatus() async {
     try {
-      await _lightningRefresh();
+      final data = await _lightningStatus();
+      // Without the flag, an active plan would read as inactive before paying.
+      if (data == null || data['active'] is! bool) return null;
+      return YakiProSubscriptionStatus.fromJson(data);
     } catch (_) {
-      // A hint is not a payment confirmation; status can be checked later.
+      return null;
+    }
+  }
+
+  Future<YakiProSubscriptionStatus?> _readStatusBefore() async {
+    Future<YakiProSubscriptionStatus?> read() async =>
+        await _readLightningStatus() ?? await _readLightningStatus();
+    return read().timeout(lightningStatusTimeout, onTimeout: () => null);
+  }
+
+  bool _hasJustPaid(
+    YakiProSubscriptionStatus before,
+    YakiProSubscriptionStatus now,
+  ) =>
+      now.active &&
+      now.plan == plan.plan &&
+      now.lastPaymentMethod == 'lightning' &&
+      (!before.active ||
+          before.plan != now.plan ||
+          before.lastPaymentMethod != now.lastPaymentMethod ||
+          now.lastSubscription > before.lastSubscription ||
+          now.nextSubscription > before.nextSubscription);
+
+  Future<bool> _confirmLightning(bool Function() isLive) async {
+    final before = _statusBefore;
+    if (before == null) return false;
+    // The event can arrive before the server has updated the subscription.
+    var closedReads = 0;
+    for (var i = 0; i < _lightningStatusTries; i++) {
+      if (_isDismissed && closedReads++ >= _lightningClosedTries) return false;
+      if (i > 0) await Future<void>.delayed(lightningRetryDelay);
+      if (!isLive()) return false;
+      final now = await _readLightningStatus();
+      if (!isLive()) return false;
+      if (now != null && _hasJustPaid(before, now)) return true;
+    }
+    return false;
+  }
+
+  /// Account-scoped events cannot prove which invoice was paid, and a payment
+  /// made in another app can drop the connection, so both only start a check:
+  /// success needs the server to report that this plan was just paid with
+  /// Lightning.
+  Future<void> lightningPaymentHint() async {
+    if (!isLightningSessionCurrent || _isConfirming) return;
+    final generation = _generation;
+    bool isLive() => generation == _generation && isLightningSessionCurrent;
+    _isConfirming = true;
+    var isPaid = false;
+    try {
+      isPaid = await _confirmLightning(isLive);
+      if (isLive()) await _lightningRefresh();
+    } catch (_) {
+      // The status can be checked later.
+    } finally {
+      _isConfirming = false;
+    }
+    if (isPaid && isLive()) {
+      _includedServices();
+      _emit(state.copyWith(phase: CheckoutPhase.success));
+    } else if (_isDismissed && generation == _generation) {
+      lightningDismissed();
     }
   }
 
   void lightningDismissed() {
+    // Closing the invoice while its payment is being checked must not lose the
+    // success screen.
+    if (_isConfirming) {
+      _isDismissed = true;
+      return;
+    }
     if (!isClosed &&
         method == CheckoutMethod.lightning &&
         state.phase == CheckoutPhase.paying) {

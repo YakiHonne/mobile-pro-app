@@ -29,10 +29,12 @@ class CheckoutScreen extends StatelessWidget {
     required this.plan,
     required this.method,
     this.activeAndroidPurchase,
+    @visibleForTesting this.createCubit,
   });
 
   final PricingPlan plan;
   final CheckoutMethod method;
+  final CheckoutCubit Function()? createCubit;
 
   /// The user's current Play subscription, when switching plans — passed so
   /// Play replaces it in place rather than starting a parallel subscription.
@@ -53,11 +55,14 @@ class CheckoutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => CheckoutCubit(
-        plan: plan,
-        method: method,
-        activeAndroidPurchase: activeAndroidPurchase,
-      )..start(),
+      create: (_) =>
+          (createCubit?.call() ??
+                CheckoutCubit(
+                  plan: plan,
+                  method: method,
+                  activeAndroidPurchase: activeAndroidPurchase,
+                ))
+            ..start(),
       child: const _CheckoutBody(),
     );
   }
@@ -88,7 +93,14 @@ class _CheckoutBody extends StatelessWidget {
         planName: cubit.plan.name,
         sats: cubit.plan.sats,
         pubkey: cubit.pubkey,
-        onPaymentHint: cubit.lightningPaymentHint,
+        onPaymentHint: () async {
+          await cubit.lightningPaymentHint();
+          if (cubit.state.phase == CheckoutPhase.success &&
+              sheetContext.mounted &&
+              (ModalRoute.of(sheetContext)?.isCurrent ?? false)) {
+            Navigator.of(sheetContext).pop();
+          }
+        },
         isCurrent: () => cubit.isLightningSessionCurrent,
       ),
     );
@@ -105,7 +117,9 @@ class _CheckoutBody extends StatelessWidget {
       listenWhen: (prev, next) =>
           prev.phase != next.phase || prev.invoice != next.invoice,
       listener: (context, state) {
-        if (state.phase == CheckoutPhase.cancelled) {
+        // A check can end while this screen is already leaving.
+        if (state.phase == CheckoutPhase.cancelled &&
+            (ModalRoute.of(context)?.isCurrent ?? true)) {
           Navigator.of(context).pop(false);
         }
         // `_showInvoiceSheet` clears the invoice from state before opening, so

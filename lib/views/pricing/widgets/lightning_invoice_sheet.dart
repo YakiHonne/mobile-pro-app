@@ -46,10 +46,18 @@ class _LightningInvoiceSheetState extends State<LightningInvoiceSheet> {
   StreamSubscription<Map<String, dynamic>>? _sub;
   Timer? _sessionCheck;
   bool _sessionExpired = false;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (_status == LnPayStatus.error && widget.isCurrent()) {
+          unawaited(widget.onPaymentHint());
+        }
+      },
+    );
     _sessionCheck = Timer.periodic(const Duration(milliseconds: 250), (_) {
       if (mounted && !_sessionExpired && !widget.isCurrent()) {
         setState(() => _sessionExpired = true);
@@ -71,21 +79,21 @@ class _LightningInvoiceSheetState extends State<LightningInvoiceSheet> {
                   unawaited(widget.onPaymentHint());
                 }
               },
-              onError: (_) {
-                if (_status != LnPayStatus.update && mounted) {
-                  setState(() => _status = LnPayStatus.error);
-                }
-              },
-              onDone: () {
-                if (mounted && _status == LnPayStatus.waiting) {
-                  setState(() => _status = LnPayStatus.error);
-                }
-              },
+              onError: (_) => _onStreamLost(),
+              onDone: _onStreamLost,
             );
+  }
+
+  // Paying in another app can drop the connection, so the event may be lost.
+  void _onStreamLost() {
+    if (!mounted || _status != LnPayStatus.waiting) return;
+    setState(() => _status = LnPayStatus.error);
+    if (widget.isCurrent()) unawaited(widget.onPaymentHint());
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _sessionCheck?.cancel();
     _sub?.cancel();
     super.dispose();

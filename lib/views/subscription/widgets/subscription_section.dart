@@ -260,12 +260,13 @@ class _SubscriptionSectionState extends State<SubscriptionSection> {
                 ],
               ),
             ],
-            if (s.hasPendingChange && showStripeControls) ...[
+            if (s.hasPendingChange) ...[
               SettingsSectionLabel(context.t.sub_pending_change),
               PendingChangeGroup(
                 status: s,
                 cancellingChange: state.cancellingChange,
-                onCancelChange: _cancelChange,
+                // Elsewhere, store builds included, the change is only shown.
+                onCancelChange: showStripeControls ? _cancelChange : null,
               ),
             ],
             if (showStripeControls) ...[
@@ -586,7 +587,7 @@ class PendingChangeGroup extends StatelessWidget {
 
   final YakiProSubscriptionStatus status;
   final bool cancellingChange;
-  final VoidCallback onCancelChange;
+  final VoidCallback? onCancelChange;
 
   @override
   Widget build(BuildContext context) {
@@ -635,19 +636,21 @@ class PendingChangeGroup extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: kDefaultPadding / 2 - 2),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: kDefaultPadding),
-          child: SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              onPressed: cancellingChange ? null : onCancelChange,
-              child: cancellingChange
-                  ? SpinKitCircle(color: theme.primaryColor, size: 16)
-                  : Text(context.t.sub_cancel_change),
+        if (onCancelChange != null) ...[
+          const SizedBox(height: kDefaultPadding / 2 - 2),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: kDefaultPadding),
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: cancellingChange ? null : onCancelChange,
+                child: cancellingChange
+                    ? SpinKitCircle(color: theme.primaryColor, size: 16)
+                    : Text(context.t.sub_cancel_change),
+              ),
             ),
           ),
-        ),
+        ],
       ],
     );
   }

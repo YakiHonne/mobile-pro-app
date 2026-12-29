@@ -207,6 +207,7 @@ void main() {
             invoiceCalls++;
             return 'synthetic-invoice';
           },
+      lightningStatus: () async => null,
     );
     await checkout.start();
     expect(checkout.state.invoice, 'synthetic-invoice');
