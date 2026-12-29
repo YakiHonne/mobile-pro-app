@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../logic/second_reader_cubit/second_reader_cubit.dart';
 import '../../../logic/subscription_cubit/usage_limit.dart';
 import '../../../utils/utils.dart';
-import '../../../utils/desktop_platform.dart';
+import '../../widgets/adaptive_modal.dart';
 import '../../widgets/common_thumbnail.dart';
 import '../../widgets/usage_gate.dart';
 import 'sheet_header.dart';
@@ -23,6 +23,7 @@ class SecondReaderActiveView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final desktop = DesktopModalSurface.contains(context);
 
     return BlocBuilder<SecondReaderCubit, SecondReaderState>(
       builder: (ctx, state) {
@@ -30,204 +31,227 @@ class SecondReaderActiveView extends StatelessWidget {
         final persona = state.activePersona;
         if (persona == null) return const SizedBox.shrink();
 
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: SingleChildScrollView(
-                child: SecondReaderSheetHeader(
-                  title: t.second_reader_title,
-                  trailing: state.reactions.isNotEmpty
-                      ? TextButton(
-                          onPressed: cubit.clearReactions,
-                          style: TextButton.styleFrom(
-                            backgroundColor: Colors.red.withValues(alpha: 0.07),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: kDefaultPadding / 2,
-                            ),
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          child: Text(
-                            t.second_reader_clear,
-                            style: const TextStyle(
-                              color: Colors.red,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13,
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            // On phones the list takes what is left; the rest scrolls past its
+            // share of the height, so large text cannot overflow.
+            Widget capped(double share, Widget child) => desktop
+                ? Flexible(child: child)
+                : ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: constraints.maxHeight * share,
+                    ),
+                    child: child,
+                  );
+
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                capped(
+                  0.3,
+                  SingleChildScrollView(
+                    child: SecondReaderSheetHeader(
+                      title: t.second_reader_title,
+                      trailing: state.reactions.isNotEmpty
+                          ? TextButton(
+                              onPressed: cubit.clearReactions,
+                              style: TextButton.styleFrom(
+                                backgroundColor: Colors.red.withValues(
+                                  alpha: 0.07,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: kDefaultPadding / 2,
+                                ),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              child: Text(
+                                t.second_reader_clear,
+                                style: const TextStyle(
+                                  color: Colors.red,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
+                Divider(height: 1, thickness: 0.5, color: theme.dividerColor),
+                Flexible(
+                  fit: desktop ? FlexFit.loose : FlexFit.tight,
+                  child: state.reactions.isEmpty
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(kDefaultPadding * 2),
+                            child: Text(
+                              t.second_reader_no_reactions,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.highlightColor,
+                              ),
+                              textAlign: TextAlign.center,
                             ),
                           ),
                         )
-                      : null,
-                ),
-              ),
-            ),
-            Divider(height: 1, thickness: 0.5, color: theme.dividerColor),
-            Flexible(
-              child: state.reactions.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(kDefaultPadding * 2),
-                        child: Text(
-                          t.second_reader_no_reactions,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.highlightColor,
+                      : ListView(
+                          controller: scrollController,
+                          padding: const EdgeInsets.fromLTRB(
+                            kDefaultPadding,
+                            kDefaultPadding * 0.75,
+                            kDefaultPadding,
+                            kDefaultPadding,
                           ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    )
-                  : ListView(
-                      controller: scrollController,
-                      padding: const EdgeInsets.fromLTRB(
-                        kDefaultPadding,
-                        kDefaultPadding * 0.75,
-                        kDefaultPadding,
-                        kDefaultPadding,
-                      ),
-                      children: [
-                        ...state.activeReactions.map(
-                          (r) => ReactionCard(
-                            reaction: r,
-                            onFix: () {
-                              cubit.markFixed(r);
-                              Navigator.of(context).pop();
-                              onFixWithAi(
-                                t.ask_ai_prefill_fix(
-                                  index: r.paragraphIndex + 1,
-                                  comment: r.comment,
-                                ),
-                              );
-                            },
-                            onIgnore: () => cubit.ignore(r),
-                          ),
-                        ),
-                        if (state.resolvedReactions.isNotEmpty) ...[
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: kDefaultPadding / 2,
+                          children: [
+                            ...state.activeReactions.map(
+                              (r) => ReactionCard(
+                                reaction: r,
+                                onFix: () {
+                                  cubit.markFixed(r);
+                                  Navigator.of(context).pop();
+                                  onFixWithAi(
+                                    t.ask_ai_prefill_fix(
+                                      index: r.paragraphIndex + 1,
+                                      comment: r.comment,
+                                    ),
+                                  );
+                                },
+                                onIgnore: () => cubit.ignore(r),
+                              ),
                             ),
-                            child: Row(
+                            if (state.resolvedReactions.isNotEmpty) ...[
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: kDefaultPadding / 2,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Divider(
+                                        height: 1,
+                                        thickness: 0.5,
+                                        color: theme.dividerColor,
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: kDefaultPadding / 2,
+                                      ),
+                                      child: Text(
+                                        t.second_reader_resolved(
+                                          count: state.resolvedReactions.length,
+                                        ),
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                              color: theme.highlightColor,
+                                            ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: Divider(
+                                        height: 1,
+                                        thickness: 0.5,
+                                        color: theme.dividerColor,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              ...state.resolvedReactions.map(
+                                (r) => ReactionCard(
+                                  reaction: r,
+                                  onFix: () => cubit.markFixed(r),
+                                  onIgnore: () => cubit.ignore(r),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                ),
+                // Persona footer
+                capped(
+                  0.4,
+                  SingleChildScrollView(
+                    child: Container(
+                      padding: EdgeInsets.fromLTRB(
+                        kDefaultPadding,
+                        kDefaultPadding,
+                        kDefaultPadding / 2,
+                        MediaQuery.of(context).padding.bottom,
+                      ),
+                      decoration: BoxDecoration(
+                        color: theme.cardColor,
+                        border: Border(
+                          top: BorderSide(
+                            color: theme.dividerColor,
+                            width: 0.5,
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          CommonThumbnail(
+                            image: persona.imageUrl,
+                            width: 58,
+                            isRound: true,
+                            radius: 29,
+                          ),
+                          const SizedBox(width: kDefaultPadding / 2 + 2),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Expanded(
-                                  child: Divider(
-                                    height: 1,
-                                    thickness: 0.5,
-                                    color: theme.dividerColor,
+                                Text(
+                                  persona.name,
+                                  style: theme.textTheme.labelLarge?.copyWith(
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: kDefaultPadding / 2,
-                                  ),
-                                  child: Text(
-                                    t.second_reader_resolved(
-                                      count: state.resolvedReactions.length,
-                                    ),
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      color: theme.highlightColor,
-                                    ),
+                                const SizedBox(height: kDefaultPadding / 4 - 4),
+                                Text(
+                                  persona.role,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: theme.primaryColor,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                                Expanded(
-                                  child: Divider(
-                                    height: 1,
-                                    thickness: 0.5,
-                                    color: theme.dividerColor,
+                                const SizedBox(height: kDefaultPadding / 4 - 2),
+                                Text(
+                                  persona.description,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.highlightColor,
+                                    height: 1.4,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          ...state.resolvedReactions.map(
-                            (r) => ReactionCard(
-                              reaction: r,
-                              onFix: () => cubit.markFixed(r),
-                              onIgnore: () => cubit.ignore(r),
+                          TextButton(
+                            onPressed: cubit.switchToPicker,
+                            style: TextButton.styleFrom(
+                              backgroundColor: theme.scaffoldBackgroundColor,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: kDefaultPadding / 2,
+                              ),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            child: Text(
+                              t.second_reader_switch,
+                              style: TextStyle(
+                                color: theme.highlightColor,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                              ),
                             ),
                           ),
                         ],
-                      ],
+                      ),
                     ),
-            ),
-            // Persona footer
-            Flexible(
-              flex: isDesktopPlatform ? 1 : 0,
-              child: SingleChildScrollView(
-                child: Container(
-                  padding: EdgeInsets.fromLTRB(
-                    kDefaultPadding,
-                    kDefaultPadding,
-                    kDefaultPadding / 2,
-                    MediaQuery.of(context).padding.bottom,
-                  ),
-                  decoration: BoxDecoration(
-                    color: theme.cardColor,
-                    border: Border(
-                      top: BorderSide(color: theme.dividerColor, width: 0.5),
-                    ),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      CommonThumbnail(
-                        image: persona.imageUrl,
-                        width: 58,
-                        isRound: true,
-                        radius: 29,
-                      ),
-                      const SizedBox(width: kDefaultPadding / 2 + 2),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              persona.name,
-                              style: theme.textTheme.labelLarge?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: kDefaultPadding / 4 - 4),
-                            Text(
-                              persona.role,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.primaryColor,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: kDefaultPadding / 4 - 2),
-                            Text(
-                              persona.description,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.highlightColor,
-                                height: 1.4,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: cubit.switchToPicker,
-                        style: TextButton.styleFrom(
-                          backgroundColor: theme.scaffoldBackgroundColor,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: kDefaultPadding / 2,
-                          ),
-                          visualDensity: VisualDensity.compact,
-                        ),
-                        child: Text(
-                          t.second_reader_switch,
-                          style: TextStyle(
-                            color: theme.highlightColor,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                    ],
                   ),
                 ),
-              ),
-            ),
-          ],
+              ],
+            );
+          },
         );
       },
     );

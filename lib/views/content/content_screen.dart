@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
@@ -11,6 +12,14 @@ import 'widgets/content_states.dart';
 import 'widgets/filter_row.dart';
 import 'widgets/note_card.dart';
 import 'widgets/scheduled_note_card.dart';
+
+// Not `isDesktopPlatform`: this one can be overridden in widget tests.
+bool get _isDesktop => switch (defaultTargetPlatform) {
+  TargetPlatform.macOS ||
+  TargetPlatform.windows ||
+  TargetPlatform.linux => true,
+  _ => false,
+};
 
 class ContentScreen extends StatelessWidget {
   const ContentScreen({
@@ -70,23 +79,9 @@ class _ContentView extends StatelessWidget {
                       child: Text(context.t.desktopContentMayBeIncomplete),
                     ),
                   ),
-                if (isDesktopPlatform && state.status == ContentStatus.error)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(context.t.desktopContentLoadError),
-                          ),
-                          TextButton(
-                            onPressed: () =>
-                                context.read<ContentCubit>().refresh(),
-                            child: Text(context.t.sub_retry),
-                          ),
-                        ],
-                      ),
-                    ),
+                if (_isDesktop && state.status == ContentStatus.error)
+                  _ContentErrorRow(
+                    onRetry: () => context.read<ContentCubit>().refresh(),
                   ),
                 if (state.isLoading &&
                     (state.tab == ContentTab.notes
@@ -97,6 +92,14 @@ class _ContentView extends StatelessWidget {
                   ContentEmptyState(state: state)
                 else if (!_isEmpty(state))
                   _ContentList(state: state),
+                // Below the list on phones: that is where a failed "load more"
+                // leaves the reader.
+                if (!_isDesktop && state.status == ContentStatus.error)
+                  _ContentErrorRow(
+                    onRetry: () => _canResume(state)
+                        ? context.read<ContentCubit>().loadMore()
+                        : context.read<ContentCubit>().refresh(),
+                  ),
               ],
               SliverToBoxAdapter(
                 child: SizedBox(height: insets?.bottomInset ?? 100),
@@ -119,6 +122,35 @@ class _ContentView extends StatelessWidget {
           : state.visibleNotes.isEmpty;
     }
     return state.visibleArticles.isEmpty;
+  }
+
+  /// Whether a retry can page on from the items already shown, which
+  /// `refresh` would clear on phones.
+  bool _canResume(ContentState state) {
+    if (!state.hasMore) return false;
+    if (state.tab == ContentTab.articles) return state.articles.isNotEmpty;
+    return state.noteFilter != ContentNoteFilter.scheduled &&
+        state.notes.isNotEmpty;
+  }
+}
+
+class _ContentErrorRow extends StatelessWidget {
+  const _ContentErrorRow({required this.onRetry});
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Expanded(child: Text(context.t.desktopContentLoadError)),
+            TextButton(onPressed: onRetry, child: Text(context.t.sub_retry)),
+          ],
+        ),
+      ),
+    );
   }
 }
 

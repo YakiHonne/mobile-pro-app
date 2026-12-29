@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -5,6 +8,16 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/identity_models.dart';
 import '../../utils/utils.dart';
 import 'app_icon.dart';
+
+const _kMinInputWidth = 120.0;
+
+// Not `isDesktopPlatform`: this one can be overridden in widget tests.
+bool get _isDesktop => switch (defaultTargetPlatform) {
+  TargetPlatform.macOS ||
+  TargetPlatform.windows ||
+  TargetPlatform.linux => true,
+  _ => false,
+};
 
 /// A bordered card field: label above the value, everything inline. Used for
 /// every row of the edit-profile form and for identity onboarding, so a plain
@@ -125,43 +138,65 @@ class IdentityField extends StatelessWidget {
                 AppIcon(prefixIcon!, size: 18, color: theme.highlightColor),
                 const SizedBox(width: kDefaultPadding / 4),
               ],
-              if (prefix != null)
-                Flexible(
-                  child: Text(
-                    prefix!,
-                    style: affix,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
               Expanded(
-                child: TextField(
-                  controller: controller,
-                  // A name field must not be "corrected"; prose fields want it.
-                  autocorrect: capitalize,
-                  readOnly: isReadOnly,
-                  maxLines: maxLines,
-                  textCapitalization: capitalize
-                      ? TextCapitalization.sentences
-                      : TextCapitalization.none,
-                  style: theme.textTheme.bodyLarge,
-                  decoration: InputDecoration(
-                    hintText: hint,
-                    isDense: true,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                  ),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final width = constraints.maxWidth;
+                    final affixMaxWidth = math.max(
+                      width - _kMinInputWidth,
+                      width / 2,
+                    );
+                    Widget affixText(String text) {
+                      final child = Text(
+                        text,
+                        style: affix,
+                        overflow: TextOverflow.ellipsis,
+                      );
+                      return _isDesktop
+                          ? Flexible(child: child)
+                          : ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: affixMaxWidth,
+                              ),
+                              child: child,
+                            );
+                    }
+
+                    return Row(
+                      crossAxisAlignment: maxLines > 1
+                          ? CrossAxisAlignment.start
+                          : CrossAxisAlignment.center,
+                      children: [
+                        if (prefix != null) affixText(prefix!),
+                        Expanded(
+                          child: TextField(
+                            controller: controller,
+                            // A name field must not be "corrected"; prose fields want it.
+                            autocorrect: capitalize,
+                            readOnly: isReadOnly,
+                            maxLines: maxLines,
+                            textCapitalization: capitalize
+                                ? TextCapitalization.sentences
+                                : TextCapitalization.none,
+                            style: theme.textTheme.bodyLarge,
+                            decoration: InputDecoration(
+                              hintText: hint,
+                              isDense: true,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 8,
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (suffix != null) affixText(suffix!),
+                      ],
+                    );
+                  },
                 ),
               ),
-              if (suffix != null)
-                Flexible(
-                  child: Text(
-                    suffix!,
-                    style: affix,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
               if (trailing != null) ...[
                 const SizedBox(width: kDefaultPadding / 4),
                 trailing!,
