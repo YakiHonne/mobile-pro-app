@@ -71,8 +71,7 @@ class HttpFunctionsRepository {
             connectTimeout: _kConnectTimeout,
             receiveTimeout: _kReceiveTimeout,
             sendTimeout: _kSendTimeout,
-            headers:
-                headers ?? {'yakihonne-api-key': dotenv.env['YAKIPRO_API_KEY']},
+            headers: headers,
           ),
         );
 
@@ -309,7 +308,6 @@ class HttpFunctionsRepository {
             receiveTimeout: _kReceiveTimeout,
             sendTimeout: _kSendTimeout,
             headers: {
-              'yakihonne-api-key': dotenv.env['YAKIPRO_API_KEY']!,
               'user-agent': 'YakiPro-Flutter',
               'accept-encoding': 'gzip',
             },
@@ -771,17 +769,23 @@ class HttpFunctionsRepository {
   static Stream<Map<String, dynamic>> yakiProLightningPaymentStream(
     String pubkey,
   ) async* {
-    final dio = await getYakiProDio();
-    // The stream idles until the payment lands, so the shared receive timeout
-    // would kill it; connect stays bounded.
-    final response = await dio.get<ResponseBody>(
-      '/api/lightning/payment-stream/$pubkey',
-      options: Options(
-        responseType: ResponseType.stream,
-        receiveTimeout: Duration.zero,
-      ),
-    );
-    yield* parseSseJsonEvents(response.data!.stream);
+    final cancelToken = CancelToken();
+    try {
+      final dio = await getYakiProDio();
+      // The stream idles until the payment lands, so the shared receive timeout
+      // would kill it; connect stays bounded.
+      final response = await dio.get<ResponseBody>(
+        '/api/lightning/payment-stream/$pubkey',
+        options: Options(
+          responseType: ResponseType.stream,
+          receiveTimeout: Duration.zero,
+        ),
+        cancelToken: cancelToken,
+      );
+      yield* parseSseJsonEvents(response.data!.stream);
+    } finally {
+      cancelToken.cancel();
+    }
   }
 
   // -- Creator payment history --

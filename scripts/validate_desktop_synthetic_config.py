@@ -10,7 +10,6 @@ import sys
 FIXTURE = Path(__file__).resolve().parent.parent / 'test/fixtures/desktop_synthetic_config.txt'
 EXPECTED = {
     'YAKIPRO_API_URL': 'https://example.invalid',
-    'YAKIPRO_API_KEY': 'synthetic-placeholder',
     'YAKIPRO_CHECKER_PUBKEY': 'synthetic-placeholder',
     'YAKIPRO_BLOSSOM_SERVER': 'https://example.invalid',
     'YAKIPRO_GATEWAY_PUBKEY': 'synthetic-placeholder',

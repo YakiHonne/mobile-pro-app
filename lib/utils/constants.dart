@@ -14,7 +14,6 @@ import 'utils.dart';
 // ==================================================
 
 String get yakiProApiUrl => dotenv.env['YAKIPRO_API_URL']!;
-String get yakiProApiKey => dotenv.env['YAKIPRO_API_KEY']!;
 String get yakiProCheckerPubkey => dotenv.env['YAKIPRO_CHECKER_PUBKEY']!;
 String get yakiProBlossomServer => dotenv.env['YAKIPRO_BLOSSOM_SERVER']!;
 String get yakiProGatewayPubkey => dotenv.env['YAKIPRO_GATEWAY_PUBKEY']!;
