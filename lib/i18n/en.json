@@ -745,6 +745,7 @@
   "onboarding_override_desc": "Your profile currently uses {{current}}. Unchecking keeps your profile as it is — the name is still claimed on your account.",
   "onboarding_wallet_taken": "That name is already taken for a wallet. Try another one.",
   "onboarding_claim_failed": "That didn't go through. Try again.",
+  "onboarding_wallet_uncertain": "The wallet may already have been created, so it can't be tried again here. Clear the Lightning address to continue without it.",
   "onboarding_wallet_unreadable": "The wallet was set up but the response couldn't be read. Try again.",
   "onboarding_validate": "Validate",
   "onboarding_status_available": "Available",

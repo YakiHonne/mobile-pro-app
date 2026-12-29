@@ -739,6 +739,7 @@
   "onboarding_override_desc": "Seu perfil usa atualmente {{current}}. Desmarcar mantém seu perfil como está — o nome continua reivindicado na sua conta.",
   "onboarding_wallet_taken": "Esse nome já está em uso para uma carteira. Tente outro.",
   "onboarding_claim_failed": "Não deu certo. Tente novamente.",
+  "onboarding_wallet_uncertain": "A carteira pode já ter sido criada, por isso não é possível tentar novamente aqui. Apague o endereço Lightning para continuar sem ela.",
   "onboarding_wallet_unreadable": "A carteira foi configurada, mas não foi possível ler a resposta. Tente novamente.",
   "onboarding_validate": "Validar",
   "onboarding_status_available": "Disponível",

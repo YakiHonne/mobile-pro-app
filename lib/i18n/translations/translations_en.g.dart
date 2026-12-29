@@ -2279,6 +2279,9 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// en: 'That didn't go through. Try again.'
 	String get onboarding_claim_failed => 'That didn\'t go through. Try again.';
 
+	/// en: 'The wallet may already have been created, so it can't be tried again here. Clear the Lightning address to continue without it.'
+	String get onboarding_wallet_uncertain => 'The wallet may already have been created, so it can\'t be tried again here. Clear the Lightning address to continue without it.';
+
 	/// en: 'The wallet was set up but the response couldn't be read. Try again.'
 	String get onboarding_wallet_unreadable => 'The wallet was set up but the response couldn\'t be read. Try again.';
 
@@ -4566,6 +4569,7 @@ extension on Translations {
 			'onboarding_override_desc' => ({required Object current}) => 'Your profile currently uses ${current}. Unchecking keeps your profile as it is — the name is still claimed on your account.',
 			'onboarding_wallet_taken' => 'That name is already taken for a wallet. Try another one.',
 			'onboarding_claim_failed' => 'That didn\'t go through. Try again.',
+			'onboarding_wallet_uncertain' => 'The wallet may already have been created, so it can\'t be tried again here. Clear the Lightning address to continue without it.',
 			'onboarding_wallet_unreadable' => 'The wallet was set up but the response couldn\'t be read. Try again.',
 			'onboarding_validate' => 'Validate',
 			'onboarding_status_available' => 'Available',
@@ -4843,9 +4847,9 @@ extension on Translations {
 			'desktopWorkspace' => 'Workspace',
 			'desktopCloseGuide' => 'Close writing guide',
 			'desktopOpenGuide' => 'Open writing guide',
-			'desktopResizePanes' => 'Resize panes',
 			_ => null,
 		} ?? switch (path) {
+			'desktopResizePanes' => 'Resize panes',
 			'desktopPixels' => ({required Object count}) => '${count} pixels',
 			'desktopRefreshContent' => 'Refresh content',
 			'addZapGoal' => 'Add a zap goal',

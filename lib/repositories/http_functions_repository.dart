@@ -920,8 +920,17 @@ class HttpFunctionsRepository {
   /// through but the body did not parse". Only the former means the name is
   /// unusable — a 2xx we cannot read must not be reported as a taken name,
   /// since the wallet may well have been created.
+  ///
+  /// [refused] is the strict form: the server answered no, so nothing was
+  /// created. A timeout or a 5xx is [rejected] but not [refused].
   static Future<
-    ({String? lightningAddress, String? nwc, String? reason, bool rejected})
+    ({
+      String? lightningAddress,
+      String? nwc,
+      String? reason,
+      bool rejected,
+      bool refused,
+    })
   >
   createLightningWallet(String name) async {
     try {
@@ -936,12 +945,20 @@ class HttpFunctionsRepository {
           nwc: data['connectionSecret'].toString(),
           reason: null,
           rejected: false,
+          refused: false,
         );
       }
       lg.i('[wallet] unreadable success body');
-      return (lightningAddress: null, nwc: null, reason: null, rejected: false);
+      return (
+        lightningAddress: null,
+        nwc: null,
+        reason: null,
+        rejected: false,
+        refused: false,
+      );
     } on DioException catch (ex) {
       final data = ex.response?.data;
+      final status = ex.response?.statusCode ?? 0;
       lg.i('[wallet] create failed');
       final reason = data is Map ? data['reason']?.toString() : null;
       return (
@@ -949,6 +966,7 @@ class HttpFunctionsRepository {
         nwc: null,
         reason: reason,
         rejected: true,
+        refused: status >= 400 && status < 500 && status != 408,
       );
     }
   }

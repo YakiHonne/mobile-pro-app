@@ -983,6 +983,7 @@
   "onboarding_override_desc": "Tu perfil usa actualmente {{current}}. Si lo desmarcas, tu perfil se mantiene como está: el nombre sigue reclamado en tu cuenta.",
   "onboarding_wallet_taken": "Ese nombre ya está ocupado para una cartera. Prueba con otro.",
   "onboarding_claim_failed": "No se ha podido completar. Inténtalo de nuevo.",
+  "onboarding_wallet_uncertain": "Es posible que la cartera ya se haya creado, así que no se puede volver a intentar aquí. Borra la dirección Lightning para continuar sin ella.",
   "onboarding_wallet_unreadable": "La cartera se configuró, pero no se pudo leer la respuesta. Inténtalo de nuevo.",
   "onboarding_validate": "Validar",
   "onboarding_status_available": "Disponible",

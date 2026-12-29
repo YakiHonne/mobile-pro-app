@@ -739,6 +739,7 @@
   "onboarding_override_desc": "Il tuo profilo attualmente usa {{current}}. Deselezionando manterrai il profilo così com'è — il nome resta comunque rivendicato sul tuo account.",
   "onboarding_wallet_taken": "Quel nome è già stato preso per un portafoglio. Provane un altro.",
   "onboarding_claim_failed": "Non ha funzionato. Riprova.",
+  "onboarding_wallet_uncertain": "Il portafoglio potrebbe essere già stato creato, quindi non puoi riprovare qui. Cancella l'indirizzo Lightning per continuare senza.",
   "onboarding_wallet_unreadable": "Il portafoglio è stato configurato ma non è stato possibile leggere la risposta. Riprova.",
   "onboarding_validate": "Convalida",
   "onboarding_status_available": "Disponibile",

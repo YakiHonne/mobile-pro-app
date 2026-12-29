@@ -1023,6 +1023,7 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String onboarding_override_desc({required Object current}) => '你的资料当前使用 ${current}。取消勾选将保持资料不变——该名称仍会认领到你的账户。';
 	@override String get onboarding_wallet_taken => '该名称的钱包已被占用，请换一个。';
 	@override String get onboarding_claim_failed => '操作未成功，请重试。';
+	@override String get onboarding_wallet_uncertain => '钱包可能已经创建，因此无法在此重试。清空闪电地址即可在没有钱包的情况下继续。';
 	@override String get onboarding_wallet_unreadable => '钱包已创建，但无法读取返回结果，请重试。';
 	@override String get onboarding_validate => '验证';
 	@override String get onboarding_status_available => '可用';
@@ -2291,6 +2292,7 @@ extension on TranslationsZh {
 			'onboarding_override_desc' => ({required Object current}) => '你的资料当前使用 ${current}。取消勾选将保持资料不变——该名称仍会认领到你的账户。',
 			'onboarding_wallet_taken' => '该名称的钱包已被占用，请换一个。',
 			'onboarding_claim_failed' => '操作未成功，请重试。',
+			'onboarding_wallet_uncertain' => '钱包可能已经创建，因此无法在此重试。清空闪电地址即可在没有钱包的情况下继续。',
 			'onboarding_wallet_unreadable' => '钱包已创建，但无法读取返回结果，请重试。',
 			'onboarding_validate' => '验证',
 			'onboarding_status_available' => '可用',
@@ -2330,9 +2332,9 @@ extension on TranslationsZh {
 			'desktopWorkspace' => '工作区',
 			'desktopCloseGuide' => '关闭写作指南',
 			'desktopOpenGuide' => '打开写作指南',
-			'desktopResizePanes' => '调整窗格大小',
 			_ => null,
 		} ?? switch (path) {
+			'desktopResizePanes' => '调整窗格大小',
 			'desktopPixels' => ({required Object count}) => '${count} 像素',
 			'desktopRefreshContent' => '刷新内容',
 			'addZapGoal' => '添加打赏目标',

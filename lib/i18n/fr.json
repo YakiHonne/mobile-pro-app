@@ -983,6 +983,7 @@
   "onboarding_override_desc": "Votre profil utilise actuellement {{current}}. Si vous décochez, votre profil reste inchangé — le nom est tout de même réservé sur votre compte.",
   "onboarding_wallet_taken": "Ce nom est déjà pris pour un portefeuille. Essayez-en un autre.",
   "onboarding_claim_failed": "Cela n'a pas fonctionné. Réessayez.",
+  "onboarding_wallet_uncertain": "Le portefeuille a peut-être déjà été créé, vous ne pouvez donc pas réessayer ici. Effacez l'adresse Lightning pour continuer sans.",
   "onboarding_wallet_unreadable": "Le portefeuille a été créé mais la réponse n'a pas pu être lue. Réessayez.",
   "onboarding_validate": "Valider",
   "onboarding_status_available": "Disponible",

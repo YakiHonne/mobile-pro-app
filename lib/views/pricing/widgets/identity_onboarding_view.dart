@@ -94,7 +94,11 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
   bool _lnDetached = false;
 
   bool _saving = false;
+
+  /// A wallet may exist without us knowing it. Never cleared by an edit, so no
+  /// second one can be created here; leaving the field blank still works.
   bool _walletUncertain = false;
+  final Set<_Row> _failedChecks = {};
   late final Object? _ownerSigner;
   late final String _ownerPubkey;
 
@@ -155,9 +159,15 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
 
   bool get _nameValid => isValidUsername(_name);
 
+  /// A row that is already ours creates nothing, so it never blocks.
+  bool get _isWalletBlocked =>
+      _walletUncertain &&
+      _lnName.isNotEmpty &&
+      _lnStatus != AddressStatus.alreadySet;
+
   bool get _canClaim =>
       !_saving &&
-      !_walletUncertain &&
+      !_isWalletBlocked &&
       _sameOwner &&
       !_checking &&
       _nameValid &&
@@ -276,6 +286,7 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
   /// NIP-05 field never costs a username or wallet lookup.
   void _schedule(_Row row) {
     _debounce[row]?.cancel();
+    _failedChecks.remove(row);
     if (_valueOf(row).isEmpty) {
       // Nothing to look up; drop any in-flight result for this row.
       _seq[row] = (_seq[row] ?? 0) + 1;
@@ -312,13 +323,36 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
     }
   }
 
+  void _retryChecks() {
+    setState(() => _error = '');
+    for (final row in [..._failedChecks]) {
+      _check(row);
+    }
+  }
+
+  Future<IdentityWallet> _createWallet(String name) async {
+    if (widget.services case final services?) {
+      return services.createWallet(name);
+    }
+    final wallet = await HttpFunctionsRepository.createLightningWallet(name);
+    return (
+      lightningAddress: wallet.lightningAddress,
+      nwc: wallet.nwc,
+      reason: wallet.reason,
+      rejected: wallet.refused,
+    );
+  }
+
   Future<void> _check(_Row row) async {
     final name = _valueOf(row);
     if (name.isEmpty || !_sameOwner) return;
     final seq = (_seq[row] ?? 0) + 1;
     _seq[row] = seq;
 
-    setState(() => _setStatus(row, AddressStatus.checking));
+    setState(() {
+      _failedChecks.remove(row);
+      _setStatus(row, AddressStatus.checking);
+    });
 
     late final IdentityAvailability result;
     try {
@@ -345,6 +379,7 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
     } catch (_) {
       if (mounted && _sameOwner && seq == _seq[row] && _valueOf(row) == name) {
         setState(() {
+          _failedChecks.add(row);
           _setStatus(row, AddressStatus.unchecked);
           _error = t.onboarding_claim_failed;
         });
@@ -395,18 +430,23 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
         lud16 = _lnAddress;
       } else if (_lnName.isNotEmpty) {
         _walletUncertain = true;
-        final wallet =
-            await (widget.services?.createWallet ??
-                HttpFunctionsRepository.createLightningWallet)(_lnName);
+        final wallet = await _createWallet(_lnName);
         // Keep the returned credential accessible even if storage or a later step fails.
         if (wallet.nwc != null && wallet.nwc!.isNotEmpty && mounted) {
           setState(() => _nwc = wallet.nwc!);
         }
         if (wallet.nwc == null || wallet.nwc!.isEmpty) {
           _requireOwner();
+          if (wallet.rejected) {
+            _walletUncertain = false;
+            _fail(() {
+              if (wallet.reason != null) _lnStatus = AddressStatus.taken;
+            }, wallet.reason);
+            return;
+          }
           // A failed response may follow a committed creation. Do not assert
           // that the name is taken or issue another create from this screen.
-          _fail(() {}, t.onboarding_claim_failed);
+          _fail(() {}, t.onboarding_wallet_uncertain);
           return;
         }
 
@@ -807,6 +847,21 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
             style: const TextStyle(color: Colors.red, fontSize: 12),
           ),
         ],
+        if (_failedChecks.isNotEmpty && !_checking && !_saving)
+          TextButton(
+            onPressed: _retryChecks,
+            child: Text(context.t.checkout_retry),
+          ),
+        if (_isWalletBlocked &&
+            !_saving &&
+            _error != context.t.onboarding_wallet_uncertain) ...[
+          const SizedBox(height: kDefaultPadding / 2),
+          Text(
+            context.t.onboarding_wallet_uncertain,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
         if (_nwc.isNotEmpty && _sameOwner) ...[
           const SizedBox(height: kDefaultPadding / 2),
           KeyRow(
@@ -874,25 +929,14 @@ class _IdentityOnboardingViewState extends State<IdentityOnboardingView> {
           if (widget.onSkip != null && !_saving) ...[
             const SizedBox(height: kDefaultPadding / 4),
             GestureDetector(
-              onTap: () async {
+              onTap: () {
                 if (!_sameOwner) return;
-                setState(() {
-                  _saving = true;
-                  _error = '';
-                });
-                try {
-                  await (widget.services?.markOnboarded ??
-                      HttpFunctionsRepository.yakiProMarkOnboarded)();
-                  _requireOwner();
-                  widget.onSkip!();
-                } catch (_) {
-                  if (mounted) {
-                    setState(() {
-                      _saving = false;
-                      _error = t.onboarding_claim_failed;
-                    });
-                  }
-                }
+                unawaited(
+                  (widget.services?.markOnboarded ??
+                          HttpFunctionsRepository.yakiProMarkOnboarded)()
+                      .catchError((_) {}),
+                );
+                widget.onSkip!();
               },
               behavior: HitTestBehavior.translucent,
               child: Container(

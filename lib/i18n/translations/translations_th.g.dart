@@ -779,6 +779,7 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String onboarding_override_desc({required Object current}) => 'ปัจจุบันโปรไฟล์ของคุณใช้ ${current} การไม่เลือกจะทำให้โปรไฟล์ของคุณคงเดิม — ชื่อยังคงถูกจองไว้ในบัญชีของคุณ';
 	@override String get onboarding_wallet_taken => 'ชื่อนั้นถูกใช้สำหรับกระเป๋าเงินแล้ว ลองชื่ออื่น';
 	@override String get onboarding_claim_failed => 'ดำเนินการไม่สำเร็จ ลองอีกครั้ง';
+	@override String get onboarding_wallet_uncertain => 'กระเป๋าเงินอาจถูกสร้างไปแล้ว จึงลองอีกครั้งที่นี่ไม่ได้ ลบที่อยู่ Lightning เพื่อดำเนินการต่อโดยไม่มีกระเป๋าเงิน';
 	@override String get onboarding_wallet_unreadable => 'ตั้งค่ากระเป๋าเงินแล้วแต่ไม่สามารถอ่านการตอบกลับได้ ลองอีกครั้ง';
 	@override String get onboarding_validate => 'ตรวจสอบ';
 	@override String get onboarding_status_available => 'ว่าง';
@@ -2047,6 +2048,7 @@ extension on TranslationsTh {
 			'onboarding_override_desc' => ({required Object current}) => 'ปัจจุบันโปรไฟล์ของคุณใช้ ${current} การไม่เลือกจะทำให้โปรไฟล์ของคุณคงเดิม — ชื่อยังคงถูกจองไว้ในบัญชีของคุณ',
 			'onboarding_wallet_taken' => 'ชื่อนั้นถูกใช้สำหรับกระเป๋าเงินแล้ว ลองชื่ออื่น',
 			'onboarding_claim_failed' => 'ดำเนินการไม่สำเร็จ ลองอีกครั้ง',
+			'onboarding_wallet_uncertain' => 'กระเป๋าเงินอาจถูกสร้างไปแล้ว จึงลองอีกครั้งที่นี่ไม่ได้ ลบที่อยู่ Lightning เพื่อดำเนินการต่อโดยไม่มีกระเป๋าเงิน',
 			'onboarding_wallet_unreadable' => 'ตั้งค่ากระเป๋าเงินแล้วแต่ไม่สามารถอ่านการตอบกลับได้ ลองอีกครั้ง',
 			'onboarding_validate' => 'ตรวจสอบ',
 			'onboarding_status_available' => 'ว่าง',
@@ -2330,9 +2332,9 @@ extension on TranslationsTh {
 			'storage_failure_still' => 'ยังเปิดไม่ได้ รีสตาร์ทโทรศัพท์ แล้วลองอีกครั้ง',
 			'storage_failure_not_removed' => 'นำบัญชีออกไม่ได้ รีสตาร์ทโทรศัพท์ แล้วลองอีกครั้ง',
 			'storage_failure_retry' => 'ลองอีกครั้ง',
-			'storage_failure_remove' => 'นำบัญชีออก',
 			_ => null,
 		} ?? switch (path) {
+			'storage_failure_remove' => 'นำบัญชีออก',
 			'storage_failure_confirm_title' => 'นำบัญชีออกจากโทรศัพท์เครื่องนี้หรือไม่',
 			'storage_failure_confirm_desc' => 'คีย์ที่บันทึกไว้และการเชื่อมต่อกระเป๋าเงินจะถูกลบออกจากโทรศัพท์เครื่องนี้ และไม่สามารถย้อนกลับได้',
 			'storage_failure_confirm_backup' => 'หากคุณเข้าสู่ระบบด้วยคีย์ส่วนตัวและไม่มีข้อมูลสำรอง คุณจะเข้าถึงบัญชีนี้ไม่ได้อีกเลย',

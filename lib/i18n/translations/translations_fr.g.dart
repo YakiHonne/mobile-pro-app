@@ -1023,6 +1023,7 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String onboarding_override_desc({required Object current}) => 'Votre profil utilise actuellement ${current}. Si vous décochez, votre profil reste inchangé — le nom est tout de même réservé sur votre compte.';
 	@override String get onboarding_wallet_taken => 'Ce nom est déjà pris pour un portefeuille. Essayez-en un autre.';
 	@override String get onboarding_claim_failed => 'Cela n\'a pas fonctionné. Réessayez.';
+	@override String get onboarding_wallet_uncertain => 'Le portefeuille a peut-être déjà été créé, vous ne pouvez donc pas réessayer ici. Effacez l\'adresse Lightning pour continuer sans.';
 	@override String get onboarding_wallet_unreadable => 'Le portefeuille a été créé mais la réponse n\'a pas pu être lue. Réessayez.';
 	@override String get onboarding_validate => 'Valider';
 	@override String get onboarding_status_available => 'Disponible';
@@ -2291,6 +2292,7 @@ extension on TranslationsFr {
 			'onboarding_override_desc' => ({required Object current}) => 'Votre profil utilise actuellement ${current}. Si vous décochez, votre profil reste inchangé — le nom est tout de même réservé sur votre compte.',
 			'onboarding_wallet_taken' => 'Ce nom est déjà pris pour un portefeuille. Essayez-en un autre.',
 			'onboarding_claim_failed' => 'Cela n\'a pas fonctionné. Réessayez.',
+			'onboarding_wallet_uncertain' => 'Le portefeuille a peut-être déjà été créé, vous ne pouvez donc pas réessayer ici. Effacez l\'adresse Lightning pour continuer sans.',
 			'onboarding_wallet_unreadable' => 'Le portefeuille a été créé mais la réponse n\'a pas pu être lue. Réessayez.',
 			'onboarding_validate' => 'Valider',
 			'onboarding_status_available' => 'Disponible',
@@ -2330,9 +2332,9 @@ extension on TranslationsFr {
 			'desktopWorkspace' => 'Espace de travail',
 			'desktopCloseGuide' => 'Fermer le guide de rédaction',
 			'desktopOpenGuide' => 'Ouvrir le guide de rédaction',
-			'desktopResizePanes' => 'Redimensionner les volets',
 			_ => null,
 		} ?? switch (path) {
+			'desktopResizePanes' => 'Redimensionner les volets',
 			'desktopPixels' => ({required Object count}) => '${count} pixels',
 			'desktopRefreshContent' => 'Actualiser le contenu',
 			'addZapGoal' => 'Ajouter un objectif de zaps',

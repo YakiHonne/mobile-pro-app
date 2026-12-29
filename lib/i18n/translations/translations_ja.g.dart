@@ -1023,6 +1023,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String onboarding_override_desc({required Object current}) => '現在プロフィールでは ${current} を使用しています。チェックを外すとプロフィールはそのままですが、名前はアカウントに取得されます。';
 	@override String get onboarding_wallet_taken => 'その名前はウォレットで既に使われています。別の名前をお試しください。';
 	@override String get onboarding_claim_failed => 'うまくいきませんでした。もう一度お試しください。';
+	@override String get onboarding_wallet_uncertain => 'ウォレットは既に作成されている可能性があるため、ここでは再試行できません。ウォレットなしで続けるには、ライトニングアドレスを消去してください。';
 	@override String get onboarding_wallet_unreadable => 'ウォレットは作成されましたが、応答を読み取れませんでした。もう一度お試しください。';
 	@override String get onboarding_validate => '確認';
 	@override String get onboarding_status_available => '利用できます';
@@ -2291,6 +2292,7 @@ extension on TranslationsJa {
 			'onboarding_override_desc' => ({required Object current}) => '現在プロフィールでは ${current} を使用しています。チェックを外すとプロフィールはそのままですが、名前はアカウントに取得されます。',
 			'onboarding_wallet_taken' => 'その名前はウォレットで既に使われています。別の名前をお試しください。',
 			'onboarding_claim_failed' => 'うまくいきませんでした。もう一度お試しください。',
+			'onboarding_wallet_uncertain' => 'ウォレットは既に作成されている可能性があるため、ここでは再試行できません。ウォレットなしで続けるには、ライトニングアドレスを消去してください。',
 			'onboarding_wallet_unreadable' => 'ウォレットは作成されましたが、応答を読み取れませんでした。もう一度お試しください。',
 			'onboarding_validate' => '確認',
 			'onboarding_status_available' => '利用できます',
@@ -2330,9 +2332,9 @@ extension on TranslationsJa {
 			'desktopWorkspace' => 'ワークスペース',
 			'desktopCloseGuide' => '執筆ガイドを閉じる',
 			'desktopOpenGuide' => '執筆ガイドを開く',
-			'desktopResizePanes' => 'ペインのサイズを変更',
 			_ => null,
 		} ?? switch (path) {
+			'desktopResizePanes' => 'ペインのサイズを変更',
 			'desktopPixels' => ({required Object count}) => '${count} ピクセル',
 			'desktopRefreshContent' => 'コンテンツを更新',
 			'addZapGoal' => 'Zap目標を追加',

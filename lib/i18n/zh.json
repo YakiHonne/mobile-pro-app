@@ -983,6 +983,7 @@
   "onboarding_override_desc": "你的资料当前使用 {{current}}。取消勾选将保持资料不变——该名称仍会认领到你的账户。",
   "onboarding_wallet_taken": "该名称的钱包已被占用，请换一个。",
   "onboarding_claim_failed": "操作未成功，请重试。",
+  "onboarding_wallet_uncertain": "钱包可能已经创建，因此无法在此重试。清空闪电地址即可在没有钱包的情况下继续。",
   "onboarding_wallet_unreadable": "钱包已创建，但无法读取返回结果，请重试。",
   "onboarding_validate": "验证",
   "onboarding_status_available": "可用",

@@ -983,6 +983,7 @@
   "onboarding_override_desc": "現在プロフィールでは {{current}} を使用しています。チェックを外すとプロフィールはそのままですが、名前はアカウントに取得されます。",
   "onboarding_wallet_taken": "その名前はウォレットで既に使われています。別の名前をお試しください。",
   "onboarding_claim_failed": "うまくいきませんでした。もう一度お試しください。",
+  "onboarding_wallet_uncertain": "ウォレットは既に作成されている可能性があるため、ここでは再試行できません。ウォレットなしで続けるには、ライトニングアドレスを消去してください。",
   "onboarding_wallet_unreadable": "ウォレットは作成されましたが、応答を読み取れませんでした。もう一度お試しください。",
   "onboarding_validate": "確認",
   "onboarding_status_available": "利用できます",

@@ -1023,6 +1023,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String onboarding_override_desc({required Object current}) => 'Tu perfil usa actualmente ${current}. Si lo desmarcas, tu perfil se mantiene como está: el nombre sigue reclamado en tu cuenta.';
 	@override String get onboarding_wallet_taken => 'Ese nombre ya está ocupado para una cartera. Prueba con otro.';
 	@override String get onboarding_claim_failed => 'No se ha podido completar. Inténtalo de nuevo.';
+	@override String get onboarding_wallet_uncertain => 'Es posible que la cartera ya se haya creado, así que no se puede volver a intentar aquí. Borra la dirección Lightning para continuar sin ella.';
 	@override String get onboarding_wallet_unreadable => 'La cartera se configuró, pero no se pudo leer la respuesta. Inténtalo de nuevo.';
 	@override String get onboarding_validate => 'Validar';
 	@override String get onboarding_status_available => 'Disponible';
@@ -2291,6 +2292,7 @@ extension on TranslationsEs {
 			'onboarding_override_desc' => ({required Object current}) => 'Tu perfil usa actualmente ${current}. Si lo desmarcas, tu perfil se mantiene como está: el nombre sigue reclamado en tu cuenta.',
 			'onboarding_wallet_taken' => 'Ese nombre ya está ocupado para una cartera. Prueba con otro.',
 			'onboarding_claim_failed' => 'No se ha podido completar. Inténtalo de nuevo.',
+			'onboarding_wallet_uncertain' => 'Es posible que la cartera ya se haya creado, así que no se puede volver a intentar aquí. Borra la dirección Lightning para continuar sin ella.',
 			'onboarding_wallet_unreadable' => 'La cartera se configuró, pero no se pudo leer la respuesta. Inténtalo de nuevo.',
 			'onboarding_validate' => 'Validar',
 			'onboarding_status_available' => 'Disponible',
@@ -2330,9 +2332,9 @@ extension on TranslationsEs {
 			'desktopWorkspace' => 'Espacio de trabajo',
 			'desktopCloseGuide' => 'Cerrar guía de escritura',
 			'desktopOpenGuide' => 'Abrir guía de escritura',
-			'desktopResizePanes' => 'Cambiar tamaño de los paneles',
 			_ => null,
 		} ?? switch (path) {
+			'desktopResizePanes' => 'Cambiar tamaño de los paneles',
 			'desktopPixels' => ({required Object count}) => '${count} píxeles',
 			'desktopRefreshContent' => 'Actualizar contenido',
 			'addZapGoal' => 'Añadir una meta de zaps',

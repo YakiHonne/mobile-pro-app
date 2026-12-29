@@ -779,6 +779,7 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String onboarding_override_desc({required Object current}) => 'Il tuo profilo attualmente usa ${current}. Deselezionando manterrai il profilo così com\'è — il nome resta comunque rivendicato sul tuo account.';
 	@override String get onboarding_wallet_taken => 'Quel nome è già stato preso per un portafoglio. Provane un altro.';
 	@override String get onboarding_claim_failed => 'Non ha funzionato. Riprova.';
+	@override String get onboarding_wallet_uncertain => 'Il portafoglio potrebbe essere già stato creato, quindi non puoi riprovare qui. Cancella l\'indirizzo Lightning per continuare senza.';
 	@override String get onboarding_wallet_unreadable => 'Il portafoglio è stato configurato ma non è stato possibile leggere la risposta. Riprova.';
 	@override String get onboarding_validate => 'Convalida';
 	@override String get onboarding_status_available => 'Disponibile';
@@ -2047,6 +2048,7 @@ extension on TranslationsIt {
 			'onboarding_override_desc' => ({required Object current}) => 'Il tuo profilo attualmente usa ${current}. Deselezionando manterrai il profilo così com\'è — il nome resta comunque rivendicato sul tuo account.',
 			'onboarding_wallet_taken' => 'Quel nome è già stato preso per un portafoglio. Provane un altro.',
 			'onboarding_claim_failed' => 'Non ha funzionato. Riprova.',
+			'onboarding_wallet_uncertain' => 'Il portafoglio potrebbe essere già stato creato, quindi non puoi riprovare qui. Cancella l\'indirizzo Lightning per continuare senza.',
 			'onboarding_wallet_unreadable' => 'Il portafoglio è stato configurato ma non è stato possibile leggere la risposta. Riprova.',
 			'onboarding_validate' => 'Convalida',
 			'onboarding_status_available' => 'Disponibile',
@@ -2330,9 +2332,9 @@ extension on TranslationsIt {
 			'storage_failure_still' => 'Ancora impossibile aprirlo. Riavvia il telefono, poi riprova.',
 			'storage_failure_not_removed' => 'Non è stato possibile rimuovere l’account. Riavvia il telefono, poi riprova.',
 			'storage_failure_retry' => 'Riprova',
-			'storage_failure_remove' => 'Rimuovi account',
 			_ => null,
 		} ?? switch (path) {
+			'storage_failure_remove' => 'Rimuovi account',
 			'storage_failure_confirm_title' => 'Rimuovere l’account da questo telefono?',
 			'storage_failure_confirm_desc' => 'La chiave salvata e le connessioni dei portafogli verranno eliminate da questo telefono. L’operazione è irreversibile.',
 			'storage_failure_confirm_backup' => 'Se hai effettuato l’accesso con una chiave privata e non hai un backup, perderai per sempre l’accesso all’account.',

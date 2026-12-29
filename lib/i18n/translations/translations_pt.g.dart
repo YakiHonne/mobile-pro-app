@@ -779,6 +779,7 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String onboarding_override_desc({required Object current}) => 'Seu perfil usa atualmente ${current}. Desmarcar mantém seu perfil como está — o nome continua reivindicado na sua conta.';
 	@override String get onboarding_wallet_taken => 'Esse nome já está em uso para uma carteira. Tente outro.';
 	@override String get onboarding_claim_failed => 'Não deu certo. Tente novamente.';
+	@override String get onboarding_wallet_uncertain => 'A carteira pode já ter sido criada, por isso não é possível tentar novamente aqui. Apague o endereço Lightning para continuar sem ela.';
 	@override String get onboarding_wallet_unreadable => 'A carteira foi configurada, mas não foi possível ler a resposta. Tente novamente.';
 	@override String get onboarding_validate => 'Validar';
 	@override String get onboarding_status_available => 'Disponível';
@@ -2047,6 +2048,7 @@ extension on TranslationsPt {
 			'onboarding_override_desc' => ({required Object current}) => 'Seu perfil usa atualmente ${current}. Desmarcar mantém seu perfil como está — o nome continua reivindicado na sua conta.',
 			'onboarding_wallet_taken' => 'Esse nome já está em uso para uma carteira. Tente outro.',
 			'onboarding_claim_failed' => 'Não deu certo. Tente novamente.',
+			'onboarding_wallet_uncertain' => 'A carteira pode já ter sido criada, por isso não é possível tentar novamente aqui. Apague o endereço Lightning para continuar sem ela.',
 			'onboarding_wallet_unreadable' => 'A carteira foi configurada, mas não foi possível ler a resposta. Tente novamente.',
 			'onboarding_validate' => 'Validar',
 			'onboarding_status_available' => 'Disponível',
@@ -2330,9 +2332,9 @@ extension on TranslationsPt {
 			'storage_failure_still' => 'Ainda não foi possível abrir. Reinicie o telefone e tente novamente.',
 			'storage_failure_not_removed' => 'Não foi possível remover a conta. Reinicie o telefone e tente novamente.',
 			'storage_failure_retry' => 'Tentar novamente',
-			'storage_failure_remove' => 'Remover conta',
 			_ => null,
 		} ?? switch (path) {
+			'storage_failure_remove' => 'Remover conta',
 			'storage_failure_confirm_title' => 'Remover a conta deste telefone?',
 			'storage_failure_confirm_desc' => 'Sua chave salva e as conexões das carteiras serão excluídas deste telefone. Isso não pode ser desfeito.',
 			'storage_failure_confirm_backup' => 'Se você entrou com uma chave privada e não tem backup, perderá o acesso à conta para sempre.',
