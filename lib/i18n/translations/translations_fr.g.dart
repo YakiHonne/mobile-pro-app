@@ -1248,6 +1248,7 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_created => 'Votre communauté est prête';
 	@override String get cm_create_stopped => 'L’opération s’est arrêtée en cours. Touchez Créer la communauté pour reprendre là où elle en était.';
 	@override String get cm_create_refused => 'Ce relais ne vous permet pas de créer une communauté.';
+	@override String get cm_create_not_joined => 'Nous n’avons pas pu vous ajouter à ce relais, la communauté n’a donc pas été créée. Réessayez plus tard.';
 	@override String cm_sign_in_title({required Object relay}) => 'Se connecter à ${relay} ?';
 	@override String get cm_sign_in_desc => 'Ce relais demande qui vous êtes avant de vous laisser créer une communauté. Vous l’approuvez dans votre signataire.';
 	@override String get cm_sign_in => 'Se connecter';
@@ -2517,6 +2518,7 @@ extension on TranslationsFr {
 			'cm_created' => 'Votre communauté est prête',
 			'cm_create_stopped' => 'L’opération s’est arrêtée en cours. Touchez Créer la communauté pour reprendre là où elle en était.',
 			'cm_create_refused' => 'Ce relais ne vous permet pas de créer une communauté.',
+			'cm_create_not_joined' => 'Nous n’avons pas pu vous ajouter à ce relais, la communauté n’a donc pas été créée. Réessayez plus tard.',
 			'cm_sign_in_title' => ({required Object relay}) => 'Se connecter à ${relay} ?',
 			'cm_sign_in_desc' => 'Ce relais demande qui vous êtes avant de vous laisser créer une communauté. Vous l’approuvez dans votre signataire.',
 			'cm_sign_in' => 'Se connecter',

@@ -19,6 +19,9 @@ enum CreateCommunityResult {
   signInNeeded,
   notSigned,
 
+  /// The relay only lets its members create, and the creator is not one yet.
+  notJoined,
+
   /// The community is there, the subscription does not have it yet.
   plansNotUpdated,
 
@@ -44,6 +47,7 @@ class CreateRelayOption extends Equatable {
     this.isPremium = false,
     this.isFromCommunity = false,
     this.worksWithSubscriptions = false,
+    this.needsToJoin = false,
   });
 
   final String relay;
@@ -52,6 +56,9 @@ class CreateRelayOption extends Equatable {
   final bool isPremium;
   final bool isFromCommunity;
   final bool worksWithSubscriptions;
+
+  /// The plan includes this relay, but it does not list the creator yet.
+  final bool needsToJoin;
 
   String get host => GroupId('', relay).host;
 
@@ -70,6 +77,7 @@ class CreateRelayOption extends Equatable {
     CreateRelayAccess? access,
     bool? supportsSignIn,
     bool? isFromCommunity,
+    bool? needsToJoin,
   }) => CreateRelayOption(
     relay: relay,
     access: access ?? this.access,
@@ -77,6 +85,7 @@ class CreateRelayOption extends Equatable {
     isPremium: isPremium,
     isFromCommunity: isFromCommunity ?? this.isFromCommunity,
     worksWithSubscriptions: worksWithSubscriptions,
+    needsToJoin: needsToJoin ?? this.needsToJoin,
   );
 
   @override
@@ -87,6 +96,7 @@ class CreateRelayOption extends Equatable {
     isPremium,
     isFromCommunity,
     worksWithSubscriptions,
+    needsToJoin,
   ];
 }
 
@@ -140,14 +150,19 @@ class CreateCommunityState extends Equatable {
     final parts = isForSubscribers
         ? CreateCommunityPart.values
         : CreateCommunityPart.values.take(3);
-    return parts
+    final left = parts
         .where(
           (part) => part == CreateCommunityPart.info
               ? !isInfoSent
               : !signed.contains(part),
         )
         .length;
+    return mustJoinRelay ? left + 1 : left;
   }
+
+  bool get mustJoinRelay =>
+      !signed.contains(CreateCommunityPart.group) &&
+      relays.any((r) => r.relay == selectedRelay && r.needsToJoin);
 
   List<CreateRelayOption> get relayOptions => isForSubscribers
       ? [for (final relay in relays) relay.forSubscribers]

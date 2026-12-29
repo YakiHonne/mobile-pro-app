@@ -1248,6 +1248,7 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_created => '你的社区已就绪';
 	@override String get cm_create_stopped => '操作中途停止。点按“创建社区”可从中断处继续。';
 	@override String get cm_create_refused => '此中继不允许你创建社区。';
+	@override String get cm_create_not_joined => '我们无法将你加入此中继，因此未创建社区。请稍后再试。';
 	@override String cm_sign_in_title({required Object relay}) => '登录 ${relay}？';
 	@override String get cm_sign_in_desc => '此中继需要先确认你的身份，才能让你创建社区。请在签名器中批准。';
 	@override String get cm_sign_in => '登录';
@@ -2517,6 +2518,7 @@ extension on TranslationsZh {
 			'cm_created' => '你的社区已就绪',
 			'cm_create_stopped' => '操作中途停止。点按“创建社区”可从中断处继续。',
 			'cm_create_refused' => '此中继不允许你创建社区。',
+			'cm_create_not_joined' => '我们无法将你加入此中继，因此未创建社区。请稍后再试。',
 			'cm_sign_in_title' => ({required Object relay}) => '登录 ${relay}？',
 			'cm_sign_in_desc' => '此中继需要先确认你的身份，才能让你创建社区。请在签名器中批准。',
 			'cm_sign_in' => '登录',

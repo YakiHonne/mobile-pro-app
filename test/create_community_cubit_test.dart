@@ -93,6 +93,8 @@ void main() {
   late List<(String, Map<String, dynamic>)> apiCalls;
   late int failedApiCalls;
   late bool? hasPaidPlan;
+  late Future<String?> Function() premiumRelayCode;
+  late int codesAsked;
   late List<CreatorCommunity> created;
   late List<CreatorPlans> plansReplaced;
   late int leftUnfinished;
@@ -212,6 +214,11 @@ void main() {
       ),
       api: CreatorCommunitiesApi(
         request: (_, path, data) async {
+          if (path == '/api/v1/premium-relay/invite-code') {
+            codesAsked++;
+            final code = await premiumRelayCode();
+            return (status: code == null ? 404 : 200, body: {'code': code});
+          }
           apiCalls.add((path, data!));
           if (isApiSilent) return Completer<CommunityApiAnswer>().future;
           return failedApiCalls-- > 0
@@ -284,6 +291,8 @@ void main() {
     apiCalls = [];
     failedApiCalls = 0;
     hasPaidPlan = true;
+    premiumRelayCode = () async => 'entry-code';
+    codesAsked = 0;
     created = [];
     plansReplaced = [];
     leftUnfinished = 0;
@@ -929,6 +938,221 @@ void main() {
       hasPaidPlan = true;
       await cubit.checkRelay(relay.url);
       expect(cubit.state.selectedRelay, other.url);
+    });
+
+    group('that only let members create', () {
+      const joinKind = 28934;
+
+      /// Like the premium relay: a plan alone does not open it.
+      void membersOnly({
+        bool isCodeGood = true,
+        bool isListedAfter = true,
+        bool asksWhoYouAre = false,
+      }) {
+        relay.sendsChallenge = asksWhoYouAre;
+        final members = <String>{'b' * 64};
+        setMembers(relay, [...members]);
+        relay.onWrite = (event) {
+          if (event['kind'] == joinKind) {
+            if (asksWhoYouAre && relay.signIns == 0) {
+              return (isAccepted: false, message: 'auth-required: who');
+            }
+            if (!isCodeGood) return (isAccepted: false, message: 'invalid');
+            members.add(me);
+            if (isListedAfter) {
+              relay.stored.removeWhere((e) => e['kind'] == 13534);
+              setMembers(relay, [...members]);
+            }
+            return (isAccepted: true, message: '');
+          }
+          return members.contains(me)
+              ? accept(relay, event)
+              : (isAccepted: false, message: 'restricted: not a member');
+        };
+      }
+
+      test('are joined first, which takes one more signature', () async {
+        membersOnly();
+        await review();
+        expect(option(relay).access, CreateRelayAccess.allowed);
+        expect(cubit.state.approvalsLeft, 4);
+        expect(await cubit.create(), CreateCommunityResult.created);
+        expect(signer.signed, [joinKind, 9007, 9002, 10009]);
+        expect(tagsOf(sent(joinKind)), [
+          ['-'],
+          ['claim', 'entry-code'],
+        ]);
+        expect(kindsOf(other), isEmpty);
+        expect(option(relay).needsToJoin, isFalse);
+        expect(cubit.state.approvalsLeft, 0);
+      });
+
+      test('ask to sign in before anything is signed', () async {
+        signsInAlone = false;
+        membersOnly(asksWhoYouAre: true);
+        await review();
+        expect(await cubit.create(), CreateCommunityResult.signInNeeded);
+        expect(signer.signed, isEmpty);
+        expect(relay.written, isEmpty);
+        expect(codesAsked, 0);
+        expect(cubit.state.hasStarted, isFalse);
+
+        signsInAlone = true;
+        expect(await cubit.signIn(), isTrue);
+        expect(await cubit.create(), CreateCommunityResult.created);
+        expect(relay.signIns, 1);
+        expect(signer.signed, [joinKind, 9007, 9002, 10009]);
+      });
+
+      test('are not joined again by a member', () async {
+        setMembers(relay, [me]);
+        await review();
+        expect(cubit.state.approvalsLeft, 3);
+        expect(await cubit.create(), CreateCommunityResult.created);
+        expect(codesAsked, 0);
+        expect(kindsOf(relay), isNot(contains(joinKind)));
+      });
+
+      test('are not joined when joined elsewhere meanwhile', () async {
+        membersOnly();
+        await review();
+        relay.stored.clear();
+        setMembers(relay, [me]);
+        relay.onWrite = (event) => accept(relay, event);
+        expect(await cubit.create(), CreateCommunityResult.created);
+        expect(codesAsked, 0);
+        expect(signer.signed, [9007, 9002, 10009]);
+      });
+
+      test('are joined although their list is slow to follow', () async {
+        membersOnly(isListedAfter: false);
+        await review();
+        expect(await cubit.create(), CreateCommunityResult.created);
+        expect(codesAsked, 1);
+      });
+
+      for (final (name, code) in <(String, Future<String?> Function())>[
+        ('no code', () async => null),
+        ('an empty code', () async => ''),
+        ('a failing API', () async => throw StateError('offline')),
+        ('a silent API', () => Completer<String?>().future),
+      ]) {
+        test('nothing is signed with $name, and it can be retried', () async {
+          membersOnly();
+          premiumRelayCode = code;
+          await review();
+          expect(await cubit.create(), CreateCommunityResult.notJoined);
+          expect(signer.signed, isEmpty);
+          expect(relay.written, isEmpty);
+          expect(cubit.state.hasStarted, isFalse);
+          premiumRelayCode = () async => 'entry-code';
+          expect(await cubit.create(), CreateCommunityResult.created);
+        });
+      }
+
+      test('a refused code makes no community', () async {
+        membersOnly(isCodeGood: false);
+        await review();
+        expect(await cubit.create(), CreateCommunityResult.notJoined);
+        expect(kindsOf(relay), [joinKind]);
+        expect(cubit.state.hasStarted, isFalse);
+        await cubit.close();
+        expect(leftUnfinished, 0);
+      });
+
+      test('a refusal by the signer stops before anything is sent', () async {
+        membersOnly();
+        signer.refused.add(joinKind);
+        await review();
+        expect(await cubit.create(), CreateCommunityResult.notSigned);
+        expect(relay.written, isEmpty);
+      });
+
+      test('a lost answer is not sent twice', () async {
+        membersOnly();
+        await review();
+        relay.isSilent = true;
+        expect(await cubit.create(), CreateCommunityResult.stopped);
+        relay
+          ..isSilent = false
+          ..stored.clear();
+        setMembers(relay, [me]);
+        relay.onWrite = (event) => accept(relay, event);
+        expect(await cubit.create(), CreateCommunityResult.created);
+        expect(kindsOf(relay).where((k) => k == joinKind), hasLength(1));
+      });
+
+      test('nothing is signed while the list gets no answer', () async {
+        membersOnly();
+        relay.ignoresQuestions = true;
+        await review();
+        expect(option(relay).access, CreateRelayAccess.allowed);
+        expect(await cubit.create(), CreateCommunityResult.stopped);
+        expect(signer.signed, isEmpty);
+        expect(codesAsked, 0);
+        expect(cubit.state.hasStarted, isFalse);
+        relay.ignoresQuestions = false;
+        expect(await cubit.create(), CreateCommunityResult.created);
+        expect(signer.signed, [joinKind, 9007, 9002, 10009]);
+      });
+
+      test('an accepted request is not repeated after a failure', () async {
+        membersOnly(isListedAfter: false);
+        final answer = relay.onWrite;
+        var refusals = 1;
+        relay.onWrite = (event) => event['kind'] == 9007 && refusals-- > 0
+            ? (isAccepted: false, message: 'restricted: not yet')
+            : answer(event);
+        await review();
+        expect(await cubit.create(), CreateCommunityResult.refused);
+        expect(cubit.state.approvalsLeft, 3);
+        expect(await cubit.create(), CreateCommunityResult.created);
+        expect(codesAsked, 1);
+        expect(signer.signed, [joinKind, 9007, 9007, 9002, 10009]);
+      });
+
+      test('a plan that is known late still joins', () async {
+        membersOnly();
+        hasPaidPlan = null;
+        await review();
+        cubit.selectRelay(relay.url);
+        hasPaidPlan = true;
+        expect(await cubit.create(), CreateCommunityResult.created);
+        expect(signer.signed, [joinKind, 9007, 9002, 10009]);
+      });
+
+      test('another account does not use the code', () async {
+        membersOnly();
+        await review();
+        premiumRelayCode = () async {
+          final keys = Keychain.generate();
+          currentSigner = _Signer(Bip340EventSigner(keys.private, keys.public));
+          return 'entry-code';
+        };
+        expect(await cubit.create(), CreateCommunityResult.notSigned);
+        expect(relay.written, isEmpty);
+      });
+
+      test('an unpaid or unknown plan never asks for a code', () async {
+        membersOnly();
+        hasPaidPlan = false;
+        open();
+        await cubit.load();
+        expect(option(relay).access, CreateRelayAccess.needsPlan);
+        expect(option(relay).needsToJoin, isFalse);
+        hasPaidPlan = null;
+        await cubit.checkRelay(relay.url);
+        expect(option(relay).access, CreateRelayAccess.asksOnCreate);
+        expect(option(relay).needsToJoin, isFalse);
+        expect(codesAsked, 0);
+      });
+
+      test('a relay that shows no list is tried as before', () async {
+        await review();
+        expect(cubit.state.approvalsLeft, 3);
+        expect(await cubit.create(), CreateCommunityResult.created);
+        expect(codesAsked, 0);
+      });
     });
   });
 

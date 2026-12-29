@@ -1217,6 +1217,7 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_created => 'La tua comunità è pronta';
 	@override String get cm_create_stopped => 'Si è fermato a metà. Tocca Crea comunità per continuare da dove era rimasto.';
 	@override String get cm_create_refused => 'Questo relay non ti permette di creare una comunità.';
+	@override String get cm_create_not_joined => 'Non siamo riusciti ad aggiungerti a questo relay, quindi la comunità non è stata creata. Riprova più tardi.';
 	@override String cm_sign_in_title({required Object relay}) => 'Accedere a ${relay}?';
 	@override String get cm_sign_in_desc => 'Questo relay chiede chi sei prima di farti creare una comunità. Lo approvi nel tuo firmatario.';
 	@override String get cm_sign_in => 'Accedi';
@@ -2486,6 +2487,7 @@ extension on TranslationsIt {
 			'cm_created' => 'La tua comunità è pronta',
 			'cm_create_stopped' => 'Si è fermato a metà. Tocca Crea comunità per continuare da dove era rimasto.',
 			'cm_create_refused' => 'Questo relay non ti permette di creare una comunità.',
+			'cm_create_not_joined' => 'Non siamo riusciti ad aggiungerti a questo relay, quindi la comunità non è stata creata. Riprova più tardi.',
 			'cm_sign_in_title' => ({required Object relay}) => 'Accedere a ${relay}?',
 			'cm_sign_in_desc' => 'Questo relay chiede chi sei prima di farti creare una comunità. Lo approvi nel tuo firmatario.',
 			'cm_sign_in' => 'Accedi',

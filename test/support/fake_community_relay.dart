@@ -30,6 +30,7 @@ class FakeCommunityRelay {
   bool isPrivate = false;
   bool hidesInfo = false;
   bool isSilent = false;
+  bool ignoresQuestions = false;
   bool acceptsSignIn = true;
   bool sendsChallenge = true;
   List<int> supportedNips = [11, 29, 42, 45];
@@ -75,6 +76,7 @@ class FakeCommunityRelay {
     received.add(message);
     switch (message[0]) {
       case 'REQ':
+        if (ignoresQuestions) return;
         final id = message[1] as String;
         final filters = message.skip(2).cast<Map<String, dynamic>>().toList();
         _requests[socket]![id] = filters;

@@ -36,6 +36,7 @@ class CreatorCommunitiesApi {
        _renewSession = renewSession ?? (() => yakiProAuthCubit.renewSession());
 
   static const _path = '/api/v1/creator';
+  static const _premiumRelayPath = '/api/v1/premium-relay';
 
   final CommunityApiRequest _request;
   final Future<bool> Function() _renewSession;
@@ -74,6 +75,14 @@ class CreatorCommunitiesApi {
     'grace_days': ?graceDays,
   });
 
+  /// Lets a paying creator join the premium relay. Never shown or logged.
+  Future<String?> premiumRelayCode() async {
+    final result = await _call('GET', 'invite-code', null, _premiumRelayPath);
+    final body = result.body;
+    final code = body is Map ? body['code'] : body;
+    return code is String && code.isNotEmpty ? code : null;
+  }
+
   static Map<String, dynamic> _community(GroupId groupId) => {
     'relay': groupId.relay,
     'group_id': groupId.id,
@@ -83,16 +92,17 @@ class CreatorCommunitiesApi {
     String method,
     String endpoint, [
     Map<String, dynamic>? data,
+    String path = _path,
   ]) async {
     final account = currentSigner?.getPublicKey();
     bool isSameAccount() => currentSigner?.getPublicKey() == account;
     try {
-      var answer = await _request(method, '$_path/$endpoint', data);
+      var answer = await _request(method, '$path/$endpoint', data);
       // The session is tied to the network address, so it ends on a change of
       // network while the user is still signed in.
       if (answer.status == 401 && isSameAccount() && await _renewSession()) {
         if (!isSameAccount()) return const CommunityApiResult.failed();
-        answer = await _request(method, '$_path/$endpoint', data);
+        answer = await _request(method, '$path/$endpoint', data);
       }
       if (!isSameAccount()) return const CommunityApiResult.failed();
       if (answer.status >= 200 && answer.status < 300) {

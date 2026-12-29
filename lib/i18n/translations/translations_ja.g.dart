@@ -1248,6 +1248,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_created => 'コミュニティができました';
 	@override String get cm_create_stopped => '途中で止まりました。「コミュニティを作成」をタップすると続きから再開します。';
 	@override String get cm_create_refused => 'このリレーではコミュニティを作成できません。';
+	@override String get cm_create_not_joined => 'このリレーに参加できなかったため、コミュニティは作成されませんでした。しばらくしてからもう一度お試しください。';
 	@override String cm_sign_in_title({required Object relay}) => '${relay}にサインインしますか？';
 	@override String get cm_sign_in_desc => 'このリレーでコミュニティを作成するには、本人確認が必要です。署名アプリで承認します。';
 	@override String get cm_sign_in => 'サインイン';
@@ -2517,6 +2518,7 @@ extension on TranslationsJa {
 			'cm_created' => 'コミュニティができました',
 			'cm_create_stopped' => '途中で止まりました。「コミュニティを作成」をタップすると続きから再開します。',
 			'cm_create_refused' => 'このリレーではコミュニティを作成できません。',
+			'cm_create_not_joined' => 'このリレーに参加できなかったため、コミュニティは作成されませんでした。しばらくしてからもう一度お試しください。',
 			'cm_sign_in_title' => ({required Object relay}) => '${relay}にサインインしますか？',
 			'cm_sign_in_desc' => 'このリレーでコミュニティを作成するには、本人確認が必要です。署名アプリで承認します。',
 			'cm_sign_in' => 'サインイン',

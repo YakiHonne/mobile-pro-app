@@ -1217,6 +1217,7 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_created => 'ชุมชนของคุณพร้อมแล้ว';
 	@override String get cm_create_stopped => 'หยุดกลางคัน แตะสร้างชุมชนเพื่อทำต่อจากเดิม';
 	@override String get cm_create_refused => 'รีเลย์นี้ไม่อนุญาตให้คุณสร้างชุมชน';
+	@override String get cm_create_not_joined => 'เราเพิ่มคุณเข้ารีเลย์นี้ไม่ได้ จึงยังไม่ได้สร้างชุมชน โปรดลองอีกครั้งภายหลัง';
 	@override String cm_sign_in_title({required Object relay}) => 'ลงชื่อเข้าใช้ ${relay} ไหม';
 	@override String get cm_sign_in_desc => 'รีเลย์นี้ต้องทราบว่าคุณเป็นใครก่อนให้คุณสร้างชุมชน คุณอนุมัติได้ในแอปลงนามของคุณ';
 	@override String get cm_sign_in => 'ลงชื่อเข้าใช้';
@@ -2486,6 +2487,7 @@ extension on TranslationsTh {
 			'cm_created' => 'ชุมชนของคุณพร้อมแล้ว',
 			'cm_create_stopped' => 'หยุดกลางคัน แตะสร้างชุมชนเพื่อทำต่อจากเดิม',
 			'cm_create_refused' => 'รีเลย์นี้ไม่อนุญาตให้คุณสร้างชุมชน',
+			'cm_create_not_joined' => 'เราเพิ่มคุณเข้ารีเลย์นี้ไม่ได้ จึงยังไม่ได้สร้างชุมชน โปรดลองอีกครั้งภายหลัง',
 			'cm_sign_in_title' => ({required Object relay}) => 'ลงชื่อเข้าใช้ ${relay} ไหม',
 			'cm_sign_in_desc' => 'รีเลย์นี้ต้องทราบว่าคุณเป็นใครก่อนให้คุณสร้างชุมชน คุณอนุมัติได้ในแอปลงนามของคุณ',
 			'cm_sign_in' => 'ลงชื่อเข้าใช้',

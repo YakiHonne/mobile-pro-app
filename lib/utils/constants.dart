@@ -351,14 +351,13 @@ const bookmarksTypes = [
 const mandatoryRelays = [
   'wss://nostr-01.yakihonne.com',
   'wss://nostr-02.yakihonne.com',
-  'wss://nostr-03.dorafactory.org',
 ];
 
+/// A dead relay here blocks saving: community lists and plans only count as
+/// loaded when enough of these answer.
 const constantRelays = [
   'wss://nostr-01.yakihonne.com',
   'wss://nostr-02.yakihonne.com',
-  'wss://nostr-03.dorafactory.org',
-  'wss://nostr-02.dorafactory.org',
   'wss://relay.damus.io',
 ];
 

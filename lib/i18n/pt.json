@@ -1177,6 +1177,7 @@
   "cm_created": "Sua comunidade está pronta",
   "cm_create_stopped": "Parou no meio. Toque em Criar comunidade para continuar de onde parou.",
   "cm_create_refused": "Este relay não permite que você crie uma comunidade.",
+  "cm_create_not_joined": "Não conseguimos adicionar você a este relay, então a comunidade não foi criada. Tente de novo mais tarde.",
   "cm_sign_in_title": "Entrar em {{relay}}?",
   "cm_sign_in_desc": "Este relay pergunta quem você é antes de deixar você criar uma comunidade. Você aprova isso no seu assinador.",
   "cm_sign_in": "Entrar",

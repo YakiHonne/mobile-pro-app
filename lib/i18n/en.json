@@ -1208,6 +1208,7 @@
   "cm_created": "Your community is ready",
   "cm_create_stopped": "It stopped partway. Tap Create community to continue where it left off.",
   "cm_create_refused": "This relay doesn’t let you create a community.",
+  "cm_create_not_joined": "We couldn’t add you to this relay, so the community wasn’t created. Please try again later.",
   "cm_sign_in_title": "Sign in to {{relay}}?",
   "cm_sign_in_desc": "This relay asks who you are before you can create a community on it. You approve this in your signer.",
   "cm_sign_in": "Sign in",

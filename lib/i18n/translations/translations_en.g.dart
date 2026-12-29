@@ -3668,6 +3668,9 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// en: 'This relay doesn’t let you create a community.'
 	String get cm_create_refused => 'This relay doesn’t let you create a community.';
 
+	/// en: 'We couldn’t add you to this relay, so the community wasn’t created. Please try again later.'
+	String get cm_create_not_joined => 'We couldn’t add you to this relay, so the community wasn’t created. Please try again later.';
+
 	/// en: 'Sign in to {{relay}}?'
 	String cm_sign_in_title({required Object relay}) => 'Sign in to ${relay}?';
 
@@ -5028,6 +5031,7 @@ extension on Translations {
 			'cm_created' => 'Your community is ready',
 			'cm_create_stopped' => 'It stopped partway. Tap Create community to continue where it left off.',
 			'cm_create_refused' => 'This relay doesn’t let you create a community.',
+			'cm_create_not_joined' => 'We couldn’t add you to this relay, so the community wasn’t created. Please try again later.',
 			'cm_sign_in_title' => ({required Object relay}) => 'Sign in to ${relay}?',
 			'cm_sign_in_desc' => 'This relay asks who you are before you can create a community on it. You approve this in your signer.',
 			'cm_sign_in' => 'Sign in',

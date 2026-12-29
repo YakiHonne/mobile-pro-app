@@ -215,6 +215,8 @@ class CreateCommunityPage extends StatelessWidget {
         BotToastUtils.showError(
           hasStarted ? context.t.cm_refused : context.t.cm_create_refused,
         );
+      case CreateCommunityResult.notJoined:
+        BotToastUtils.showError(context.t.cm_create_not_joined);
       case CreateCommunityResult.notSigned:
         hasStarted
             ? BotToastUtils.showWarning(context.t.cm_create_stopped)

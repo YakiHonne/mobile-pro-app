@@ -464,6 +464,12 @@ void main() {
       'The relay refused this.',
     ),
     (
+      CreateCommunityResult.notJoined,
+      'We couldn’t add you to this relay, so the community wasn’t created. '
+          'Please try again later.',
+      null,
+    ),
+    (
       CreateCommunityResult.notSigned,
       'That didn’t work. Please try again.',
       'It stopped partway. Tap Create community to continue where it left off.',

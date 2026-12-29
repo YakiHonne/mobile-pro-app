@@ -1208,6 +1208,7 @@
   "cm_created": "Votre communauté est prête",
   "cm_create_stopped": "L’opération s’est arrêtée en cours. Touchez Créer la communauté pour reprendre là où elle en était.",
   "cm_create_refused": "Ce relais ne vous permet pas de créer une communauté.",
+  "cm_create_not_joined": "Nous n’avons pas pu vous ajouter à ce relais, la communauté n’a donc pas été créée. Réessayez plus tard.",
   "cm_sign_in_title": "Se connecter à {{relay}} ?",
   "cm_sign_in_desc": "Ce relais demande qui vous êtes avant de vous laisser créer une communauté. Vous l’approuvez dans votre signataire.",
   "cm_sign_in": "Se connecter",

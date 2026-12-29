@@ -108,6 +108,25 @@ void main() {
     expect(sent, hasLength(2));
   });
 
+  test('gets a code for the premium relay, also after a 401', () async {
+    answers = [
+      (status: 401, body: null),
+      (status: 200, body: {'code': 'entry-code'}),
+    ];
+    expect(await api().premiumRelayCode(), 'entry-code');
+    expect(renewals, 1);
+    expect(sent.toSet(), {('GET', '/api/v1/premium-relay/invite-code', null)});
+    for (final answer in <CommunityApiAnswer>[
+      (status: 404, body: {'message': 'No invitation code available'}),
+      (status: 200, body: {'code': ''}),
+      (status: 200, body: {'code': 5}),
+      (status: 200, body: null),
+    ]) {
+      answers = [answer];
+      expect(await api().premiumRelayCode(), isNull);
+    }
+  });
+
   test('gives up when the second answer is a 401 too', () async {
     answers = [(status: 401, body: null), (status: 401, body: null)];
     expect(await api().load(), isNull);

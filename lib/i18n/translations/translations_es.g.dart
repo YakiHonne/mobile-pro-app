@@ -1248,6 +1248,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get cm_created => 'Tu comunidad está lista';
 	@override String get cm_create_stopped => 'Se detuvo a mitad. Toca Crear comunidad para continuar donde se quedó.';
 	@override String get cm_create_refused => 'Este relé no te deja crear una comunidad.';
+	@override String get cm_create_not_joined => 'No pudimos añadirte a este relé, así que la comunidad no se creó. Inténtalo más tarde.';
 	@override String cm_sign_in_title({required Object relay}) => '¿Iniciar sesión en ${relay}?';
 	@override String get cm_sign_in_desc => 'Este relé pregunta quién eres antes de dejarte crear una comunidad. Lo apruebas en tu firmador.';
 	@override String get cm_sign_in => 'Iniciar sesión';
@@ -2517,6 +2518,7 @@ extension on TranslationsEs {
 			'cm_created' => 'Tu comunidad está lista',
 			'cm_create_stopped' => 'Se detuvo a mitad. Toca Crear comunidad para continuar donde se quedó.',
 			'cm_create_refused' => 'Este relé no te deja crear una comunidad.',
+			'cm_create_not_joined' => 'No pudimos añadirte a este relé, así que la comunidad no se creó. Inténtalo más tarde.',
 			'cm_sign_in_title' => ({required Object relay}) => '¿Iniciar sesión en ${relay}?',
 			'cm_sign_in_desc' => 'Este relé pregunta quién eres antes de dejarte crear una comunidad. Lo apruebas en tu firmador.',
 			'cm_sign_in' => 'Iniciar sesión',

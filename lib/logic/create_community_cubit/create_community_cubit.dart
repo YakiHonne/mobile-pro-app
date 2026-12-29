@@ -20,6 +20,8 @@ import '../../utils/utils.dart';
 
 part 'create_community_state.dart';
 
+enum _Membership { listed, notListed, noList, locked, noAnswer }
+
 /// Follows YakiHonne's four steps. Everything it sends is public and
 /// permanent, so a finished part is never sent twice.
 class CreateCommunityCubit extends Cubit<CreateCommunityState> {
@@ -85,6 +87,9 @@ class CreateCommunityCubit extends Cubit<CreateCommunityState> {
   String? _pickedRelay;
   bool _isLoadingPlans = false;
   bool _isInPlans = false;
+
+  /// The relay's list can take a while to show it.
+  bool _hasJoined = false;
 
   /// Sent without an answer, so the relay may have made it.
   bool _mayExist = false;
@@ -181,20 +186,36 @@ class CreateCommunityCubit extends Cubit<CreateCommunityState> {
     if (!_isActive) return;
     _updateRelay(relay, CreateRelayAccess.checking);
     var access = CreateRelayAccess.unreachable;
+    var needsToJoin = false;
     bool? supportsSignIn;
     try {
       final document = await _relays.documentOf(relay);
       supportsSignIn = document?.supportsAuth;
       if (document != null && _isActive) {
-        access = document.supportsGroups
-            ? await _accessOf(relay, document.self)
-            : CreateRelayAccess.noGroups;
+        if (document.supportsGroups) {
+          // A slow list must not make another relay the first choice.
+          if (_planIncludes(relay)) {
+            access = CreateRelayAccess.allowed;
+            _updateRelay(relay, access, supportsSignIn: supportsSignIn);
+          }
+          final membership = await _membershipOn(relay);
+          access = _accessOf(relay, membership);
+          needsToJoin =
+              membership == _Membership.notListed && _planIncludes(relay);
+        } else {
+          access = CreateRelayAccess.noGroups;
+        }
       }
     } catch (e) {
       lg.i('CreateCommunityCubit.checkRelay: ${e.runtimeType}');
     }
     if (_isActive) {
-      _updateRelay(relay, access, supportsSignIn: supportsSignIn);
+      _updateRelay(
+        relay,
+        access,
+        supportsSignIn: supportsSignIn,
+        needsToJoin: needsToJoin,
+      );
     }
   }
 
@@ -202,6 +223,7 @@ class CreateCommunityCubit extends Cubit<CreateCommunityState> {
     String relay,
     CreateRelayAccess access, {
     bool? supportsSignIn,
+    bool? needsToJoin,
   }) {
     emit(
       state.copyWith(
@@ -211,6 +233,7 @@ class CreateCommunityCubit extends Cubit<CreateCommunityState> {
                 ? option.copyWith(
                     access: access,
                     supportsSignIn: supportsSignIn,
+                    needsToJoin: needsToJoin,
                   )
                 : option,
         ],
@@ -219,29 +242,41 @@ class CreateCommunityCubit extends Cubit<CreateCommunityState> {
     _selectRelay();
   }
 
-  Future<CreateRelayAccess> _accessOf(String relay, String? self) async {
-    final isPremium = relay == GroupId.normalizeRelay(premiumRelay);
-    final hasPaidPlan = isPremium ? _hasPaidPlan() : null;
-    if (hasPaidPlan ?? false) return CreateRelayAccess.allowed;
+  bool _isPremium(String relay) =>
+      relay == GroupId.normalizeRelay(premiumRelay);
 
+  bool _planIncludes(String relay) =>
+      _isPremium(relay) && (_hasPaidPlan() ?? false);
+
+  Future<_Membership> _membershipOn(String relay) async {
+    final document = await _relays.documentOf(relay);
     final result = await _relays.queryRelay(relay, [
       Filter(kinds: [_relayMembersKind], limit: 1),
     ]);
     final members = result.events
-        .where((e) => e.kind == _relayMembersKind && e.pubkey == self)
+        .where((e) => e.kind == _relayMembersKind && e.pubkey == document?.self)
         .firstOrNull;
-    final isListed =
-        members?.tags.any(
-          (t) =>
-              t.length > 1 &&
-              (t[0] == 'member' || t[0] == 'p') &&
-              t[1] == _account,
-        ) ??
-        false;
-    if (isListed) return CreateRelayAccess.allowed;
+    if (members == null) {
+      if (result.isLocked) return _Membership.locked;
+      return result.isComplete && document != null
+          ? _Membership.noList
+          : _Membership.noAnswer;
+    }
+    final isListed = members.tags.any(
+      (t) =>
+          t.length > 1 && (t[0] == 'member' || t[0] == 'p') && t[1] == _account,
+    );
+    return isListed ? _Membership.listed : _Membership.notListed;
+  }
+
+  CreateRelayAccess _accessOf(String relay, _Membership membership) {
+    if (membership == _Membership.listed || _planIncludes(relay)) {
+      return CreateRelayAccess.allowed;
+    }
+    final isPremium = _isPremium(relay);
     // An unknown plan must not lock a paying creator out.
-    if (isPremium && hasPaidPlan != null) return CreateRelayAccess.needsPlan;
-    return members == null || isPremium
+    if (isPremium && _hasPaidPlan() != null) return CreateRelayAccess.needsPlan;
+    return membership != _Membership.notListed || isPremium
         ? CreateRelayAccess.asksOnCreate
         : CreateRelayAccess.needsInvite;
   }
@@ -409,6 +444,7 @@ class CreateCommunityCubit extends Cubit<CreateCommunityState> {
 
   Future<CreateCommunityResult> _create(GroupId groupId) async {
     final parts = [
+      () => _joinRelay(groupId),
       () => _makeGroup(groupId),
       () => _sendInfo(groupId),
       () => _addToList(groupId),
@@ -437,6 +473,74 @@ class CreateCommunityCubit extends Cubit<CreateCommunityState> {
   void _setSigned(CreateCommunityPart part) {
     if (!isClosed) emit(state.copyWith(signed: {...state.signed, part}));
   }
+
+  /// A paid plan includes the premium relay, but only its members can create.
+  Future<CreateCommunityResult?> _joinRelay(GroupId groupId) async {
+    final relay = groupId.relay;
+    if (_hasJoined ||
+        _isSigned(CreateCommunityPart.group) ||
+        !_planIncludes(relay)) {
+      return null;
+    }
+    // Asked again: an earlier request may have worked without an answer.
+    final membership = await _membershipOn(relay);
+    if (!_isActive) return CreateCommunityResult.notSigned;
+    switch (membership) {
+      case _Membership.locked:
+        return CreateCommunityResult.signInNeeded;
+      case _Membership.noAnswer:
+        return CreateCommunityResult.stopped;
+      case _Membership.listed:
+        _setNeedsToJoin(relay, isNeeded: false);
+        return null;
+      case _Membership.noList:
+        return null;
+      case _Membership.notListed:
+        _setNeedsToJoin(relay, isNeeded: true);
+    }
+    // The request would be signed in vain.
+    if (_repository.isSignInMissing(groupId) &&
+        !await _repository.signInIfAllowed(groupId)) {
+      return CreateCommunityResult.signInNeeded;
+    }
+
+    String? code;
+    try {
+      code = await _api.premiumRelayCode().timeout(apiTimeout);
+    } catch (e) {
+      lg.i('CreateCommunityCubit.joinRelay: ${e.runtimeType}');
+    }
+    if (!_isActive) return CreateCommunityResult.notSigned;
+    if (code == null || code.isEmpty) return CreateCommunityResult.notJoined;
+
+    final sent = await _relays.send(
+      GroupEventTemplate(
+        groupId: groupId,
+        kind: EventKind.RELAY_JOIN_REQUEST,
+        tags: [
+          ['-'],
+          ['claim', code],
+        ],
+      ),
+    );
+    if (!sent.isAccepted) {
+      final failure = _failureOf(sent);
+      return failure == CreateCommunityResult.refused
+          ? CreateCommunityResult.notJoined
+          : failure;
+    }
+    _hasJoined = true;
+    if (!isClosed) _setNeedsToJoin(relay, isNeeded: false);
+    for (var attempt = 1; attempt <= _attempts; attempt++) {
+      if (attempt > 1) await Future<void>.delayed(retryDelay);
+      if (!_isActive) return CreateCommunityResult.notSigned;
+      if (await _membershipOn(relay) == _Membership.listed) break;
+    }
+    return null;
+  }
+
+  void _setNeedsToJoin(String relay, {required bool isNeeded}) =>
+      _updateRelay(relay, CreateRelayAccess.allowed, needsToJoin: isNeeded);
 
   Future<CreateCommunityResult?> _makeGroup(GroupId groupId) async {
     if (_isSigned(CreateCommunityPart.group)) return null;

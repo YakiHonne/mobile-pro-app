@@ -98,6 +98,11 @@ class CreatorCommunitiesRepository {
     return _signInIfAllowed(groupId.relay);
   }
 
+  /// False when the user still has to allow it, or refused.
+  Future<bool> signInIfAllowed(GroupId groupId) async =>
+      _signInRelays.contains(groupId.relay) &&
+      await _signInIfAllowed(groupId.relay);
+
   /// Relays can hide what is private without saying why.
   bool isSignInMissing(GroupId groupId) =>
       switch (relays.stateOf(groupId.relay).auth) {
