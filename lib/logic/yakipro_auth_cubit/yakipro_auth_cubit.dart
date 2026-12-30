@@ -15,6 +15,8 @@ import '../../utils/utils.dart';
 
 part 'yakipro_auth_state.dart';
 
+enum _SignIn { done, refused, noAnswer, noSigner }
+
 class YakiProAuthCubit extends Cubit<YakiProAuthState> {
   @override
   void emit(state) {
@@ -22,6 +24,13 @@ class YakiProAuthCubit extends Cubit<YakiProAuthState> {
   }
 
   YakiProAuthCubit() : super(const YakiProAuthState());
+
+  @visibleForTesting
+  static const reconnectDelay = Duration(seconds: 30);
+
+  /// Long enough to approve a request in a signer app.
+  @visibleForTesting
+  static const signerTimeout = Duration(minutes: 1);
 
   /// Set while a checkout owns the user's subscription state — a resync
   /// landing mid-payment would emit a pre-purchase user over it.
@@ -52,10 +61,26 @@ class YakiProAuthCubit extends Cubit<YakiProAuthState> {
     unawaited(subscriptionCubit.loadViewData());
   }
 
+  /// Runs while the account is open. Until our server has told the plan, it is
+  /// asked much more often.
   void _startSync() {
     _syncTimer?.cancel();
-    _syncTimer = Timer.periodic(const Duration(minutes: 10), (_) => syncUser());
-    _lifecycle ??= AppLifecycleListener(onResume: syncUser);
+    _syncTimer = Timer.periodic(reconnectDelay, (_) => _sync(isTimer: true));
+    _lifecycle ??= AppLifecycleListener(onResume: _sync);
+  }
+
+  void _sync({bool isTimer = false}) {
+    if (syncPaused) return;
+    if (state.isOffline) {
+      unawaited(reconnect());
+      return;
+    }
+    final last = _lastSync;
+    final isFresh =
+        last != null &&
+        DateTime.now().difference(last) < const Duration(minutes: 10);
+    if (isTimer && isFresh && state.user != null) return;
+    unawaited(syncUser());
   }
 
   void _stopSync() {
@@ -69,41 +94,28 @@ class YakiProAuthCubit extends Cubit<YakiProAuthState> {
   /// Called after Nostr login is complete (signer set in globals).
   /// Builds the NIP-44 encrypted payload and authenticates with the backend.
   Future<void> loginToBackend() async {
-    if (currentSigner == null) {
-      emit(
-        state.copyWith(
-          status: YakiProAuthStatus.error,
-          errorMessage: 'No signer available',
-        ),
-      );
+    final signer = currentSigner;
+    if (signer == null) {
+      _fail(LoginFailure.signer);
       return;
     }
 
-    final pubkey = currentSigner!.getPublicKey();
+    final pubkey = signer.getPublicKey();
     emit(state.copyWith(status: YakiProAuthStatus.loggingIn, pubkey: pubkey));
 
-    try {
-      final password = await _loginPassword(currentSigner!);
-
-      if (StringUtil.isBlank(password)) {
-        emit(
-          state.copyWith(
-            status: YakiProAuthStatus.error,
-            errorMessage: 'Failed to encrypt login payload',
-          ),
-        );
-        return;
-      }
-
-      final result = await HttpFunctionsRepository.yakiProLogin(
-        pubkey: pubkey,
-        password: password!,
-      );
-
-      if (result != null) {
+    final (answer, result) = await _signIn(signer, signerLimit: signerTimeout);
+    if (!identical(signer, currentSigner)) return;
+    switch (answer) {
+      case _SignIn.noSigner:
+        _fail(LoginFailure.signer);
+      case _SignIn.noAnswer:
+        _fail(LoginFailure.noAnswer);
+      case _SignIn.refused:
+        _fail(LoginFailure.refused);
+      case _SignIn.done:
         YakiProUser? user;
         try {
-          user = YakiProUser.fromJson(result);
+          user = YakiProUser.fromJson(result!);
         } catch (_) {}
         emit(
           state.copyWith(
@@ -114,73 +126,85 @@ class YakiProAuthCubit extends Cubit<YakiProAuthState> {
         );
         // Fetch fresh subscription status (includes in_trial, access_blocked)
         await refreshSubscriptionStatus();
+        if (!identical(signer, currentSigner)) return;
         // Usage feeds the AI gates app-wide; startup loads it for a restored
         // session, this covers logging in or switching account at runtime.
         unawaited(subscriptionCubit.loadViewData());
         _startSync();
-      } else {
-        emit(
-          state.copyWith(
-            status: YakiProAuthStatus.error,
-            errorMessage: 'Backend login failed',
-          ),
-        );
-      }
-    } catch (e) {
-      lg.e('YakiProAuthCubit.loginToBackend: $e');
-      emit(
-        state.copyWith(
-          status: YakiProAuthStatus.error,
-          errorMessage: e.toString(),
-        ),
-      );
     }
   }
+
+  void _fail(LoginFailure failure) =>
+      emit(state.copyWith(status: YakiProAuthStatus.error, failure: failure));
 
   static Future<String?> _loginPassword(EventSigner signer) => signer.encrypt44(
     jsonEncode({'pubkey': signer.getPublicKey(), 'sent_at': Helpers.now}),
     yakiProCheckerPubkey,
   );
 
-  (EventSigner, Future<bool>)? _renewal;
+  /// A signer outside the app may never answer, so every caller needs a limit.
+  Future<(_SignIn, Map<String, dynamic>?)> _signIn(
+    EventSigner signer, {
+    Duration? signerLimit,
+  }) async {
+    final String? password;
+    try {
+      final asked = _loginPassword(signer);
+      password = await (signerLimit == null
+          ? asked
+          : asked.timeout(signerLimit));
+    } catch (e) {
+      lg.i('YakiProAuthCubit._signIn: ${e.runtimeType}');
+      return (_SignIn.noSigner, null);
+    }
+    if (StringUtil.isBlank(password)) return (_SignIn.noSigner, null);
+    if (!identical(signer, currentSigner)) return (_SignIn.noAnswer, null);
+    try {
+      final answer = await HttpFunctionsRepository.yakiProLogin(
+        pubkey: signer.getPublicKey(),
+        password: password!,
+      );
+      // Logged out meanwhile: this answer may have saved a session again.
+      if (answer.user != null && currentSigner == null) {
+        await HttpFunctionsRepository.yakiProClearCookies();
+      }
+      if (answer.user != null) return (_SignIn.done, answer.user);
+      return (answer.isRefused ? _SignIn.refused : _SignIn.noAnswer, null);
+    } catch (e) {
+      lg.i('YakiProAuthCubit._signIn: ${e.runtimeType}');
+      return (_SignIn.noAnswer, null);
+    }
+  }
+
+  (EventSigner, Future<_SignIn>)? _renewal;
 
   /// Logs in again after the API ended the session. Unlike [loginToBackend] it
   /// emits nothing: a status change would send the user to the login screen.
   Future<bool> renewSession() async {
     final signer = currentSigner;
-    if (signer == null || !state.isLoggedIn) return false;
+    if (signer == null || !(state.isLoggedIn || state.isOffline)) return false;
+    if (state.isOffline && !_canAskByItself(signer)) return false;
+    return await _renew(signer) == _SignIn.done &&
+        identical(signer, currentSigner);
+  }
+
+  Future<_SignIn> _renew(EventSigner signer) async {
     final running = _renewal;
     if (running != null && identical(running.$1, signer)) return running.$2;
     // Without a limit, a signer that never answers would block every later one.
-    final renewal = _renewSession(
-      signer,
-    ).timeout(const Duration(seconds: 40), onTimeout: () => false);
+    final renewal = _signIn(signer)
+        .then((result) => result.$1)
+        .timeout(
+          const Duration(seconds: 40),
+          onTimeout: () => _SignIn.noAnswer,
+        );
     _renewal = (signer, renewal);
-    final isRenewed = await renewal;
+    final answer = await renewal;
     if (identical(_renewal?.$2, renewal)) _renewal = null;
-    return isRenewed;
-  }
-
-  Future<bool> _renewSession(EventSigner signer) async {
-    try {
-      final password = await _loginPassword(signer);
-      if (StringUtil.isBlank(password) || !identical(signer, currentSigner)) {
-        return false;
-      }
-      final user = await HttpFunctionsRepository.yakiProLogin(
-        pubkey: signer.getPublicKey(),
-        password: password!,
-      );
-      if (identical(signer, currentSigner)) return user != null;
-      // Logged out meanwhile: this answer may have saved a session again.
-      if (currentSigner == null) {
-        await HttpFunctionsRepository.yakiProClearCookies();
-      }
-      return false;
-    } catch (e) {
-      lg.i('YakiProAuthCubit.renewSession: ${e.runtimeType}');
-      return false;
-    }
+    final isServerDown =
+        answer == _SignIn.noAnswer && signer is Bip340EventSigner;
+    _failedSigner = answer == _SignIn.done || isServerDown ? null : signer;
+    return answer;
   }
 
   /// Fetches fresh subscription status and merges it into the current user.
@@ -241,37 +265,117 @@ class YakiProAuthCubit extends Cubit<YakiProAuthState> {
     }
   }
 
-  /// TEMP: escape hatch for the splash screen.
+  /// Ends the splash screen when nothing else has.
   ///
-  /// `_RootPage` holds on `_SplashScreen` while the status is `unknown`, and
-  /// only [checkSession] clears it — which `Initializers` skips entirely when
-  /// `currentSigner` is null (a remote signer that failed to restore). Nothing
-  /// times it out, so the app can sit on the spinner forever.
-  ///
-  /// Resolves the status to `loggedOut` so routing falls through to the login
-  /// screen. Remove once signer restoration is guaranteed to resolve.
+  /// Without a signer (a remote signer that failed to restore) only the login
+  /// screen is left. With one, the account is on this device and our server is
+  /// slow, so the app opens without waiting for it.
   void resolveUnknownStatus() {
     if (state.status == YakiProAuthStatus.unknown) {
-      lg.i('Auth status still unknown — falling back to loggedOut');
-      emit(state.copyWith(status: YakiProAuthStatus.loggedOut));
+      final signer = currentSigner;
+      if (signer == null) {
+        emit(state.copyWith(status: YakiProAuthStatus.loggedOut));
+      } else {
+        _goOffline(signer);
+      }
+    } else if (state.isLoggedIn && !state.subscriptionChecked) {
+      emit(state.copyWith(subscriptionChecked: true));
     }
   }
 
-  /// Checks if an existing backend session is still valid.
-  Future<void> checkSession() async {
-    final isOnline = await HttpFunctionsRepository.yakiProCheckOnline();
-    if (isOnline && currentSigner != null) {
-      emit(
-        state.copyWith(
-          status: YakiProAuthStatus.loggedIn,
-          pubkey: currentSigner!.getPublicKey(),
-        ),
-      );
-      await refreshSubscriptionStatus();
-      _startSync();
-    } else {
+  (EventSigner, Future<LoginFailure?>)? _connecting;
+
+  /// The signer whose last login by itself failed. It is not asked again until
+  /// the user wants it: each try can open an approval page.
+  EventSigner? _failedSigner;
+
+  bool _canAskByItself(EventSigner signer) =>
+      signer is! AmberEventSigner && !identical(signer, _failedSigner);
+
+  /// Restores the session of the account on this device at startup.
+  Future<void> checkSession() => reconnect();
+
+  /// Asks our server about the session again, and tells why it did not work. An
+  /// app that is already open stays open whatever the answer is: only a start
+  /// can end on the login screen.
+  ///
+  /// [isUserAsked] allows opening the Amber app, which would otherwise come up
+  /// on its own while the user is doing something else.
+  Future<LoginFailure?> reconnect({bool isUserAsked = false}) async {
+    final signer = currentSigner;
+    if (signer == null) {
       emit(state.copyWith(status: YakiProAuthStatus.loggedOut));
+      return null;
     }
+    if (state.isLoggedIn) return null;
+    final running = _connecting;
+    if (running != null && identical(running.$1, signer)) {
+      final failure = await running.$2;
+      if (!isUserAsked || !state.isOffline) return failure;
+    }
+    final connecting = _connect(signer, isUserAsked: isUserAsked);
+    _connecting = (signer, connecting);
+    final failure = await connecting;
+    if (identical(_connecting?.$2, connecting)) _connecting = null;
+    return failure;
+  }
+
+  Future<LoginFailure?> _connect(
+    EventSigner signer, {
+    required bool isUserAsked,
+  }) async {
+    final isOnline = await HttpFunctionsRepository.yakiProCheckOnline();
+    if (!identical(signer, currentSigner)) return null;
+    if (isOnline == null) {
+      _goOffline(signer);
+      return LoginFailure.noAnswer;
+    }
+    if (!isOnline) {
+      final answer = isUserAsked || _canAskByItself(signer)
+          ? await _renew(signer)
+          : null;
+      if (!identical(signer, currentSigner)) return null;
+      final failure = switch (answer) {
+        _SignIn.done => null,
+        _SignIn.refused => LoginFailure.refused,
+        _SignIn.noSigner => LoginFailure.signer,
+        _SignIn.noAnswer => LoginFailure.noAnswer,
+        null => LoginFailure.sessionEnded,
+      };
+      if (failure == LoginFailure.noAnswer) {
+        _goOffline(signer);
+      } else if (failure != null && !state.isOffline) {
+        _fail(failure);
+      }
+      if (failure != null) return failure;
+    }
+    emit(state.copyWith(pubkey: signer.getPublicKey()));
+    // Before the status: the home screen would give way to the splash until
+    // the plan is known.
+    await refreshSubscriptionStatus();
+    if (!identical(signer, currentSigner)) return null;
+    emit(
+      state.copyWith(
+        status: YakiProAuthStatus.loggedIn,
+        subscriptionChecked: true,
+      ),
+    );
+    // Usage feeds the AI feature gates app-wide, not just the subscription
+    // screen.
+    unawaited(subscriptionCubit.loadViewData());
+    _startSync();
+    return null;
+  }
+
+  void _goOffline(EventSigner signer) {
+    if (state.isOffline) return;
+    emit(
+      state.copyWith(
+        status: YakiProAuthStatus.offline,
+        pubkey: signer.getPublicKey(),
+      ),
+    );
+    _startSync();
   }
 
   @override

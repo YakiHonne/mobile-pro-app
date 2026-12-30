@@ -26,6 +26,7 @@ import '../settings/settings_screen.dart';
 import '../profile_settings/profile_settings_screen.dart';
 import '../yaki_points/yaki_points_screen.dart';
 import 'widgets/home_app_bar.dart';
+import 'widgets/offline_notice.dart';
 import 'widgets/plans_subscribers_screen.dart';
 import 'widgets/yaki_drawer.dart';
 import 'widgets/yaki_nav_bar.dart';
@@ -152,8 +153,9 @@ class _HomeScreenState extends State<HomeScreen> {
   void _retargetNavScroll(int i, {required bool deferred}) {
     void apply() {
       if (!mounted) return;
-      _navScroll.value =
-          i == _kCombinedTabIndex ? _combinedActive : _tabControllers[i];
+      _navScroll.value = i == _kCombinedTabIndex
+          ? _combinedActive
+          : _tabControllers[i];
     }
 
     if (deferred) {
@@ -252,6 +254,7 @@ class _HomeScreenState extends State<HomeScreen> {
           plansIndex: _kCombinedTabIndex,
           builder: (context, communities, pane) => DesktopContentWorkspace(
             paneController: pane,
+            notice: const OfflineNotice(),
             selected: _desktopSelected,
             accountBuilder: (railContext, expanded) => _DesktopAccountFooter(
               expanded: expanded,
@@ -349,6 +352,7 @@ class _HomeScreenState extends State<HomeScreen> {
             );
           },
         ),
+        const OfflineNotice(),
       ],
     );
 

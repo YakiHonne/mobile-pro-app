@@ -8,6 +8,7 @@ import 'login_card.dart';
 class LoginWideLayout extends StatelessWidget {
   const LoginWideLayout({
     super.key,
+    this.notice,
     required this.step,
     required this.loading,
     required this.obscureKey,
@@ -23,6 +24,7 @@ class LoginWideLayout extends StatelessWidget {
     required this.onLoginSuccess,
   });
 
+  final Widget? notice;
   final LoginStep step;
   final bool loading, obscureKey;
   final TextEditingController keyController, bunkerController;
@@ -49,6 +51,7 @@ class LoginWideLayout extends StatelessWidget {
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 60),
               child: LoginCard(
+                notice: notice,
                 step: step,
                 loading: loading,
                 obscureKey: obscureKey,
@@ -74,6 +77,7 @@ class LoginWideLayout extends StatelessWidget {
 class LoginNarrowLayout extends StatelessWidget {
   const LoginNarrowLayout({
     super.key,
+    this.notice,
     required this.step,
     required this.loading,
     required this.obscureKey,
@@ -89,6 +93,7 @@ class LoginNarrowLayout extends StatelessWidget {
     required this.onLoginSuccess,
   });
 
+  final Widget? notice;
   final LoginStep step;
   final bool loading, obscureKey;
   final TextEditingController keyController, bunkerController;
@@ -110,6 +115,7 @@ class LoginNarrowLayout extends StatelessWidget {
           const LoginMiniHero(),
           const SizedBox(height: 32),
           LoginCard(
+            notice: notice,
             step: step,
             loading: loading,
             obscureKey: obscureKey,

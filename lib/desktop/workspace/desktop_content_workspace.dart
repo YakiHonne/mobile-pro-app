@@ -21,6 +21,7 @@ class DesktopContentWorkspace extends StatefulWidget {
     this.secondaryBuilder,
     this.settingsBuilder,
     this.paneController,
+    this.notice,
   });
 
   final List<Widget> screens;
@@ -30,6 +31,9 @@ class DesktopContentWorkspace extends StatefulWidget {
   final WidgetBuilder? secondaryBuilder;
   final Widget Function(BuildContext, bool)? settingsBuilder;
   final DesktopPaneController? paneController;
+
+  /// Shown above every main screen.
+  final Widget? notice;
 
   @override
   State<DesktopContentWorkspace> createState() =>
@@ -159,27 +163,34 @@ class _DesktopContentWorkspaceState extends State<DesktopContentWorkspace> {
       mainBuilder: (context) => ValueListenableBuilder<int>(
         valueListenable: widget.selected,
         builder: (context, selected, _) => Scaffold(
-          body: HomeNav(
-            goTo: (index) => widget.selected.value = index,
-            topInset: 0,
-            bottomInset: kDefaultPadding * 2,
-            keyboardInset: 0,
-            navBarTopInset: 0,
-            child: IndexedStack(
-              index: selected,
-              children: [
-                widget.screens[0],
-                Navigator(
-                  key: _contentNavigator,
-                  observers: [_contentRoutes],
-                  onGenerateRoute: (_) => MaterialPageRoute<void>(
-                    builder: (_) => widget.screens[1],
+          body: Column(
+            children: [
+              ?widget.notice,
+              Expanded(
+                child: HomeNav(
+                  goTo: (index) => widget.selected.value = index,
+                  topInset: 0,
+                  bottomInset: kDefaultPadding * 2,
+                  keyboardInset: 0,
+                  navBarTopInset: 0,
+                  child: IndexedStack(
+                    index: selected,
+                    children: [
+                      widget.screens[0],
+                      Navigator(
+                        key: _contentNavigator,
+                        observers: [_contentRoutes],
+                        onGenerateRoute: (_) => MaterialPageRoute<void>(
+                          builder: (_) => widget.screens[1],
+                        ),
+                      ),
+                      widget.screens[2],
+                      widget.screens[3],
+                    ],
                   ),
                 ),
-                widget.screens[2],
-                widget.screens[3],
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

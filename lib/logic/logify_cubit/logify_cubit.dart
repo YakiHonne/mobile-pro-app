@@ -36,21 +36,30 @@ class LogifyCubit extends Cubit<LogifyState> {
     if (!isClosed) super.emit(state);
   }
 
-  LogifyCubit()
-    : super(
-        LogifyState(
-          about: '',
-          interests: const [],
-          name: '',
-          private: Keychain.generate().private,
-          pubkeys: const {},
-          refresh: false,
-          isSettingAccount: false,
-          includeWallet: true,
-          wallet: '',
-          lightningAddress: '',
-        ),
-      );
+  LogifyCubit() : super(_newAccount());
+
+  static LogifyState _newAccount() => LogifyState(
+    about: '',
+    interests: const [],
+    name: '',
+    private: Keychain.generate().private,
+    pubkeys: const {},
+    refresh: false,
+    isSettingAccount: false,
+    includeWallet: true,
+    wallet: '',
+    lightningAddress: '',
+  );
+
+  String? _installedKey;
+
+  /// This cubit lives as long as the app. After a logout, a second sign-up with
+  /// the same key would overwrite the profile of the first account.
+  void prepareSignup() {
+    if (_installedKey == state.private && settingsCubit.key != state.private) {
+      emit(_newAccount());
+    }
+  }
 
   RemoteEventSigner? remoteSigner;
   RemoteEventSigner? tempNC;
@@ -159,7 +168,8 @@ class LogifyCubit extends Cubit<LogifyState> {
       }
       await onSuccess.call();
       await settingsCubit.saveAndUpdate();
-      return true;
+      // The login card says why our server did not sign the account in.
+      return yakiProAuthCubit.state.failure == null;
     } catch (e, stack) {
       lg.i(stack);
       if (isCurrentAttempt?.call() != false) {
@@ -492,7 +502,9 @@ class LogifyCubit extends Cubit<LogifyState> {
   /// stays put until _RootPage can swap straight to HomeScreen.
   // ponytail: name + picture only — no wallet/interests/follow-packs steps.
   Future<void> setupAccount() async {
+    if (state.isSettingAccount) return;
     emit(state.copyWith(isSettingAccount: true));
+    _installedKey = state.private;
 
     try {
       await settingsCubit.addAndChangeKey(state.private, false);

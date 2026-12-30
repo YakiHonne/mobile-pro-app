@@ -10,7 +10,7 @@ import '../../settings/settings_screen.dart';
 import '../../subscription/subscription_screen.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/profile_picture.dart';
-import '../../widgets/response_snackbar.dart';
+import '../../widgets/logout_sheet.dart';
 import '../../yaki_points/yaki_points_screen.dart';
 
 /// Standard Material drawer width — how far the body is pushed when the
@@ -32,12 +32,9 @@ class YakiDrawer extends StatelessWidget {
   void _close() => open.value = false;
 
   void _confirmLogout(BuildContext context) {
-    showCupertinoDeletionDialogue(
-      context: context,
-      title: context.t.settings_logout_confirm_title,
-      description: context.t.settings_logout_confirm_desc,
-      buttonText: context.t.settings_logout,
-      onDelete: () =>
+    showLogoutSheet(
+      context,
+      onConfirm: () =>
           settingsCubit.onLogoutTap(onPop: () => YNavigator.pop(null)),
     );
   }

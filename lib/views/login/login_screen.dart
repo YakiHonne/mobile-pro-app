@@ -9,9 +9,11 @@ import '../../utils/bot_toast_util.dart';
 import '../../utils/desktop_platform.dart';
 import '../../utils/utils.dart';
 import '../widgets/glass/yaki_glass_scaffold.dart';
+import '../widgets/logout_sheet.dart';
 import 'desktop_key_paste.dart';
 import 'widgets/google_login_sheet.dart';
 import 'widgets/login_card.dart';
+import 'widgets/login_failure_notice.dart';
 import 'widgets/login_gradient_blobs.dart';
 import 'widgets/login_layouts.dart';
 import 'widgets/login_mesh_background.dart';
@@ -39,10 +41,42 @@ class _LoginScreenState extends State<LoginScreen>
     await yakiProAuthCubit.loginToBackend();
   }
 
+  /// An account can be on this device while the login screen shows, when our
+  /// server did not sign it in. Another login would remove its key.
+  void _beforeOtherAccount(VoidCallback proceed) {
+    final hasKey =
+        (settingsCubit.key?.isNotEmpty ?? false) &&
+        !settingsCubit.isExternalSignerKey;
+    if (!hasKey) return proceed();
+    showLogoutSheet(
+      context,
+      isChangingUser: true,
+      onConfirm: () {
+        if (mounted) proceed();
+      },
+    );
+  }
+
   void _handleStepChanged(LoginStep newStep) {
+    // An interrupted sign-up goes on with its own key, so nothing is replaced.
+    final isOtherAccount =
+        _step == LoginStep.options &&
+        !(newStep == LoginStep.signup &&
+            settingsCubit.key == context.read<LogifyCubit>().state.private);
+    if (isOtherAccount) {
+      _beforeOtherAccount(() => _showStep(newStep));
+    } else {
+      _showStep(newStep);
+    }
+  }
+
+  void _showStep(LoginStep newStep) {
     _keyPasteGeneration++;
     if (_step == LoginStep.bunker && newStep == LoginStep.options) {
       context.read<LogifyCubit>().offloadRemoteSigner();
+    }
+    if (newStep == LoginStep.signup) {
+      context.read<LogifyCubit>().prepareSignup();
     }
     setState(() => _step = newStep);
   }
@@ -113,7 +147,9 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   void _loginWithGoogle() {
-    showGoogleLoginSheet(context, onSuccess: _onLoginSuccess);
+    _beforeOtherAccount(
+      () => showGoogleLoginSheet(context, onSuccess: _onLoginSuccess),
+    );
   }
 
   @override
@@ -141,6 +177,7 @@ class _LoginScreenState extends State<LoginScreen>
                 final wide = context.isTablet;
                 return wide
                     ? LoginWideLayout(
+                        notice: const LoginFailureNotice(),
                         step: _step,
                         loading: _loading,
                         obscureKey: _obscureKey,
@@ -151,12 +188,14 @@ class _LoginScreenState extends State<LoginScreen>
                             setState(() => _obscureKey = !_obscureKey),
                         onChanged: _keyChanged,
                         onLoginWithKey: _loginWithKey,
-                        onLoginWithAmber: _loginWithAmber,
+                        onLoginWithAmber: () =>
+                            _beforeOtherAccount(_loginWithAmber),
                         onLoginWithBunker: _loginWithBunker,
                         onLoginWithGoogle: _loginWithGoogle,
                         onLoginSuccess: _onLoginSuccess,
                       )
                     : LoginNarrowLayout(
+                        notice: const LoginFailureNotice(),
                         step: _step,
                         loading: _loading,
                         obscureKey: _obscureKey,
@@ -167,7 +206,8 @@ class _LoginScreenState extends State<LoginScreen>
                             setState(() => _obscureKey = !_obscureKey),
                         onChanged: _keyChanged,
                         onLoginWithKey: _loginWithKey,
-                        onLoginWithAmber: _loginWithAmber,
+                        onLoginWithAmber: () =>
+                            _beforeOtherAccount(_loginWithAmber),
                         onLoginWithBunker: _loginWithBunker,
                         onLoginWithGoogle: _loginWithGoogle,
                         onLoginSuccess: _onLoginSuccess,

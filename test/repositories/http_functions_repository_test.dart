@@ -228,7 +228,7 @@ void main() {
           pubkey: 'pubkey',
           password: 'password',
         ),
-        isNull,
+        (user: null, isRefused: true),
       );
     });
   });

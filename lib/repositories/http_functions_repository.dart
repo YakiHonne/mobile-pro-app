@@ -297,26 +297,26 @@ class HttpFunctionsRepository {
         storage: FileStorage('${await documentsPath()}/yakipro_cookies'),
       );
 
-  static Future<Dio> getYakiProDio() =>
-      _memoize(() => _yakiProDioFuture, (f) => _yakiProDioFuture = f, () async {
-        final cookieJar = await _openYakiProCookieJar();
+  static Future<Dio> getYakiProDio() => _memoize(
+    () => _yakiProDioFuture,
+    (f) => _yakiProDioFuture = f,
+    () async {
+      final cookieJar = await _openYakiProCookieJar();
 
-        final dio = Dio(
-          BaseOptions(
-            baseUrl: dotenv.env['YAKIPRO_API_URL']!,
-            connectTimeout: _kConnectTimeout,
-            receiveTimeout: _kReceiveTimeout,
-            sendTimeout: _kSendTimeout,
-            headers: {
-              'user-agent': 'YakiPro-Flutter',
-              'accept-encoding': 'gzip',
-            },
-          ),
-        );
-        dio.interceptors.add(CookieManager(cookieJar));
-        _yakiProCookieJar = cookieJar;
-        return _yakiProDio = dio;
-      });
+      final dio = Dio(
+        BaseOptions(
+          baseUrl: dotenv.env['YAKIPRO_API_URL']!,
+          connectTimeout: _kConnectTimeout,
+          receiveTimeout: _kReceiveTimeout,
+          sendTimeout: _kSendTimeout,
+          headers: {'user-agent': 'YakiPro-Flutter', 'accept-encoding': 'gzip'},
+        ),
+      );
+      dio.interceptors.add(CookieManager(cookieJar));
+      _yakiProCookieJar = cookieJar;
+      return _yakiProDio = dio;
+    },
+  );
 
   static Future<void> yakiProClearCookies() async {
     try {
@@ -331,8 +331,10 @@ class HttpFunctionsRepository {
     try {
       await _yakiProDioFuture;
     } catch (_) {}
+    // Forced: a login still on its way would save its session afterwards, over
+    // the one of the next account.
+    _yakiProDio?.close(force: true);
     await yakiProClearCookies();
-    _yakiProDio?.close();
     _yakiProDio = null;
     _yakiProDioFuture = null;
     _yakiProCookieJar = null;
@@ -340,22 +342,31 @@ class HttpFunctionsRepository {
 
   // -- Auth --
 
-  static Future<Map<String, dynamic>?> yakiProLogin({
+  /// [isRefused] tells a clear no from the server apart from no answer.
+  static Future<({Map<String, dynamic>? user, bool isRefused})> yakiProLogin({
     required String pubkey,
     required String password,
   }) async {
     try {
       final dio = await getYakiProDio();
 
-      final resp = await dio.post(
+      final resp = await dio.post<Object?>(
         '/api/v1/login',
         data: {'pubkey': pubkey, 'password': password},
       );
 
-      return resp.data as Map<String, dynamic>?;
+      final user = resp.data;
+      return (
+        user: user is Map<String, dynamic> ? user : null,
+        isRefused: false,
+      );
     } on DioException catch (ex) {
-      lg.i(ex.message);
-      return null;
+      final status = ex.response?.statusCode ?? 0;
+      lg.i('yakiProLogin: ${ex.type.name} $status');
+      return (
+        user: null,
+        isRefused: const {400, 401, 403, 422}.contains(status),
+      );
     }
   }
 
@@ -369,13 +380,20 @@ class HttpFunctionsRepository {
     }
   }
 
-  static Future<bool> yakiProCheckOnline() async {
+  /// Whether the session is still valid, or null when the server gave no
+  /// answer: that says nothing about the session.
+  static Future<bool?> yakiProCheckOnline() async {
     try {
       final dio = await getYakiProDio();
-      final resp = await dio.get('/api/v1/online');
-      return resp.statusCode == 200;
+      final resp = await dio.get<Object?>('/api/v1/online');
+      // The sign-in page of a public Wi-Fi also answers 200.
+      final type = resp.headers.value(Headers.contentTypeHeader) ?? '';
+      return resp.statusCode == 200 && !type.contains('html') ? true : null;
+    } on DioException catch (ex) {
+      final status = ex.response?.statusCode;
+      return status == 401 || status == 403 ? false : null;
     } catch (_) {
-      return false;
+      return null;
     }
   }
 

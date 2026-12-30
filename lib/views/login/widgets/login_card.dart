@@ -1,15 +1,18 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../logic/logify_cubit/logify_cubit.dart';
 import '../../../utils/utils.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/fluid_blur_container.dart';
 import 'login_method_bodies.dart';
+import 'save_key_body.dart';
 import 'signup_body.dart';
 
-enum LoginStep { options, key, bunker, signup }
+enum LoginStep { options, key, bunker, signup, saveKey }
 
 class LoginCard extends StatelessWidget {
   const LoginCard({
@@ -27,9 +30,13 @@ class LoginCard extends StatelessWidget {
     required this.onLoginWithBunker,
     required this.onLoginWithGoogle,
     required this.onLoginSuccess,
+    this.notice,
   });
 
   final LoginStep step;
+
+  /// Shown above every step.
+  final Widget? notice;
   final bool loading, obscureKey;
   final TextEditingController keyController, bunkerController;
   final ValueChanged<LoginStep> onStepChanged;
@@ -41,9 +48,18 @@ class LoginCard extends StatelessWidget {
       onLoginWithGoogle,
       onLoginSuccess;
 
+  void _back(BuildContext context) {
+    if (step != LoginStep.saveKey) {
+      onStepChanged(LoginStep.options);
+    } else if (!context.read<LogifyCubit>().state.isSettingAccount) {
+      onStepChanged(LoginStep.signup);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isSavingKey = step == LoginStep.saveKey;
 
     return Container(
       constraints: const BoxConstraints(maxWidth: 480),
@@ -71,36 +87,42 @@ class LoginCard extends StatelessWidget {
                 if (step != LoginStep.options)
                   _CircleIconBtn(
                     icon: LucideIcons.chevronLeft,
-                    onTap: () => onStepChanged(LoginStep.options),
+                    onTap: () => _back(context),
                   )
                 else
                   const SizedBox(width: 32),
                 const Spacer(),
-                SvgPicture.asset(
-                  theme.brightness == Brightness.dark
-                      ? LogosIcons.logoMarkWhite
-                      : LogosIcons.logoMarkBlack,
-                  width: 28,
-                  height: 28,
-                ),
+                if (!isSavingKey)
+                  SvgPicture.asset(
+                    theme.brightness == Brightness.dark
+                        ? LogosIcons.logoMarkWhite
+                        : LogosIcons.logoMarkBlack,
+                    width: 28,
+                    height: 28,
+                  ),
               ],
             ),
             const SizedBox(height: 10),
-            Text(
-              context.t.login_eyebrow,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.highlightColor,
-                letterSpacing: 1.2,
+            if (!isSavingKey) ...[
+              Text(
+                context.t.login_eyebrow,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.highlightColor,
+                  letterSpacing: 1.2,
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
+              const SizedBox(height: 4),
+            ],
             Text(
-              context.t.login_connectToYakiPro,
+              isSavingKey
+                  ? context.t.save_key_title
+                  : context.t.login_connectToYakiPro,
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w900,
               ),
             ),
-            const SizedBox(height: 20),
+            SizedBox(height: isSavingKey ? 8 : 20),
+            ?notice,
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 220),
               switchInCurve: Curves.easeOut,
@@ -171,7 +193,9 @@ class LoginCard extends StatelessWidget {
           onQrSuccess: onLoginSuccess,
         );
       case LoginStep.signup:
-        return const SignupBody();
+        return SignupBody(onContinue: () => onStepChanged(LoginStep.saveKey));
+      case LoginStep.saveKey:
+        return const SaveKeyBody();
     }
   }
 }

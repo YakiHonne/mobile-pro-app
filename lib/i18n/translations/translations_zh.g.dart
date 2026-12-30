@@ -165,6 +165,35 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get signup_editPicture => '更换头像';
 	@override String get signup_createAccount => '创建账户 →';
 	@override String get signup_haveAccount => '已有密钥？立即登录 →';
+	@override String get login_failed_no_answer => '无法连接到 YakiPro。你的账户已保存在本设备上。请检查网络连接后重试。';
+	@override String get login_failed_refused => 'YakiPro 未接受此次登录。你的账户已保存在本设备上。请确认设备的日期和时间正确，然后重试。';
+	@override String get login_failed_signer => '你的签名器没有响应。请打开它，然后重试。';
+	@override String get login_session_ended => '你的会话已结束。你的账户仍在本设备上。';
+	@override String get login_sign_in_again => '重新登录';
+	@override String get offline_notice => '未连接到 YakiPro。你的套餐和 AI 工具暂时不可用。';
+	@override String get save_key_title => '保存你的密钥';
+	@override String get save_key_desc => '这个密钥就是你的账户。我们没有副本，也无法重置。如果丢失密钥，你将失去该账户。';
+	@override String get save_key_file => '保存密钥文件';
+	@override String get save_key_file_saved => '密钥文件已保存';
+	@override String get save_key_create => '已保存，创建我的账户';
+	@override String get save_key_later => '稍后再说';
+	@override String get logout_save_title => '请先保存你的密钥';
+	@override String get logout_save_desc => '退出登录会从本设备移除你的密钥。没有它，任何人都无法再打开此账户，包括我们。';
+	@override String get logout_save_key => '你的私钥';
+	@override String get logout_save_key_desc => '可在 YakiPro 和其他 Nostr 应用中打开你的账户';
+	@override String get logout_save_wallet => '1 个钱包连接';
+	@override String logout_save_wallets({required Object count}) => '${count} 个钱包连接';
+	@override String get logout_save_wallets_desc => '任何持有它们的人都可以花费你的资金';
+	@override String get logout_save_file => '保存备份文件';
+	@override String get logout_save_file_saved => '备份文件已保存';
+	@override String get logout_save_confirm => '我已有文件，退出登录';
+	@override String get logout_save_change => '我已有文件，切换用户';
+	@override String get logout_save_have_key => '我已有我的密钥';
+	@override String get logout_amber_desc => '你的密钥仍保存在 Amber 中。如需返回，请再次使用 Amber 登录。';
+	@override String get logout_signer_desc => '你的密钥仍保存在远程签名器中。如需返回，请重新连接。';
+	@override String get logout_google_desc => '你的密钥不在本设备上。如需返回，请再次使用 Google 登录。';
+	@override String get backup_file_note => 'YakiPro 备份。请妥善保密此文件：任何持有它的人都可以使用你的账户并从你的钱包中支出。';
+	@override String get backup_failed => '无法保存文件。请重试。';
 	@override String get loginWithGoogle => '使用 Google 登录';
 	@override String get recoverWithGoogle => '通过 Google 恢复';
 	@override String get pomSignInWithGoogle => '使用 Google 登录';
@@ -1442,6 +1471,35 @@ extension on TranslationsZh {
 			'signup_editPicture' => '更换头像',
 			'signup_createAccount' => '创建账户 →',
 			'signup_haveAccount' => '已有密钥？立即登录 →',
+			'login_failed_no_answer' => '无法连接到 YakiPro。你的账户已保存在本设备上。请检查网络连接后重试。',
+			'login_failed_refused' => 'YakiPro 未接受此次登录。你的账户已保存在本设备上。请确认设备的日期和时间正确，然后重试。',
+			'login_failed_signer' => '你的签名器没有响应。请打开它，然后重试。',
+			'login_session_ended' => '你的会话已结束。你的账户仍在本设备上。',
+			'login_sign_in_again' => '重新登录',
+			'offline_notice' => '未连接到 YakiPro。你的套餐和 AI 工具暂时不可用。',
+			'save_key_title' => '保存你的密钥',
+			'save_key_desc' => '这个密钥就是你的账户。我们没有副本，也无法重置。如果丢失密钥，你将失去该账户。',
+			'save_key_file' => '保存密钥文件',
+			'save_key_file_saved' => '密钥文件已保存',
+			'save_key_create' => '已保存，创建我的账户',
+			'save_key_later' => '稍后再说',
+			'logout_save_title' => '请先保存你的密钥',
+			'logout_save_desc' => '退出登录会从本设备移除你的密钥。没有它，任何人都无法再打开此账户，包括我们。',
+			'logout_save_key' => '你的私钥',
+			'logout_save_key_desc' => '可在 YakiPro 和其他 Nostr 应用中打开你的账户',
+			'logout_save_wallet' => '1 个钱包连接',
+			'logout_save_wallets' => ({required Object count}) => '${count} 个钱包连接',
+			'logout_save_wallets_desc' => '任何持有它们的人都可以花费你的资金',
+			'logout_save_file' => '保存备份文件',
+			'logout_save_file_saved' => '备份文件已保存',
+			'logout_save_confirm' => '我已有文件，退出登录',
+			'logout_save_change' => '我已有文件，切换用户',
+			'logout_save_have_key' => '我已有我的密钥',
+			'logout_amber_desc' => '你的密钥仍保存在 Amber 中。如需返回，请再次使用 Amber 登录。',
+			'logout_signer_desc' => '你的密钥仍保存在远程签名器中。如需返回，请重新连接。',
+			'logout_google_desc' => '你的密钥不在本设备上。如需返回，请再次使用 Google 登录。',
+			'backup_file_note' => 'YakiPro 备份。请妥善保密此文件：任何持有它的人都可以使用你的账户并从你的钱包中支出。',
+			'backup_failed' => '无法保存文件。请重试。',
 			'loginWithGoogle' => '使用 Google 登录',
 			'recoverWithGoogle' => '通过 Google 恢复',
 			'pomSignInWithGoogle' => '使用 Google 登录',
@@ -1799,6 +1857,8 @@ extension on TranslationsZh {
 			'sub_takes_effect' => '生效日期',
 			'sub_scheduled_on' => '已安排于',
 			'sub_cancel_change' => '取消此变更',
+			_ => null,
+		} ?? switch (path) {
 			'sub_cancel_change_success' => '待生效的方案变更已取消。',
 			'sub_change_success' => '方案变更已安排在下个周期生效。',
 			'sub_manage_plans' => '管理方案',
@@ -1828,8 +1888,6 @@ extension on TranslationsZh {
 			'sub_usage_load_error' => '无法加载用量数据',
 			'settings_logout' => '退出登录',
 			'settings_logout_confirm_title' => '退出登录？',
-			_ => null,
-		} ?? switch (path) {
 			'settings_logout_confirm_desc' => '你的密钥将从本设备中移除。',
 			'settings_payment_method_lightning' => '闪电网络',
 			'settings_payment_method_card' => '银行卡',
@@ -2313,6 +2371,8 @@ extension on TranslationsZh {
 			'onboarding_wallet_taken' => '该名称的钱包已被占用，请换一个。',
 			'onboarding_claim_failed' => '操作未成功，请重试。',
 			'onboarding_wallet_uncertain' => '钱包可能已经创建，因此无法在此重试。清空闪电地址即可在没有钱包的情况下继续。',
+			_ => null,
+		} ?? switch (path) {
 			'onboarding_wallet_unreadable' => '钱包已创建，但无法读取返回结果，请重试。',
 			'onboarding_validate' => '验证',
 			'onboarding_status_available' => '可用',
@@ -2342,8 +2402,6 @@ extension on TranslationsZh {
 			'desktopGuidePlanningBody' => '确定读者、主要观点和支持细节。',
 			'desktopGuideExample' => '大纲示例',
 			'desktopGuideOutline' => '引言 · 细节 · 结论',
-			_ => null,
-		} ?? switch (path) {
 			'desktopGuideViewExample' => '查看大纲示例',
 			'desktopContentMayBeIncomplete' => '结果可能不完整。请刷新后再次查看。',
 			'desktopRelayAccepted' => '一个中继已接受请求。最终送达尚未确认；重试前请检查目标位置。',

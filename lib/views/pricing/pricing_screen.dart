@@ -13,6 +13,7 @@ import '../../utils/theme/custom/buttons_theme.dart';
 import '../../utils/utils.dart';
 import '../subscription/widgets/restore_purchases.dart';
 import '../widgets/glass/yaki_glass_scaffold.dart';
+import '../widgets/logout_sheet.dart';
 import '../widgets/response_snackbar.dart';
 import 'widgets/checkout_screen.dart';
 import 'widgets/plan_card.dart';
@@ -90,12 +91,10 @@ class _PricingScreenState extends State<PricingScreen> {
   }
 
   void _confirmChangeUser(BuildContext context) {
-    showCupertinoDeletionDialogue(
-      context: context,
-      title: context.t.settings_logout_confirm_title,
-      description: context.t.settings_logout_confirm_desc,
-      buttonText: context.t.pricing_change_user,
-      onDelete: () => settingsCubit.onLogoutTap(onPop: () {}),
+    showLogoutSheet(
+      context,
+      isChangingUser: true,
+      onConfirm: () => settingsCubit.onLogoutTap(onPop: () {}),
     );
   }
 

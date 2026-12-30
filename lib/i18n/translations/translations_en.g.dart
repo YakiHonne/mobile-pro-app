@@ -419,6 +419,93 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// en: 'Already have a key? Sign in →'
 	String get signup_haveAccount => 'Already have a key? Sign in →';
 
+	/// en: 'We couldn't reach YakiPro. Your account is saved on this device. Check your connection and try again.'
+	String get login_failed_no_answer => 'We couldn\'t reach YakiPro. Your account is saved on this device. Check your connection and try again.';
+
+	/// en: 'YakiPro didn't accept this sign-in. Your account is saved on this device. Check that its date and time are right, then try again.'
+	String get login_failed_refused => 'YakiPro didn\'t accept this sign-in. Your account is saved on this device. Check that its date and time are right, then try again.';
+
+	/// en: 'Your signer didn't answer. Open it, then try again.'
+	String get login_failed_signer => 'Your signer didn\'t answer. Open it, then try again.';
+
+	/// en: 'Your session has ended. Your account is still on this device.'
+	String get login_session_ended => 'Your session has ended. Your account is still on this device.';
+
+	/// en: 'Sign in again'
+	String get login_sign_in_again => 'Sign in again';
+
+	/// en: 'Not connected to YakiPro. Your plan and AI tools are not available right now.'
+	String get offline_notice => 'Not connected to YakiPro. Your plan and AI tools are not available right now.';
+
+	/// en: 'Save your key'
+	String get save_key_title => 'Save your key';
+
+	/// en: 'This key is your account. We don't have a copy and can't reset it. If you lose it, you lose the account.'
+	String get save_key_desc => 'This key is your account. We don\'t have a copy and can\'t reset it. If you lose it, you lose the account.';
+
+	/// en: 'Save the key file'
+	String get save_key_file => 'Save the key file';
+
+	/// en: 'Key file saved'
+	String get save_key_file_saved => 'Key file saved';
+
+	/// en: 'I saved it, create my account'
+	String get save_key_create => 'I saved it, create my account';
+
+	/// en: 'Do it later'
+	String get save_key_later => 'Do it later';
+
+	/// en: 'Save your key first'
+	String get logout_save_title => 'Save your key first';
+
+	/// en: 'Logging out removes your key from this device. Without it, nobody can open this account again, not even us.'
+	String get logout_save_desc => 'Logging out removes your key from this device. Without it, nobody can open this account again, not even us.';
+
+	/// en: 'Your secret key'
+	String get logout_save_key => 'Your secret key';
+
+	/// en: 'Opens your account in YakiPro and other Nostr apps'
+	String get logout_save_key_desc => 'Opens your account in YakiPro and other Nostr apps';
+
+	/// en: '1 wallet connection'
+	String get logout_save_wallet => '1 wallet connection';
+
+	/// en: '{{count}} wallet connections'
+	String logout_save_wallets({required Object count}) => '${count} wallet connections';
+
+	/// en: 'Anyone who has them can spend your funds'
+	String get logout_save_wallets_desc => 'Anyone who has them can spend your funds';
+
+	/// en: 'Save the backup file'
+	String get logout_save_file => 'Save the backup file';
+
+	/// en: 'Backup file saved'
+	String get logout_save_file_saved => 'Backup file saved';
+
+	/// en: 'I have the file, log out'
+	String get logout_save_confirm => 'I have the file, log out';
+
+	/// en: 'I have the file, change user'
+	String get logout_save_change => 'I have the file, change user';
+
+	/// en: 'I already have my key'
+	String get logout_save_have_key => 'I already have my key';
+
+	/// en: 'Your key stays in Amber. To come back, log in with Amber again.'
+	String get logout_amber_desc => 'Your key stays in Amber. To come back, log in with Amber again.';
+
+	/// en: 'Your key stays in your remote signer. To come back, connect it again.'
+	String get logout_signer_desc => 'Your key stays in your remote signer. To come back, connect it again.';
+
+	/// en: 'Your key is not on this device. To come back, log in with Google again.'
+	String get logout_google_desc => 'Your key is not on this device. To come back, log in with Google again.';
+
+	/// en: 'YakiPro backup. Keep this file private: anyone who has it can use your account and spend from your wallets.'
+	String get backup_file_note => 'YakiPro backup. Keep this file private: anyone who has it can use your account and spend from your wallets.';
+
+	/// en: 'The file could not be saved. Please try again.'
+	String get backup_failed => 'The file could not be saved. Please try again.';
+
 	/// en: 'Login with Google'
 	String get loginWithGoogle => 'Login with Google';
 
@@ -3977,6 +4064,35 @@ extension on Translations {
 			'signup_editPicture' => 'Edit picture',
 			'signup_createAccount' => 'Create account →',
 			'signup_haveAccount' => 'Already have a key? Sign in →',
+			'login_failed_no_answer' => 'We couldn\'t reach YakiPro. Your account is saved on this device. Check your connection and try again.',
+			'login_failed_refused' => 'YakiPro didn\'t accept this sign-in. Your account is saved on this device. Check that its date and time are right, then try again.',
+			'login_failed_signer' => 'Your signer didn\'t answer. Open it, then try again.',
+			'login_session_ended' => 'Your session has ended. Your account is still on this device.',
+			'login_sign_in_again' => 'Sign in again',
+			'offline_notice' => 'Not connected to YakiPro. Your plan and AI tools are not available right now.',
+			'save_key_title' => 'Save your key',
+			'save_key_desc' => 'This key is your account. We don\'t have a copy and can\'t reset it. If you lose it, you lose the account.',
+			'save_key_file' => 'Save the key file',
+			'save_key_file_saved' => 'Key file saved',
+			'save_key_create' => 'I saved it, create my account',
+			'save_key_later' => 'Do it later',
+			'logout_save_title' => 'Save your key first',
+			'logout_save_desc' => 'Logging out removes your key from this device. Without it, nobody can open this account again, not even us.',
+			'logout_save_key' => 'Your secret key',
+			'logout_save_key_desc' => 'Opens your account in YakiPro and other Nostr apps',
+			'logout_save_wallet' => '1 wallet connection',
+			'logout_save_wallets' => ({required Object count}) => '${count} wallet connections',
+			'logout_save_wallets_desc' => 'Anyone who has them can spend your funds',
+			'logout_save_file' => 'Save the backup file',
+			'logout_save_file_saved' => 'Backup file saved',
+			'logout_save_confirm' => 'I have the file, log out',
+			'logout_save_change' => 'I have the file, change user',
+			'logout_save_have_key' => 'I already have my key',
+			'logout_amber_desc' => 'Your key stays in Amber. To come back, log in with Amber again.',
+			'logout_signer_desc' => 'Your key stays in your remote signer. To come back, connect it again.',
+			'logout_google_desc' => 'Your key is not on this device. To come back, log in with Google again.',
+			'backup_file_note' => 'YakiPro backup. Keep this file private: anyone who has it can use your account and spend from your wallets.',
+			'backup_failed' => 'The file could not be saved. Please try again.',
 			'loginWithGoogle' => 'Login with Google',
 			'recoverWithGoogle' => 'Recover via Google',
 			'settings_manage_google' => 'Manage',
@@ -4334,6 +4450,8 @@ extension on Translations {
 			'media_hash_copied' => 'Hash copied',
 			'media_download_success' => 'Saved to gallery',
 			'media_download_failed' => 'Download failed',
+			_ => null,
+		} ?? switch (path) {
 			'media_encryption_failed' => 'Failed to sign request',
 			'media_meta_type' => 'Type',
 			'media_meta_hash' => 'Hash',
@@ -4363,8 +4481,6 @@ extension on Translations {
 			'settings_theme_neige' => 'Neige',
 			'settings_theme_ivory' => 'Ivory',
 			'settings_text_size_label' => 'Text size',
-			_ => null,
-		} ?? switch (path) {
 			'settings_language_label' => 'Language',
 			'settings_pref_gossip' => 'Gossip protocol',
 			'settings_pref_gossip_desc' => 'Connect to relays where your contacts post, for a richer feed.',
@@ -4848,6 +4964,8 @@ extension on Translations {
 			'submitValidLud' => 'Submit a valid lightning address',
 			'textSuccesfulyCopied' => 'Text was copied successfully',
 			'yakiUsername' => 'Yaki username',
+			_ => null,
+		} ?? switch (path) {
 			'yakiNip05' => 'Yaki NIP-05',
 			'yakiNip05AlreadySet' => 'This address is already set on your Nostr profile.',
 			'yakiNip05ChangeName' => 'Change name',
@@ -4877,8 +4995,6 @@ extension on Translations {
 			'desktopGuidePlanningBody' => 'Choose a reader, a main point, and supporting details.',
 			'desktopGuideExample' => 'Example outline',
 			'desktopGuideOutline' => 'Introduction · Details · Conclusion',
-			_ => null,
-		} ?? switch (path) {
 			'desktopGuideViewExample' => 'View example outline',
 			'desktopContentMayBeIncomplete' => 'Results may be incomplete. Refresh to check again.',
 			'desktopRelayAccepted' => 'A relay accepted the request. Final delivery is not confirmed; check the destination before retrying.',

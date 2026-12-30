@@ -11,6 +11,7 @@ import '../../utils/desktop_platform.dart';
 import '../../utils/theme/custom/buttons_theme.dart';
 import '../../utils/utils.dart';
 import '../widgets/glass/yaki_glass_scaffold.dart';
+import '../widgets/logout_sheet.dart';
 import '../widgets/response_snackbar.dart';
 import 'widgets/keys_section.dart';
 import 'widgets/media_servers_section.dart';
@@ -157,13 +158,9 @@ class SettingsScreenState extends State<SettingsScreen> {
                               0,
                             ),
                             child: OutlinedButton(
-                              onPressed: () => showCupertinoDeletionDialogue(
-                                context: context,
-                                title: context.t.settings_logout_confirm_title,
-                                description:
-                                    context.t.settings_logout_confirm_desc,
-                                buttonText: context.t.settings_logout,
-                                onDelete: () => settingsCubit.onLogoutTap(
+                              onPressed: () => showLogoutSheet(
+                                context,
+                                onConfirm: () => settingsCubit.onLogoutTap(
                                   routerBack: false,
                                   onPop: () {},
                                 ),

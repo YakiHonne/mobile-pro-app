@@ -165,6 +165,35 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get signup_editPicture => 'Editar foto';
 	@override String get signup_createAccount => 'Crear cuenta →';
 	@override String get signup_haveAccount => '¿Ya tienes una clave? Inicia sesión →';
+	@override String get login_failed_no_answer => 'No pudimos conectar con YakiPro. Tu cuenta está guardada en este dispositivo. Revisa tu conexión e inténtalo de nuevo.';
+	@override String get login_failed_refused => 'YakiPro no aceptó este inicio de sesión. Tu cuenta está guardada en este dispositivo. Comprueba que su fecha y hora sean correctas e inténtalo de nuevo.';
+	@override String get login_failed_signer => 'Tu firmador no respondió. Ábrelo e inténtalo de nuevo.';
+	@override String get login_session_ended => 'Tu sesión ha terminado. Tu cuenta sigue en este dispositivo.';
+	@override String get login_sign_in_again => 'Iniciar sesión de nuevo';
+	@override String get offline_notice => 'Sin conexión con YakiPro. Tu plan y las herramientas de IA no están disponibles ahora.';
+	@override String get save_key_title => 'Guarda tu clave';
+	@override String get save_key_desc => 'Esta clave es tu cuenta. No tenemos una copia ni podemos restablecerla. Si la pierdes, pierdes la cuenta.';
+	@override String get save_key_file => 'Guardar el archivo de la clave';
+	@override String get save_key_file_saved => 'Archivo de la clave guardado';
+	@override String get save_key_create => 'La guardé, crear mi cuenta';
+	@override String get save_key_later => 'Hacerlo más tarde';
+	@override String get logout_save_title => 'Guarda primero tu clave';
+	@override String get logout_save_desc => 'Al cerrar sesión, tu clave se elimina de este dispositivo. Sin ella, nadie podrá volver a abrir esta cuenta, ni siquiera nosotros.';
+	@override String get logout_save_key => 'Tu clave secreta';
+	@override String get logout_save_key_desc => 'Abre tu cuenta en YakiPro y en otras apps de Nostr';
+	@override String get logout_save_wallet => '1 conexión de billetera';
+	@override String logout_save_wallets({required Object count}) => '${count} conexiones de billetera';
+	@override String get logout_save_wallets_desc => 'Quien las tenga puede gastar tus fondos';
+	@override String get logout_save_file => 'Guardar la copia de seguridad';
+	@override String get logout_save_file_saved => 'Copia de seguridad guardada';
+	@override String get logout_save_confirm => 'Tengo el archivo, cerrar sesión';
+	@override String get logout_save_change => 'Tengo el archivo, cambiar de usuario';
+	@override String get logout_save_have_key => 'Ya tengo mi clave';
+	@override String get logout_amber_desc => 'Tu clave se queda en Amber. Para volver, inicia sesión con Amber de nuevo.';
+	@override String get logout_signer_desc => 'Tu clave se queda en tu firmador remoto. Para volver, conéctalo de nuevo.';
+	@override String get logout_google_desc => 'Tu clave no está en este dispositivo. Para volver, inicia sesión con Google de nuevo.';
+	@override String get backup_file_note => 'Copia de seguridad de YakiPro. Mantén este archivo en privado: quien lo tenga puede usar tu cuenta y gastar desde tus billeteras.';
+	@override String get backup_failed => 'No se pudo guardar el archivo. Inténtalo de nuevo.';
 	@override String get loginWithGoogle => 'Iniciar sesión con Google';
 	@override String get recoverWithGoogle => 'Recuperar con Google';
 	@override String get pomSignInWithGoogle => 'Iniciar sesión con Google';
@@ -1442,6 +1471,35 @@ extension on TranslationsEs {
 			'signup_editPicture' => 'Editar foto',
 			'signup_createAccount' => 'Crear cuenta →',
 			'signup_haveAccount' => '¿Ya tienes una clave? Inicia sesión →',
+			'login_failed_no_answer' => 'No pudimos conectar con YakiPro. Tu cuenta está guardada en este dispositivo. Revisa tu conexión e inténtalo de nuevo.',
+			'login_failed_refused' => 'YakiPro no aceptó este inicio de sesión. Tu cuenta está guardada en este dispositivo. Comprueba que su fecha y hora sean correctas e inténtalo de nuevo.',
+			'login_failed_signer' => 'Tu firmador no respondió. Ábrelo e inténtalo de nuevo.',
+			'login_session_ended' => 'Tu sesión ha terminado. Tu cuenta sigue en este dispositivo.',
+			'login_sign_in_again' => 'Iniciar sesión de nuevo',
+			'offline_notice' => 'Sin conexión con YakiPro. Tu plan y las herramientas de IA no están disponibles ahora.',
+			'save_key_title' => 'Guarda tu clave',
+			'save_key_desc' => 'Esta clave es tu cuenta. No tenemos una copia ni podemos restablecerla. Si la pierdes, pierdes la cuenta.',
+			'save_key_file' => 'Guardar el archivo de la clave',
+			'save_key_file_saved' => 'Archivo de la clave guardado',
+			'save_key_create' => 'La guardé, crear mi cuenta',
+			'save_key_later' => 'Hacerlo más tarde',
+			'logout_save_title' => 'Guarda primero tu clave',
+			'logout_save_desc' => 'Al cerrar sesión, tu clave se elimina de este dispositivo. Sin ella, nadie podrá volver a abrir esta cuenta, ni siquiera nosotros.',
+			'logout_save_key' => 'Tu clave secreta',
+			'logout_save_key_desc' => 'Abre tu cuenta en YakiPro y en otras apps de Nostr',
+			'logout_save_wallet' => '1 conexión de billetera',
+			'logout_save_wallets' => ({required Object count}) => '${count} conexiones de billetera',
+			'logout_save_wallets_desc' => 'Quien las tenga puede gastar tus fondos',
+			'logout_save_file' => 'Guardar la copia de seguridad',
+			'logout_save_file_saved' => 'Copia de seguridad guardada',
+			'logout_save_confirm' => 'Tengo el archivo, cerrar sesión',
+			'logout_save_change' => 'Tengo el archivo, cambiar de usuario',
+			'logout_save_have_key' => 'Ya tengo mi clave',
+			'logout_amber_desc' => 'Tu clave se queda en Amber. Para volver, inicia sesión con Amber de nuevo.',
+			'logout_signer_desc' => 'Tu clave se queda en tu firmador remoto. Para volver, conéctalo de nuevo.',
+			'logout_google_desc' => 'Tu clave no está en este dispositivo. Para volver, inicia sesión con Google de nuevo.',
+			'backup_file_note' => 'Copia de seguridad de YakiPro. Mantén este archivo en privado: quien lo tenga puede usar tu cuenta y gastar desde tus billeteras.',
+			'backup_failed' => 'No se pudo guardar el archivo. Inténtalo de nuevo.',
 			'loginWithGoogle' => 'Iniciar sesión con Google',
 			'recoverWithGoogle' => 'Recuperar con Google',
 			'pomSignInWithGoogle' => 'Iniciar sesión con Google',
@@ -1799,6 +1857,8 @@ extension on TranslationsEs {
 			'sub_takes_effect' => 'Entra en vigor el',
 			'sub_scheduled_on' => 'Programado para el',
 			'sub_cancel_change' => 'Cancelar este cambio',
+			_ => null,
+		} ?? switch (path) {
 			'sub_cancel_change_success' => 'Cambio de plan pendiente cancelado.',
 			'sub_change_success' => 'Cambio de plan programado para el próximo ciclo.',
 			'sub_manage_plans' => 'Gestionar planes',
@@ -1828,8 +1888,6 @@ extension on TranslationsEs {
 			'sub_usage_load_error' => 'No se pudieron cargar los datos de uso',
 			'settings_logout' => 'Cerrar sesión',
 			'settings_logout_confirm_title' => '¿Cerrar sesión?',
-			_ => null,
-		} ?? switch (path) {
 			'settings_logout_confirm_desc' => 'Tus claves se eliminarán de este dispositivo.',
 			'settings_payment_method_lightning' => 'Lightning',
 			'settings_payment_method_card' => 'Tarjeta',
@@ -2313,6 +2371,8 @@ extension on TranslationsEs {
 			'onboarding_wallet_taken' => 'Ese nombre ya está ocupado para una cartera. Prueba con otro.',
 			'onboarding_claim_failed' => 'No se ha podido completar. Inténtalo de nuevo.',
 			'onboarding_wallet_uncertain' => 'Es posible que la cartera ya se haya creado, así que no se puede volver a intentar aquí. Borra la dirección Lightning para continuar sin ella.',
+			_ => null,
+		} ?? switch (path) {
 			'onboarding_wallet_unreadable' => 'La cartera se configuró, pero no se pudo leer la respuesta. Inténtalo de nuevo.',
 			'onboarding_validate' => 'Validar',
 			'onboarding_status_available' => 'Disponible',
@@ -2342,8 +2402,6 @@ extension on TranslationsEs {
 			'desktopGuidePlanningBody' => 'Elige un lector, una idea principal y detalles de apoyo.',
 			'desktopGuideExample' => 'Ejemplo de esquema',
 			'desktopGuideOutline' => 'Introducción · Detalles · Conclusión',
-			_ => null,
-		} ?? switch (path) {
 			'desktopGuideViewExample' => 'Ver ejemplo de esquema',
 			'desktopContentMayBeIncomplete' => 'Es posible que falten resultados. Actualiza para comprobarlo de nuevo.',
 			'desktopRelayAccepted' => 'Un repetidor aceptó la solicitud. La entrega final no está confirmada; comprueba el destino antes de reintentar.',

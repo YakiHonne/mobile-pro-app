@@ -157,15 +157,7 @@ class AppInitializer {
 
     // Restore YakiPro backend session if a signer exists
     if (currentSigner != null) {
-      // Usage feeds the AI feature gates app-wide, not just the subscription
-      // screen, so it has to be loaded before those surfaces first paint.
-      unawaited(
-        yakiProAuthCubit.checkSession().then((_) {
-          if (yakiProAuthCubit.state.isLoggedIn) {
-            unawaited(subscriptionCubit.loadViewData());
-          }
-        }),
-      );
+      unawaited(yakiProAuthCubit.checkSession());
     } else {
       // No signer to restore: nothing would ever clear the `unknown` status,
       // and _RootPage holds on the splash screen until it does.

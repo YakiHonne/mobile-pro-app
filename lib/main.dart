@@ -206,18 +206,35 @@ class YakiProApp extends StatelessWidget {
   }
 }
 
+enum RootView { login, splash, paywall, home }
+
+/// A plan that is not known, because our server did not answer, opens the home
+/// screen: only a clear "blocked" shows the paywall.
+@visibleForTesting
+RootView rootViewFor(YakiProAuthState auth, {required bool hasKey}) {
+  if (!hasKey) return RootView.login;
+  // Hold on splash until the access-blocked check has resolved, so we never
+  // flash HomeScreen before redirecting to the paywall.
+  final isOpen =
+      auth.isOffline || (auth.isLoggedIn && auth.subscriptionChecked);
+  if (isOpen) {
+    return auth.user?.accessBlocked == true ? RootView.paywall : RootView.home;
+  }
+  return auth.status == YakiProAuthStatus.unknown || auth.isLoggedIn
+      ? RootView.splash
+      : RootView.login;
+}
+
 class _RootPage extends StatefulWidget {
   @override
   State<_RootPage> createState() => _RootPageState();
 }
 
 class _RootPageState extends State<_RootPage> {
-  bool _analyticsInitialized = false;
+  YakiProAuthStatus? _analyticsStatus;
   Timer? _splashTimeout;
 
-  // TEMP: nothing bounds how long the status may stay `unknown` — a signer
-  // that never restores, or a hung session check, leaves the splash up
-  // forever. Fall through to the login screen instead of trapping the user.
+  // A slow server or a signer that never answers must not keep the splash up.
   static const _kSplashTimeout = Duration(seconds: 12);
 
   @override
@@ -251,30 +268,21 @@ class _RootPageState extends State<_RootPage> {
               prev.subscriptionChecked != curr.subscriptionChecked ||
               prev.user?.accessBlocked != curr.user?.accessBlocked,
           builder: (context, authState) {
-            if (!hasKey) {
-              _analyticsInitialized = false;
-              return const LoginScreen();
+            final view = rootViewFor(authState, hasKey: hasKey);
+            if (view == RootView.login) {
+              _analyticsStatus = null;
+            } else if (view != RootView.splash &&
+                _analyticsStatus != authState.status) {
+              // Again once back online: the first load found nothing.
+              _analyticsStatus = authState.status;
+              analyticsCubit.initialize();
             }
-            if (authState.status == YakiProAuthStatus.unknown) {
-              return const _SplashScreen();
-            }
-            if (authState.isLoggedIn) {
-              // Hold on splash until the access-blocked check has resolved,
-              // so we never flash HomeScreen before redirecting to the paywall.
-              if (!authState.subscriptionChecked) {
-                return const _SplashScreen();
-              }
-              if (!_analyticsInitialized) {
-                _analyticsInitialized = true;
-                analyticsCubit.initialize();
-              }
-              if (authState.user?.accessBlocked == true) {
-                return const PricingScreen(blocking: true);
-              }
-              return const HomeScreen();
-            }
-            _analyticsInitialized = false;
-            return const LoginScreen();
+            return switch (view) {
+              RootView.login => const LoginScreen(),
+              RootView.splash => const _SplashScreen(),
+              RootView.paywall => const PricingScreen(blocking: true),
+              RootView.home => const HomeScreen(),
+            };
           },
         );
       },

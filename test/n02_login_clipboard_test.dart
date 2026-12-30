@@ -8,11 +8,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yaki_pro/common/responsive.dart';
 import 'package:yaki_pro/globals.dart';
 import 'package:yaki_pro/i18n/translations/translations.g.dart';
+import 'package:yaki_pro/logic/logify_cubit/logify_cubit.dart';
 import 'package:yaki_pro/logic/theme_cubit/theme_cubit.dart';
+import 'package:yaki_pro/logic/yakipro_auth_cubit/yakipro_auth_cubit.dart';
 import 'package:yaki_pro/repositories/localdatabase_repository.dart';
 import 'package:yaki_pro/routes/navigator.dart';
 import 'package:yaki_pro/views/login/desktop_key_paste.dart';
 import 'package:yaki_pro/views/login/login_screen.dart';
+
+import 'au43_fakes.dart';
 
 void main() {
   testWidgets('login screen rejects a late paste after editing', (
@@ -22,6 +26,11 @@ void main() {
     prefs = await SharedPreferences.getInstance();
     isExternalSignerInstalled = false;
     localDatabaseRepository = LocalDatabaseRepository();
+    settingsCubit = FakeSettings();
+    yakiProAuthCubit = YakiProAuthCubit();
+    addTearDown(yakiProAuthCubit.close);
+    final logify = LogifyCubit();
+    addTearDown(logify.close);
     final theme = ThemeCubit();
     addTearDown(theme.close);
     final pending = Completer<Object?>();
@@ -35,8 +44,11 @@ void main() {
       () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
     );
     await tester.pumpWidget(
-      BlocProvider.value(
-        value: theme,
+      MultiBlocProvider(
+        providers: [
+          BlocProvider.value(value: theme),
+          BlocProvider.value(value: logify),
+        ],
         child: TranslationProvider(
           child: MaterialApp(
             navigatorKey: YNavigator.navigatorKey,

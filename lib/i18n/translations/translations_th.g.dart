@@ -164,6 +164,35 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get signup_editPicture => 'แก้ไขรูปภาพ';
 	@override String get signup_createAccount => 'สร้างบัญชี →';
 	@override String get signup_haveAccount => 'มีคีย์อยู่แล้ว? เข้าสู่ระบบ →';
+	@override String get login_failed_no_answer => 'ไม่สามารถเชื่อมต่อกับ YakiPro ได้ บัญชีของคุณถูกบันทึกไว้ในอุปกรณ์นี้แล้ว ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง';
+	@override String get login_failed_refused => 'YakiPro ไม่ยอมรับการเข้าสู่ระบบนี้ บัญชีของคุณถูกบันทึกไว้ในอุปกรณ์นี้แล้ว ตรวจสอบว่าวันที่และเวลาของอุปกรณ์ถูกต้องแล้วลองอีกครั้ง';
+	@override String get login_failed_signer => 'แอปลงนามของคุณไม่ตอบสนอง เปิดแอปแล้วลองอีกครั้ง';
+	@override String get login_session_ended => 'เซสชันของคุณสิ้นสุดแล้ว บัญชีของคุณยังอยู่ในอุปกรณ์นี้';
+	@override String get login_sign_in_again => 'เข้าสู่ระบบอีกครั้ง';
+	@override String get offline_notice => 'ไม่ได้เชื่อมต่อกับ YakiPro แพ็กเกจและเครื่องมือ AI ของคุณยังใช้ไม่ได้ในขณะนี้';
+	@override String get save_key_title => 'บันทึกคีย์ของคุณ';
+	@override String get save_key_desc => 'คีย์นี้คือบัญชีของคุณ เราไม่มีสำเนาและรีเซ็ตให้ไม่ได้ หากคุณทำคีย์หาย คุณจะเสียบัญชีไป';
+	@override String get save_key_file => 'บันทึกไฟล์คีย์';
+	@override String get save_key_file_saved => 'บันทึกไฟล์คีย์แล้ว';
+	@override String get save_key_create => 'บันทึกแล้ว สร้างบัญชีของฉัน';
+	@override String get save_key_later => 'ไว้ทีหลัง';
+	@override String get logout_save_title => 'บันทึกคีย์ของคุณก่อน';
+	@override String get logout_save_desc => 'การออกจากระบบจะลบคีย์ของคุณออกจากอุปกรณ์นี้ หากไม่มีคีย์ จะไม่มีใครเปิดบัญชีนี้ได้อีก แม้แต่เราเอง';
+	@override String get logout_save_key => 'คีย์ลับของคุณ';
+	@override String get logout_save_key_desc => 'ใช้เปิดบัญชีของคุณใน YakiPro และแอป Nostr อื่นๆ';
+	@override String get logout_save_wallet => 'การเชื่อมต่อวอลเล็ต 1 รายการ';
+	@override String logout_save_wallets({required Object count}) => 'การเชื่อมต่อวอลเล็ต ${count} รายการ';
+	@override String get logout_save_wallets_desc => 'ใครก็ตามที่มีข้อมูลนี้สามารถใช้เงินของคุณได้';
+	@override String get logout_save_file => 'บันทึกไฟล์สำรอง';
+	@override String get logout_save_file_saved => 'บันทึกไฟล์สำรองแล้ว';
+	@override String get logout_save_confirm => 'ฉันมีไฟล์แล้ว ออกจากระบบ';
+	@override String get logout_save_change => 'ฉันมีไฟล์แล้ว เปลี่ยนผู้ใช้';
+	@override String get logout_save_have_key => 'ฉันมีคีย์อยู่แล้ว';
+	@override String get logout_amber_desc => 'คีย์ของคุณยังอยู่ใน Amber หากต้องการกลับมา ให้เข้าสู่ระบบด้วย Amber อีกครั้ง';
+	@override String get logout_signer_desc => 'คีย์ของคุณยังอยู่ในแอปลงนามระยะไกล หากต้องการกลับมา ให้เชื่อมต่ออีกครั้ง';
+	@override String get logout_google_desc => 'คีย์ของคุณไม่ได้อยู่ในอุปกรณ์นี้ หากต้องการกลับมา ให้เข้าสู่ระบบด้วย Google อีกครั้ง';
+	@override String get backup_file_note => 'ไฟล์สำรองของ YakiPro เก็บไฟล์นี้เป็นความลับ ใครก็ตามที่มีไฟล์นี้สามารถใช้บัญชีของคุณและใช้เงินจากวอลเล็ตของคุณได้';
+	@override String get backup_failed => 'บันทึกไฟล์ไม่สำเร็จ โปรดลองอีกครั้ง';
 	@override String get loginWithGoogle => 'เข้าสู่ระบบด้วย Google';
 	@override String get recoverWithGoogle => 'กู้คืนผ่าน Google';
 	@override String get settings_manage_google => 'จัดการ';
@@ -1441,6 +1470,35 @@ extension on TranslationsTh {
 			'signup_editPicture' => 'แก้ไขรูปภาพ',
 			'signup_createAccount' => 'สร้างบัญชี →',
 			'signup_haveAccount' => 'มีคีย์อยู่แล้ว? เข้าสู่ระบบ →',
+			'login_failed_no_answer' => 'ไม่สามารถเชื่อมต่อกับ YakiPro ได้ บัญชีของคุณถูกบันทึกไว้ในอุปกรณ์นี้แล้ว ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง',
+			'login_failed_refused' => 'YakiPro ไม่ยอมรับการเข้าสู่ระบบนี้ บัญชีของคุณถูกบันทึกไว้ในอุปกรณ์นี้แล้ว ตรวจสอบว่าวันที่และเวลาของอุปกรณ์ถูกต้องแล้วลองอีกครั้ง',
+			'login_failed_signer' => 'แอปลงนามของคุณไม่ตอบสนอง เปิดแอปแล้วลองอีกครั้ง',
+			'login_session_ended' => 'เซสชันของคุณสิ้นสุดแล้ว บัญชีของคุณยังอยู่ในอุปกรณ์นี้',
+			'login_sign_in_again' => 'เข้าสู่ระบบอีกครั้ง',
+			'offline_notice' => 'ไม่ได้เชื่อมต่อกับ YakiPro แพ็กเกจและเครื่องมือ AI ของคุณยังใช้ไม่ได้ในขณะนี้',
+			'save_key_title' => 'บันทึกคีย์ของคุณ',
+			'save_key_desc' => 'คีย์นี้คือบัญชีของคุณ เราไม่มีสำเนาและรีเซ็ตให้ไม่ได้ หากคุณทำคีย์หาย คุณจะเสียบัญชีไป',
+			'save_key_file' => 'บันทึกไฟล์คีย์',
+			'save_key_file_saved' => 'บันทึกไฟล์คีย์แล้ว',
+			'save_key_create' => 'บันทึกแล้ว สร้างบัญชีของฉัน',
+			'save_key_later' => 'ไว้ทีหลัง',
+			'logout_save_title' => 'บันทึกคีย์ของคุณก่อน',
+			'logout_save_desc' => 'การออกจากระบบจะลบคีย์ของคุณออกจากอุปกรณ์นี้ หากไม่มีคีย์ จะไม่มีใครเปิดบัญชีนี้ได้อีก แม้แต่เราเอง',
+			'logout_save_key' => 'คีย์ลับของคุณ',
+			'logout_save_key_desc' => 'ใช้เปิดบัญชีของคุณใน YakiPro และแอป Nostr อื่นๆ',
+			'logout_save_wallet' => 'การเชื่อมต่อวอลเล็ต 1 รายการ',
+			'logout_save_wallets' => ({required Object count}) => 'การเชื่อมต่อวอลเล็ต ${count} รายการ',
+			'logout_save_wallets_desc' => 'ใครก็ตามที่มีข้อมูลนี้สามารถใช้เงินของคุณได้',
+			'logout_save_file' => 'บันทึกไฟล์สำรอง',
+			'logout_save_file_saved' => 'บันทึกไฟล์สำรองแล้ว',
+			'logout_save_confirm' => 'ฉันมีไฟล์แล้ว ออกจากระบบ',
+			'logout_save_change' => 'ฉันมีไฟล์แล้ว เปลี่ยนผู้ใช้',
+			'logout_save_have_key' => 'ฉันมีคีย์อยู่แล้ว',
+			'logout_amber_desc' => 'คีย์ของคุณยังอยู่ใน Amber หากต้องการกลับมา ให้เข้าสู่ระบบด้วย Amber อีกครั้ง',
+			'logout_signer_desc' => 'คีย์ของคุณยังอยู่ในแอปลงนามระยะไกล หากต้องการกลับมา ให้เชื่อมต่ออีกครั้ง',
+			'logout_google_desc' => 'คีย์ของคุณไม่ได้อยู่ในอุปกรณ์นี้ หากต้องการกลับมา ให้เข้าสู่ระบบด้วย Google อีกครั้ง',
+			'backup_file_note' => 'ไฟล์สำรองของ YakiPro เก็บไฟล์นี้เป็นความลับ ใครก็ตามที่มีไฟล์นี้สามารถใช้บัญชีของคุณและใช้เงินจากวอลเล็ตของคุณได้',
+			'backup_failed' => 'บันทึกไฟล์ไม่สำเร็จ โปรดลองอีกครั้ง',
 			'loginWithGoogle' => 'เข้าสู่ระบบด้วย Google',
 			'recoverWithGoogle' => 'กู้คืนผ่าน Google',
 			'settings_manage_google' => 'จัดการ',
@@ -1799,6 +1857,8 @@ extension on TranslationsTh {
 			'media_download_success' => 'บันทึกลงในแกลเลอรีแล้ว',
 			'media_download_failed' => 'ดาวน์โหลดล้มเหลว',
 			'media_encryption_failed' => 'ไม่สามารถเซ็นคำขอได้',
+			_ => null,
+		} ?? switch (path) {
 			'media_meta_type' => 'ประเภท',
 			'media_meta_hash' => 'แฮช',
 			'media_meta_date' => 'วันที่',
@@ -1828,8 +1888,6 @@ extension on TranslationsTh {
 			'settings_theme_ivory' => 'Ivory',
 			'settings_text_size_label' => 'ขนาดข้อความ',
 			'settings_language_label' => 'ภาษา',
-			_ => null,
-		} ?? switch (path) {
 			'settings_pref_gossip' => 'โปรโตคอล Gossip',
 			'settings_pref_gossip_desc' => 'เชื่อมต่อกับรีเลย์ที่ผู้ติดตามของคุณโพสต์ เพื่อฟีดที่หลากหลายยิ่งขึ้น',
 			'settings_pref_link_preview' => 'ตัวอย่างลิงก์',
@@ -2313,6 +2371,8 @@ extension on TranslationsTh {
 			'linkWallet' => 'เชื่อมโยงกระเป๋าเงิน',
 			'addWallet' => 'เพิ่มกระเป๋าเงิน',
 			'createWallet' => 'สร้างกระเป๋าเงิน',
+			_ => null,
+		} ?? switch (path) {
 			'noWalletsLinked' => 'ยังไม่มีกระเป๋าเงินที่เชื่อมโยง',
 			'wallets' => 'กระเป๋าเงิน',
 			'walletLinked' => 'อัปเดตที่อยู่ Lightning บนโปรไฟล์ของคุณแล้ว',
@@ -2342,8 +2402,6 @@ extension on TranslationsTh {
 			'zapGoalEnds' => ({required Object date}) => 'สิ้นสุดวันที่ ${date}',
 			'zapGoalTally' => ({required Object received, required Object target}) => '${received} จาก ${target} sats',
 			'contributeZapGoal' => 'สนับสนุน',
-			_ => null,
-		} ?? switch (path) {
 			'sats' => 'sats',
 			'zappers' => 'ผู้ Zap',
 			'clearDate' => 'ล้างวันที่',

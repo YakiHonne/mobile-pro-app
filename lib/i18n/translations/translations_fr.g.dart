@@ -165,6 +165,35 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get signup_editPicture => 'Modifier la photo';
 	@override String get signup_createAccount => 'Créer le compte →';
 	@override String get signup_haveAccount => 'Vous avez déjà une clé ? Connectez-vous →';
+	@override String get login_failed_no_answer => 'Impossible de joindre YakiPro. Votre compte est enregistré sur cet appareil. Vérifiez votre connexion et réessayez.';
+	@override String get login_failed_refused => 'YakiPro n\'a pas accepté cette connexion. Votre compte est enregistré sur cet appareil. Vérifiez que sa date et son heure sont correctes, puis réessayez.';
+	@override String get login_failed_signer => 'Votre signataire n\'a pas répondu. Ouvrez-le, puis réessayez.';
+	@override String get login_session_ended => 'Votre session est terminée. Votre compte est toujours sur cet appareil.';
+	@override String get login_sign_in_again => 'Se reconnecter';
+	@override String get offline_notice => 'Non connecté à YakiPro. Votre abonnement et les outils IA ne sont pas disponibles pour le moment.';
+	@override String get save_key_title => 'Enregistrez votre clé';
+	@override String get save_key_desc => 'Cette clé est votre compte. Nous n\'en avons pas de copie et ne pouvons pas la réinitialiser. Si vous la perdez, vous perdez le compte.';
+	@override String get save_key_file => 'Enregistrer le fichier de clé';
+	@override String get save_key_file_saved => 'Fichier de clé enregistré';
+	@override String get save_key_create => 'C\'est enregistré, créer mon compte';
+	@override String get save_key_later => 'Plus tard';
+	@override String get logout_save_title => 'Enregistrez d\'abord votre clé';
+	@override String get logout_save_desc => 'La déconnexion supprime votre clé de cet appareil. Sans elle, personne ne pourra rouvrir ce compte, pas même nous.';
+	@override String get logout_save_key => 'Votre clé secrète';
+	@override String get logout_save_key_desc => 'Ouvre votre compte dans YakiPro et d\'autres apps Nostr';
+	@override String get logout_save_wallet => '1 connexion de portefeuille';
+	@override String logout_save_wallets({required Object count}) => '${count} connexions de portefeuille';
+	@override String get logout_save_wallets_desc => 'Quiconque les possède peut dépenser vos fonds';
+	@override String get logout_save_file => 'Enregistrer la sauvegarde';
+	@override String get logout_save_file_saved => 'Sauvegarde enregistrée';
+	@override String get logout_save_confirm => 'J\'ai le fichier, me déconnecter';
+	@override String get logout_save_change => 'J\'ai le fichier, changer d\'utilisateur';
+	@override String get logout_save_have_key => 'J\'ai déjà ma clé';
+	@override String get logout_amber_desc => 'Votre clé reste dans Amber. Pour revenir, reconnectez-vous avec Amber.';
+	@override String get logout_signer_desc => 'Votre clé reste dans votre signataire distant. Pour revenir, connectez-le à nouveau.';
+	@override String get logout_google_desc => 'Votre clé n\'est pas sur cet appareil. Pour revenir, reconnectez-vous avec Google.';
+	@override String get backup_file_note => 'Sauvegarde YakiPro. Gardez ce fichier privé : quiconque le possède peut utiliser votre compte et dépenser depuis vos portefeuilles.';
+	@override String get backup_failed => 'Le fichier n\'a pas pu être enregistré. Veuillez réessayer.';
 	@override String get loginWithGoogle => 'Se connecter avec Google';
 	@override String get recoverWithGoogle => 'Récupérer via Google';
 	@override String get pomSignInWithGoogle => 'Se connecter avec Google';
@@ -1442,6 +1471,35 @@ extension on TranslationsFr {
 			'signup_editPicture' => 'Modifier la photo',
 			'signup_createAccount' => 'Créer le compte →',
 			'signup_haveAccount' => 'Vous avez déjà une clé ? Connectez-vous →',
+			'login_failed_no_answer' => 'Impossible de joindre YakiPro. Votre compte est enregistré sur cet appareil. Vérifiez votre connexion et réessayez.',
+			'login_failed_refused' => 'YakiPro n\'a pas accepté cette connexion. Votre compte est enregistré sur cet appareil. Vérifiez que sa date et son heure sont correctes, puis réessayez.',
+			'login_failed_signer' => 'Votre signataire n\'a pas répondu. Ouvrez-le, puis réessayez.',
+			'login_session_ended' => 'Votre session est terminée. Votre compte est toujours sur cet appareil.',
+			'login_sign_in_again' => 'Se reconnecter',
+			'offline_notice' => 'Non connecté à YakiPro. Votre abonnement et les outils IA ne sont pas disponibles pour le moment.',
+			'save_key_title' => 'Enregistrez votre clé',
+			'save_key_desc' => 'Cette clé est votre compte. Nous n\'en avons pas de copie et ne pouvons pas la réinitialiser. Si vous la perdez, vous perdez le compte.',
+			'save_key_file' => 'Enregistrer le fichier de clé',
+			'save_key_file_saved' => 'Fichier de clé enregistré',
+			'save_key_create' => 'C\'est enregistré, créer mon compte',
+			'save_key_later' => 'Plus tard',
+			'logout_save_title' => 'Enregistrez d\'abord votre clé',
+			'logout_save_desc' => 'La déconnexion supprime votre clé de cet appareil. Sans elle, personne ne pourra rouvrir ce compte, pas même nous.',
+			'logout_save_key' => 'Votre clé secrète',
+			'logout_save_key_desc' => 'Ouvre votre compte dans YakiPro et d\'autres apps Nostr',
+			'logout_save_wallet' => '1 connexion de portefeuille',
+			'logout_save_wallets' => ({required Object count}) => '${count} connexions de portefeuille',
+			'logout_save_wallets_desc' => 'Quiconque les possède peut dépenser vos fonds',
+			'logout_save_file' => 'Enregistrer la sauvegarde',
+			'logout_save_file_saved' => 'Sauvegarde enregistrée',
+			'logout_save_confirm' => 'J\'ai le fichier, me déconnecter',
+			'logout_save_change' => 'J\'ai le fichier, changer d\'utilisateur',
+			'logout_save_have_key' => 'J\'ai déjà ma clé',
+			'logout_amber_desc' => 'Votre clé reste dans Amber. Pour revenir, reconnectez-vous avec Amber.',
+			'logout_signer_desc' => 'Votre clé reste dans votre signataire distant. Pour revenir, connectez-le à nouveau.',
+			'logout_google_desc' => 'Votre clé n\'est pas sur cet appareil. Pour revenir, reconnectez-vous avec Google.',
+			'backup_file_note' => 'Sauvegarde YakiPro. Gardez ce fichier privé : quiconque le possède peut utiliser votre compte et dépenser depuis vos portefeuilles.',
+			'backup_failed' => 'Le fichier n\'a pas pu être enregistré. Veuillez réessayer.',
 			'loginWithGoogle' => 'Se connecter avec Google',
 			'recoverWithGoogle' => 'Récupérer via Google',
 			'pomSignInWithGoogle' => 'Se connecter avec Google',
@@ -1799,6 +1857,8 @@ extension on TranslationsFr {
 			'sub_takes_effect' => 'Prend effet le',
 			'sub_scheduled_on' => 'Programmé le',
 			'sub_cancel_change' => 'Annuler ce changement',
+			_ => null,
+		} ?? switch (path) {
 			'sub_cancel_change_success' => 'Changement d\'offre en attente annulé.',
 			'sub_change_success' => 'Changement d\'offre programmé pour le prochain cycle.',
 			'sub_manage_plans' => 'Gérer les offres',
@@ -1828,8 +1888,6 @@ extension on TranslationsFr {
 			'sub_usage_load_error' => 'Impossible de charger les données d\'utilisation',
 			'settings_logout' => 'Se déconnecter',
 			'settings_logout_confirm_title' => 'Se déconnecter ?',
-			_ => null,
-		} ?? switch (path) {
 			'settings_logout_confirm_desc' => 'Vos clés seront supprimées de cet appareil.',
 			'settings_payment_method_lightning' => 'Lightning',
 			'settings_payment_method_card' => 'Carte',
@@ -2313,6 +2371,8 @@ extension on TranslationsFr {
 			'onboarding_wallet_taken' => 'Ce nom est déjà pris pour un portefeuille. Essayez-en un autre.',
 			'onboarding_claim_failed' => 'Cela n\'a pas fonctionné. Réessayez.',
 			'onboarding_wallet_uncertain' => 'Le portefeuille a peut-être déjà été créé, vous ne pouvez donc pas réessayer ici. Effacez l\'adresse Lightning pour continuer sans.',
+			_ => null,
+		} ?? switch (path) {
 			'onboarding_wallet_unreadable' => 'Le portefeuille a été créé mais la réponse n\'a pas pu être lue. Réessayez.',
 			'onboarding_validate' => 'Valider',
 			'onboarding_status_available' => 'Disponible',
@@ -2342,8 +2402,6 @@ extension on TranslationsFr {
 			'desktopGuidePlanningBody' => 'Choisissez un lecteur, une idée principale et des détails à l’appui.',
 			'desktopGuideExample' => 'Exemple de plan',
 			'desktopGuideOutline' => 'Introduction · Détails · Conclusion',
-			_ => null,
-		} ?? switch (path) {
 			'desktopGuideViewExample' => 'Voir un exemple de plan',
 			'desktopContentMayBeIncomplete' => 'Les résultats peuvent être incomplets. Actualisez pour vérifier à nouveau.',
 			'desktopRelayAccepted' => 'Un relais a accepté la demande. La livraison finale reste à confirmer ; vérifiez la destination avant de réessayer.',

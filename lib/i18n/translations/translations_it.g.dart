@@ -164,6 +164,35 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get signup_editPicture => 'Modifica immagine';
 	@override String get signup_createAccount => 'Crea account →';
 	@override String get signup_haveAccount => 'Hai già una chiave? Accedi →';
+	@override String get login_failed_no_answer => 'Impossibile raggiungere YakiPro. Il tuo account è salvato su questo dispositivo. Controlla la connessione e riprova.';
+	@override String get login_failed_refused => 'YakiPro non ha accettato questo accesso. Il tuo account è salvato su questo dispositivo. Controlla che data e ora siano corrette, poi riprova.';
+	@override String get login_failed_signer => 'Il tuo firmatario non ha risposto. Aprilo, poi riprova.';
+	@override String get login_session_ended => 'La tua sessione è terminata. Il tuo account è ancora su questo dispositivo.';
+	@override String get login_sign_in_again => 'Accedi di nuovo';
+	@override String get offline_notice => 'Non connesso a YakiPro. Il tuo piano e gli strumenti IA non sono disponibili al momento.';
+	@override String get save_key_title => 'Salva la tua chiave';
+	@override String get save_key_desc => 'Questa chiave è il tuo account. Non ne abbiamo una copia e non possiamo reimpostarla. Se la perdi, perdi l\'account.';
+	@override String get save_key_file => 'Salva il file della chiave';
+	@override String get save_key_file_saved => 'File della chiave salvato';
+	@override String get save_key_create => 'L\'ho salvata, crea il mio account';
+	@override String get save_key_later => 'Più tardi';
+	@override String get logout_save_title => 'Prima salva la tua chiave';
+	@override String get logout_save_desc => 'Uscendo, la tua chiave viene rimossa da questo dispositivo. Senza di essa nessuno potrà riaprire questo account, nemmeno noi.';
+	@override String get logout_save_key => 'La tua chiave segreta';
+	@override String get logout_save_key_desc => 'Apre il tuo account in YakiPro e in altre app Nostr';
+	@override String get logout_save_wallet => '1 connessione wallet';
+	@override String logout_save_wallets({required Object count}) => '${count} connessioni wallet';
+	@override String get logout_save_wallets_desc => 'Chi le possiede può spendere i tuoi fondi';
+	@override String get logout_save_file => 'Salva il file di backup';
+	@override String get logout_save_file_saved => 'File di backup salvato';
+	@override String get logout_save_confirm => 'Ho il file, esci';
+	@override String get logout_save_change => 'Ho il file, cambia utente';
+	@override String get logout_save_have_key => 'Ho già la mia chiave';
+	@override String get logout_amber_desc => 'La tua chiave resta in Amber. Per tornare, accedi di nuovo con Amber.';
+	@override String get logout_signer_desc => 'La tua chiave resta nel tuo firmatario remoto. Per tornare, collegalo di nuovo.';
+	@override String get logout_google_desc => 'La tua chiave non è su questo dispositivo. Per tornare, accedi di nuovo con Google.';
+	@override String get backup_file_note => 'Backup di YakiPro. Tieni privato questo file: chi lo possiede può usare il tuo account e spendere dai tuoi wallet.';
+	@override String get backup_failed => 'Impossibile salvare il file. Riprova.';
 	@override String get loginWithGoogle => 'Accedi con Google';
 	@override String get recoverWithGoogle => 'Recupera tramite Google';
 	@override String get settings_manage_google => 'Gestisci';
@@ -1441,6 +1470,35 @@ extension on TranslationsIt {
 			'signup_editPicture' => 'Modifica immagine',
 			'signup_createAccount' => 'Crea account →',
 			'signup_haveAccount' => 'Hai già una chiave? Accedi →',
+			'login_failed_no_answer' => 'Impossibile raggiungere YakiPro. Il tuo account è salvato su questo dispositivo. Controlla la connessione e riprova.',
+			'login_failed_refused' => 'YakiPro non ha accettato questo accesso. Il tuo account è salvato su questo dispositivo. Controlla che data e ora siano corrette, poi riprova.',
+			'login_failed_signer' => 'Il tuo firmatario non ha risposto. Aprilo, poi riprova.',
+			'login_session_ended' => 'La tua sessione è terminata. Il tuo account è ancora su questo dispositivo.',
+			'login_sign_in_again' => 'Accedi di nuovo',
+			'offline_notice' => 'Non connesso a YakiPro. Il tuo piano e gli strumenti IA non sono disponibili al momento.',
+			'save_key_title' => 'Salva la tua chiave',
+			'save_key_desc' => 'Questa chiave è il tuo account. Non ne abbiamo una copia e non possiamo reimpostarla. Se la perdi, perdi l\'account.',
+			'save_key_file' => 'Salva il file della chiave',
+			'save_key_file_saved' => 'File della chiave salvato',
+			'save_key_create' => 'L\'ho salvata, crea il mio account',
+			'save_key_later' => 'Più tardi',
+			'logout_save_title' => 'Prima salva la tua chiave',
+			'logout_save_desc' => 'Uscendo, la tua chiave viene rimossa da questo dispositivo. Senza di essa nessuno potrà riaprire questo account, nemmeno noi.',
+			'logout_save_key' => 'La tua chiave segreta',
+			'logout_save_key_desc' => 'Apre il tuo account in YakiPro e in altre app Nostr',
+			'logout_save_wallet' => '1 connessione wallet',
+			'logout_save_wallets' => ({required Object count}) => '${count} connessioni wallet',
+			'logout_save_wallets_desc' => 'Chi le possiede può spendere i tuoi fondi',
+			'logout_save_file' => 'Salva il file di backup',
+			'logout_save_file_saved' => 'File di backup salvato',
+			'logout_save_confirm' => 'Ho il file, esci',
+			'logout_save_change' => 'Ho il file, cambia utente',
+			'logout_save_have_key' => 'Ho già la mia chiave',
+			'logout_amber_desc' => 'La tua chiave resta in Amber. Per tornare, accedi di nuovo con Amber.',
+			'logout_signer_desc' => 'La tua chiave resta nel tuo firmatario remoto. Per tornare, collegalo di nuovo.',
+			'logout_google_desc' => 'La tua chiave non è su questo dispositivo. Per tornare, accedi di nuovo con Google.',
+			'backup_file_note' => 'Backup di YakiPro. Tieni privato questo file: chi lo possiede può usare il tuo account e spendere dai tuoi wallet.',
+			'backup_failed' => 'Impossibile salvare il file. Riprova.',
 			'loginWithGoogle' => 'Accedi con Google',
 			'recoverWithGoogle' => 'Recupera tramite Google',
 			'settings_manage_google' => 'Gestisci',
@@ -1799,6 +1857,8 @@ extension on TranslationsIt {
 			'media_download_success' => 'Salvato nella galleria',
 			'media_download_failed' => 'Download non riuscito',
 			'media_encryption_failed' => 'Impossibile firmare la richiesta',
+			_ => null,
+		} ?? switch (path) {
 			'media_meta_type' => 'Tipo',
 			'media_meta_hash' => 'Hash',
 			'media_meta_date' => 'Data',
@@ -1828,8 +1888,6 @@ extension on TranslationsIt {
 			'settings_theme_ivory' => 'Avorio',
 			'settings_text_size_label' => 'Dimensione del testo',
 			'settings_language_label' => 'Lingua',
-			_ => null,
-		} ?? switch (path) {
 			'settings_pref_gossip' => 'Protocollo gossip',
 			'settings_pref_gossip_desc' => 'Connettiti ai relay dove pubblicano i tuoi contatti, per un feed più ricco.',
 			'settings_pref_link_preview' => 'Anteprime dei link',
@@ -2313,6 +2371,8 @@ extension on TranslationsIt {
 			'linkWallet' => 'Collega portafoglio',
 			'addWallet' => 'Aggiungi portafoglio',
 			'createWallet' => 'Crea portafoglio',
+			_ => null,
+		} ?? switch (path) {
 			'noWalletsLinked' => 'Ancora nessun portafoglio collegato.',
 			'wallets' => 'Portafogli',
 			'walletLinked' => 'Indirizzo Lightning aggiornato sul tuo profilo',
@@ -2342,8 +2402,6 @@ extension on TranslationsIt {
 			'zapGoalEnds' => ({required Object date}) => 'Termina il ${date}',
 			'zapGoalTally' => ({required Object received, required Object target}) => '${received} di ${target} sats',
 			'contributeZapGoal' => 'Contribuisci',
-			_ => null,
-		} ?? switch (path) {
 			'sats' => 'sats',
 			'zappers' => 'Zappers',
 			'clearDate' => 'Cancella data',

@@ -165,6 +165,35 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get signup_editPicture => '画像を変更';
 	@override String get signup_createAccount => 'アカウントを作成 →';
 	@override String get signup_haveAccount => 'すでに鍵をお持ちですか？ログイン →';
+	@override String get login_failed_no_answer => 'YakiProに接続できませんでした。アカウントはこの端末に保存されています。接続を確認して、もう一度お試しください。';
+	@override String get login_failed_refused => 'YakiProがこのログインを受け付けませんでした。アカウントはこの端末に保存されています。端末の日付と時刻が正しいか確認して、もう一度お試しください。';
+	@override String get login_failed_signer => '署名アプリから応答がありませんでした。アプリを開いて、もう一度お試しください。';
+	@override String get login_session_ended => 'セッションが終了しました。アカウントはこの端末に残っています。';
+	@override String get login_sign_in_again => 'もう一度ログイン';
+	@override String get offline_notice => 'YakiProに接続されていません。現在、プランとAIツールは利用できません。';
+	@override String get save_key_title => '鍵を保存してください';
+	@override String get save_key_desc => 'この鍵があなたのアカウントです。当社はコピーを持っておらず、再設定もできません。鍵を失うと、アカウントも失われます。';
+	@override String get save_key_file => '鍵ファイルを保存';
+	@override String get save_key_file_saved => '鍵ファイルを保存しました';
+	@override String get save_key_create => '保存したので、アカウントを作成';
+	@override String get save_key_later => 'あとで行う';
+	@override String get logout_save_title => '先に鍵を保存してください';
+	@override String get logout_save_desc => 'ログアウトすると、この端末から鍵が削除されます。鍵がないと、当社を含め誰もこのアカウントを開けなくなります。';
+	@override String get logout_save_key => 'あなたの秘密鍵';
+	@override String get logout_save_key_desc => 'YakiProや他のNostrアプリでアカウントを開けます';
+	@override String get logout_save_wallet => 'ウォレット接続 1件';
+	@override String logout_save_wallets({required Object count}) => 'ウォレット接続 ${count}件';
+	@override String get logout_save_wallets_desc => 'これを持つ人は誰でもあなたの資金を使えます';
+	@override String get logout_save_file => 'バックアップファイルを保存';
+	@override String get logout_save_file_saved => 'バックアップファイルを保存しました';
+	@override String get logout_save_confirm => 'ファイルを保存済み、ログアウト';
+	@override String get logout_save_change => 'ファイルを保存済み、ユーザーを変更';
+	@override String get logout_save_have_key => '鍵はすでに持っています';
+	@override String get logout_amber_desc => '鍵はAmberに残ります。戻るには、もう一度Amberでログインしてください。';
+	@override String get logout_signer_desc => '鍵はリモート署名アプリに残ります。戻るには、もう一度接続してください。';
+	@override String get logout_google_desc => '鍵はこの端末にありません。戻るには、もう一度Googleでログインしてください。';
+	@override String get backup_file_note => 'YakiProのバックアップです。このファイルは他人に見せないでください。持っている人は誰でもあなたのアカウントを使い、ウォレットから支払うことができます。';
+	@override String get backup_failed => 'ファイルを保存できませんでした。もう一度お試しください。';
 	@override String get loginWithGoogle => 'Google でログイン';
 	@override String get recoverWithGoogle => 'Google で復元';
 	@override String get pomSignInWithGoogle => 'Google でログイン';
@@ -1442,6 +1471,35 @@ extension on TranslationsJa {
 			'signup_editPicture' => '画像を変更',
 			'signup_createAccount' => 'アカウントを作成 →',
 			'signup_haveAccount' => 'すでに鍵をお持ちですか？ログイン →',
+			'login_failed_no_answer' => 'YakiProに接続できませんでした。アカウントはこの端末に保存されています。接続を確認して、もう一度お試しください。',
+			'login_failed_refused' => 'YakiProがこのログインを受け付けませんでした。アカウントはこの端末に保存されています。端末の日付と時刻が正しいか確認して、もう一度お試しください。',
+			'login_failed_signer' => '署名アプリから応答がありませんでした。アプリを開いて、もう一度お試しください。',
+			'login_session_ended' => 'セッションが終了しました。アカウントはこの端末に残っています。',
+			'login_sign_in_again' => 'もう一度ログイン',
+			'offline_notice' => 'YakiProに接続されていません。現在、プランとAIツールは利用できません。',
+			'save_key_title' => '鍵を保存してください',
+			'save_key_desc' => 'この鍵があなたのアカウントです。当社はコピーを持っておらず、再設定もできません。鍵を失うと、アカウントも失われます。',
+			'save_key_file' => '鍵ファイルを保存',
+			'save_key_file_saved' => '鍵ファイルを保存しました',
+			'save_key_create' => '保存したので、アカウントを作成',
+			'save_key_later' => 'あとで行う',
+			'logout_save_title' => '先に鍵を保存してください',
+			'logout_save_desc' => 'ログアウトすると、この端末から鍵が削除されます。鍵がないと、当社を含め誰もこのアカウントを開けなくなります。',
+			'logout_save_key' => 'あなたの秘密鍵',
+			'logout_save_key_desc' => 'YakiProや他のNostrアプリでアカウントを開けます',
+			'logout_save_wallet' => 'ウォレット接続 1件',
+			'logout_save_wallets' => ({required Object count}) => 'ウォレット接続 ${count}件',
+			'logout_save_wallets_desc' => 'これを持つ人は誰でもあなたの資金を使えます',
+			'logout_save_file' => 'バックアップファイルを保存',
+			'logout_save_file_saved' => 'バックアップファイルを保存しました',
+			'logout_save_confirm' => 'ファイルを保存済み、ログアウト',
+			'logout_save_change' => 'ファイルを保存済み、ユーザーを変更',
+			'logout_save_have_key' => '鍵はすでに持っています',
+			'logout_amber_desc' => '鍵はAmberに残ります。戻るには、もう一度Amberでログインしてください。',
+			'logout_signer_desc' => '鍵はリモート署名アプリに残ります。戻るには、もう一度接続してください。',
+			'logout_google_desc' => '鍵はこの端末にありません。戻るには、もう一度Googleでログインしてください。',
+			'backup_file_note' => 'YakiProのバックアップです。このファイルは他人に見せないでください。持っている人は誰でもあなたのアカウントを使い、ウォレットから支払うことができます。',
+			'backup_failed' => 'ファイルを保存できませんでした。もう一度お試しください。',
 			'loginWithGoogle' => 'Google でログイン',
 			'recoverWithGoogle' => 'Google で復元',
 			'pomSignInWithGoogle' => 'Google でログイン',
@@ -1799,6 +1857,8 @@ extension on TranslationsJa {
 			'sub_takes_effect' => '適用日',
 			'sub_scheduled_on' => '予定日',
 			'sub_cancel_change' => 'この変更を取り消す',
+			_ => null,
+		} ?? switch (path) {
 			'sub_cancel_change_success' => '保留中のプラン変更を取り消しました。',
 			'sub_change_success' => 'プラン変更を次回サイクルに予約しました。',
 			'sub_manage_plans' => 'プランを管理',
@@ -1828,8 +1888,6 @@ extension on TranslationsJa {
 			'sub_usage_load_error' => '使用状況のデータを読み込めませんでした',
 			'settings_logout' => 'ログアウト',
 			'settings_logout_confirm_title' => 'ログアウトしますか？',
-			_ => null,
-		} ?? switch (path) {
 			'settings_logout_confirm_desc' => 'この端末から鍵が削除されます。',
 			'settings_payment_method_lightning' => 'Lightning',
 			'settings_payment_method_card' => 'カード',
@@ -2313,6 +2371,8 @@ extension on TranslationsJa {
 			'onboarding_wallet_taken' => 'その名前はウォレットで既に使われています。別の名前をお試しください。',
 			'onboarding_claim_failed' => 'うまくいきませんでした。もう一度お試しください。',
 			'onboarding_wallet_uncertain' => 'ウォレットは既に作成されている可能性があるため、ここでは再試行できません。ウォレットなしで続けるには、ライトニングアドレスを消去してください。',
+			_ => null,
+		} ?? switch (path) {
 			'onboarding_wallet_unreadable' => 'ウォレットは作成されましたが、応答を読み取れませんでした。もう一度お試しください。',
 			'onboarding_validate' => '確認',
 			'onboarding_status_available' => '利用できます',
@@ -2342,8 +2402,6 @@ extension on TranslationsJa {
 			'desktopGuidePlanningBody' => '読者、主題、補足する詳細を選びましょう。',
 			'desktopGuideExample' => '構成例',
 			'desktopGuideOutline' => '導入 · 詳細 · 結論',
-			_ => null,
-		} ?? switch (path) {
 			'desktopGuideViewExample' => '構成例を見る',
 			'desktopContentMayBeIncomplete' => '結果が一部不足している可能性があります。更新して再確認してください。',
 			'desktopRelayAccepted' => 'リレーがリクエストを受け付けました。最終的な配信は未確認です。再試行前に送信先を確認してください。',

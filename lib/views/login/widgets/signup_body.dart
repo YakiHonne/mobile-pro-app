@@ -11,7 +11,9 @@ import 'login_method_bodies.dart';
 /// Account creation: name + avatar. Everything else the mobile onboarding asks
 /// for (wallet, interests, follow packs) is optional and skipped here.
 class SignupBody extends HookWidget {
-  const SignupBody({super.key});
+  const SignupBody({super.key, required this.onContinue});
+
+  final VoidCallback onContinue;
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +91,7 @@ class SignupBody extends HookWidget {
               label: context.t.signup_createAccount,
               loading: state.isSettingAccount,
               enabled: state.name.trim().isNotEmpty,
-              onTap: cubit.setupAccount,
+              onTap: onContinue,
             ),
           ],
         );
