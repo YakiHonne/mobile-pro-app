@@ -9,7 +9,6 @@ import 'package:flutter_spinkit/flutter_spinkit.dart';
 
 import '../../logic/creator_communities_cubit/creator_communities_cubit.dart';
 import '../../logic/plans_cubit/plans_cubit.dart';
-import '../../models/yakipro_plans_model.dart';
 import '../../utils/bot_toast_util.dart';
 import '../../utils/utils.dart';
 import '../../utils/stripe_handoff.dart';
@@ -75,43 +74,7 @@ class _PlansBody extends StatefulWidget {
 }
 
 class _PlansBodyState extends State<_PlansBody> {
-  late bool _enableFiat;
-  late bool _enableLn;
-  late List<YakiProPrice> _fiat;
-  late List<YakiProPrice> _ln;
-  bool _initialized = false;
-  bool _isFiatKnown = true;
-  bool _isLightningKnown = true;
-
-  void _syncFromState(PlansState s) {
-    _syncFiat(s);
-    _syncLightning(s);
-  }
-
-  void _syncFiat(PlansState s) {
-    _enableFiat = s.plans.isFiatEnabled;
-    _fiat = List.from(s.plans.fiat);
-  }
-
-  void _syncLightning(PlansState s) {
-    _enableLn = s.plans.isLnEnabled;
-    _ln = List.from(s.plans.ln);
-  }
-
-  /// Without this, prices that arrive on a later load look deleted by the user.
-  void _syncNewlyKnown(PlansState s) {
-    if (!_isFiatKnown && s.isFiatKnown) _syncFiat(s);
-    if (!_isLightningKnown && s.isLightningKnown) _syncLightning(s);
-    _isFiatKnown = s.isFiatKnown;
-    _isLightningKnown = s.isLightningKnown;
-  }
-
-  bool _hasPendingChanges(PlansState s) {
-    return _enableFiat != s.plans.isFiatEnabled ||
-        _enableLn != s.plans.isLnEnabled ||
-        _fiat.length != s.plans.fiat.length ||
-        _ln.length != s.plans.ln.length;
-  }
+  bool _isShown = false;
 
   /// Read at tap time, never cached: an unknown user must not lock a paying
   /// creator out of their own plans.
@@ -122,7 +85,7 @@ class _PlansBodyState extends State<_PlansBody> {
     if (!mounted) return;
     final cubit = context.read<PlansCubit>();
     await cubit.load();
-    if (mounted) setState(() => _syncFromState(cubit.state));
+    cubit.edit(const PlansEdits());
   }
 
   /// Catches taps the row's own `IgnorePointer` swallowed while unpaid.
@@ -138,11 +101,6 @@ class _PlansBodyState extends State<_PlansBody> {
   Widget build(BuildContext context) {
     return BlocConsumer<PlansCubit, PlansState>(
       listener: (context, state) {
-        if (state.status == PlansStatus.loaded && !_initialized) {
-          _syncFromState(state);
-          _initialized = true;
-        }
-        if (state.status == PlansStatus.loaded) _syncNewlyKnown(state);
         if (state.status == PlansStatus.error && state.errorMessage != null) {
           BotToastUtils.showError(state.errorMessage!);
         }
@@ -159,9 +117,10 @@ class _PlansBodyState extends State<_PlansBody> {
         final isBusy =
             state.status == PlansStatus.loading ||
             state.status == PlansStatus.saving;
-        final hasPending = _initialized && _hasPendingChanges(state) && !isBusy;
+        if (state.status == PlansStatus.loaded) _isShown = true;
+        final hasPending = _isShown && state.hasChangesToSave && !isBusy;
 
-        if (state.status == PlansStatus.loading && !_initialized) {
+        if (state.status == PlansStatus.loading && !_isShown) {
           return Center(
             child: SpinKitCircle(
               color: Theme.of(context).primaryColor,
@@ -173,27 +132,32 @@ class _PlansBodyState extends State<_PlansBody> {
         final insets = HomeNav.maybeOf(context);
         final topInset = widget.topInsetOverride ?? insets?.topInset ?? 0;
 
-        final fiatSection = _enableFiat
+        final edits = state.edits;
+        final fiatSection = state.isFiatEnabled && state.isFiatKnown
             ? PlansPricingSection(
                 title: context.t.plans_fiat_stripe,
                 currency: fiatCurrency,
-                prices: _fiat,
-                onAdd: (p) => setState(() => _fiat = [..._fiat, p]),
-                onRemoveLocal: (i) => setState(() {
-                  _fiat = List.from(_fiat)..removeAt(i);
-                }),
+                prices: state.fiat,
+                onAdd: (p) => cubit.edit(edits.withFiat([...edits.fiat, p])),
+                onRemoveLocal: (i) => cubit.edit(
+                  edits.withFiat(
+                    [...edits.fiat]..removeAt(i - state.plans.fiat.length),
+                  ),
+                ),
                 onDelete: (priceId) => _remove(priceId, 'fiat'),
               )
             : null;
-        final lnSection = _enableLn
+        final lnSection = state.isLnEnabled
             ? PlansPricingSection(
                 title: context.t.plans_lightning,
                 currency: 'SATS',
-                prices: _ln,
-                onAdd: (p) => setState(() => _ln = [..._ln, p]),
-                onRemoveLocal: (i) => setState(() {
-                  _ln = List.from(_ln)..removeAt(i);
-                }),
+                prices: state.ln,
+                onAdd: (p) => cubit.edit(edits.withLn([...edits.ln, p])),
+                onRemoveLocal: (i) => cubit.edit(
+                  edits.withLn(
+                    [...edits.ln]..removeAt(i - state.plans.ln.length),
+                  ),
+                ),
                 onDelete: (priceId) => _remove(priceId, 'lightning'),
               )
             : null;
@@ -205,10 +169,7 @@ class _PlansBodyState extends State<_PlansBody> {
                 onRefresh: () async {
                   unawaited(widget.communities?.loadForPlans());
                   await cubit.load();
-                  if (mounted) {
-                    _syncFromState(cubit.state);
-                    _initialized = true;
-                  }
+                  cubit.edit(const PlansEdits());
                 },
                 child: SafeArea(
                   bottom: true,
@@ -228,18 +189,24 @@ class _PlansBodyState extends State<_PlansBody> {
                               locked: !isPaid,
                               child: PlansGroupCard(
                                 children: [
-                                  PlansProviderRow(
-                                    label: context.t.plans_fiat_stripe,
-                                    enabled: state.isSetup
-                                        ? _enableFiat
-                                        : false,
-                                    canToggle:
-                                        state.isSetup &&
-                                        (isPaid || _enableFiat),
-                                    onToggle: state.isSetup
-                                        ? (v) => setState(() => _enableFiat = v)
-                                        : null,
-                                  ),
+                                  if (!state.isFiatKnown)
+                                    PlansNotLoadedRow(
+                                      label: context.t.plans_fiat_stripe,
+                                      message: context.t.plans_fiat_not_loaded,
+                                      onRetry: isBusy ? null : cubit.load,
+                                    )
+                                  else
+                                    PlansProviderRow(
+                                      label: context.t.plans_fiat_stripe,
+                                      enabled:
+                                          state.isSetup && state.isFiatEnabled,
+                                      canToggle:
+                                          state.isSetup &&
+                                          (isPaid || state.isFiatEnabled),
+                                      onToggle: state.isSetup
+                                          ? cubit.switchFiat
+                                          : null,
+                                    ),
                                   if (accountId != null)
                                     PlansAccountRow(
                                       accountId: '#$accountId',
@@ -275,14 +242,15 @@ class _PlansBodyState extends State<_PlansBody> {
                                 ],
                               ),
                             ),
-                            PlansStripeActionRow(
-                              provider: provider,
-                              isBusy: isBusy,
-                              onSetup: isPaid
-                                  ? () => _openEnableStripe(context)
-                                  : _goPricing,
-                              cubit: cubit,
-                            ),
+                            if (state.isFiatKnown || provider != null)
+                              PlansStripeActionRow(
+                                provider: provider,
+                                isBusy: isBusy,
+                                onSetup: isPaid
+                                    ? () => _openEnableStripe(context)
+                                    : _goPricing,
+                                cubit: cubit,
+                              ),
                             const SizedBox(height: kDefaultPadding / 2 - 2),
                             _paywalled(
                               locked: !isPaid,
@@ -293,10 +261,9 @@ class _PlansBodyState extends State<_PlansBody> {
                                       label: context.t.plans_lightning,
                                       sublabel:
                                           context.t.plans_lightning_subtitle,
-                                      enabled: _enableLn,
-                                      canToggle: isPaid || _enableLn,
-                                      onToggle: (v) =>
-                                          setState(() => _enableLn = v),
+                                      enabled: state.isLnEnabled,
+                                      canToggle: isPaid || state.isLnEnabled,
+                                      onToggle: cubit.switchLightning,
                                     )
                                   else
                                     PlansNotLoadedRow(
@@ -338,8 +305,9 @@ class _PlansBodyState extends State<_PlansBody> {
                               ],
                             ],
                             if (widget.communities case final communities?
-                                when (_enableFiat && _fiat.isNotEmpty) ||
-                                    (_enableLn && _ln.isNotEmpty))
+                                when (state.isFiatEnabled &&
+                                        state.fiat.isNotEmpty) ||
+                                    (state.isLnEnabled && state.ln.isNotEmpty))
                               IncludedSection(cubit: communities),
                             SizedBox(
                               height:
@@ -371,49 +339,29 @@ class _PlansBodyState extends State<_PlansBody> {
     );
   }
 
-  void _showFailure(PlansState state) => BotToastUtils.showError(
-    state.isBlockedByLoad
-        ? context.t.plans_not_loaded
-        : context.t.plans_save_failed,
-  );
+  void _showFailure(PlansSaveResult result, PlansState state) =>
+      BotToastUtils.showError(switch (result) {
+        PlansSaveResult.notLoaded => context.t.plans_not_loaded,
+        PlansSaveResult.notPublished when state.needsPublish =>
+          context.t.plans_not_published,
+        _ => context.t.plans_save_failed,
+      });
 
   Future<void> _remove(String priceId, String method) async {
     final cubit = context.read<PlansCubit>();
-    final ok = await cubit.removeProduct(
-      priceId: priceId,
-      method: method,
-      currentFiat: _fiat,
-      currentCrypto: const [],
-      currentLn: _ln,
-      enableFiat: _enableFiat,
-      enableCrypto: false,
-      enableLn: _enableLn,
-    );
-    if (!mounted) return;
-    if (!ok) _showFailure(cubit.state);
-    if (!cubit.state.isBlockedByLoad) {
-      setState(() => _syncFromState(cubit.state));
-    }
+    final result = await cubit.removeProduct(priceId: priceId, method: method);
+    if (!mounted || result == PlansSaveResult.done) return;
+    _showFailure(result, cubit.state);
   }
 
   Future<void> _save() async {
     final cubit = context.read<PlansCubit>();
     final successMsg = context.t.plans_save_success;
-    final ok = await cubit.save(
-      fiat: _fiat,
-      crypto: const [],
-      ln: _ln,
-      enableFiat: _enableFiat,
-      enableCrypto: false,
-      enableLn: _enableLn,
-    );
+    final result = await cubit.save();
     if (!mounted) return;
-    if (ok) {
-      BotToastUtils.showSuccess(successMsg);
-      _syncFromState(cubit.state);
-    } else {
-      _showFailure(cubit.state);
-    }
+    result == PlansSaveResult.done
+        ? BotToastUtils.showSuccess(successMsg)
+        : _showFailure(result, cubit.state);
   }
 
   void _openEnableStripe(BuildContext context) {

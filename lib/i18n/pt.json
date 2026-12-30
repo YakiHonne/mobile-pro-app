@@ -226,6 +226,8 @@
   "plans_save_failed": "Falha ao salvar planos",
   "plans_not_loaded": "Não foi possível carregar seus planos atuais, então nada foi alterado. Verifique sua conexão e tente novamente.",
   "plans_lightning_not_loaded": "Não foi possível carregar seus preços Lightning",
+  "plans_fiat_not_loaded": "Não foi possível carregar seus preços com cartão",
+  "plans_not_published": "Sua página de assinatura ainda não está atualizada. Toque em Salvar para tentar novamente.",
   "plans_delete_title": "Excluir nível?",
   "plans_delete_desc": "Isso removerá permanentemente o nível de preço. Assinantes atuais mantêm seu plano.",
   "plans_delete_confirm": "Excluir",

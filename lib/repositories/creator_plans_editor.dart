@@ -19,7 +19,7 @@ enum PlansEditResult {
   notPublished,
 }
 
-/// Adds a community to the creator's plans, or takes it out.
+/// Changes the creator's plans on top of what is published now.
 class CreatorPlansEditor {
   const CreatorPlansEditor({
     required this.plans,
@@ -76,22 +76,59 @@ class CreatorPlansEditor {
           : PlansEditResult.notLoaded;
     }
 
-    var event = loaded.event;
+    return _commit(
+      loaded,
+      loaded.communities.contains(groupId) == isIncluded
+          ? null
+          : isIncluded
+          ? loaded.tagsWithCommunity(groupId)
+          : loaded.tagsWithoutCommunity(groupId),
+      onSigned: (_) => onSigned(),
+      onPublished: onPublished,
+    );
+  }
+
+  /// [loaded] comes from [current], null when there are no plans yet.
+  Future<PlansEditResult> setPricing(
+    CreatorPlans? loaded,
+    List<List<String>> pricing, {
+    required Set<String> replacing,
+    required void Function(CreatorPlans plans) onSigned,
+  }) {
+    final tags = CreatorPlans.tagsWithPricing(
+      loaded,
+      pricing,
+      replacing: replacing,
+    );
+    final isSame =
+        loaded != null && jsonEncode(tags) == jsonEncode(loaded.event.tags);
+    return _commit(
+      loaded,
+      isSame ? null : tags,
+      onSigned: onSigned,
+      onPublished: (_) {},
+    );
+  }
+
+  /// Signs only when there are [tags] to change.
+  Future<PlansEditResult> _commit(
+    CreatorPlans? loaded,
+    List<List<String>>? tags, {
+    required void Function(CreatorPlans plans) onSigned,
+    required void Function(CreatorPlans plans) onPublished,
+  }) async {
+    final Event event;
     var isPublished = false;
-    if (loaded.communities.contains(groupId) == isIncluded) {
+    if (tags == null) {
+      event = loaded!.event;
       isPublished = !isPending(loaded);
     } else {
-      final changed = await _sign(
-        loaded,
-        isIncluded
-            ? loaded.tagsWithCommunity(groupId)
-            : loaded.tagsWithoutCommunity(groupId),
-      );
+      final changed = await _sign(loaded, tags);
       if (changed == null) return PlansEditResult.notSigned;
       event = changed;
       await savePending(account, jsonEncode(event.toJson()));
     }
-    onSigned();
+    onSigned(CreatorPlans(event));
     if (!isPublished) {
       if (!await _publish(event)) return PlansEditResult.notPublished;
       await savePending(account, null);
@@ -100,7 +137,7 @@ class CreatorPlansEditor {
     return PlansEditResult.done;
   }
 
-  Future<Event?> _sign(CreatorPlans current, List<List<String>> tags) async {
+  Future<Event?> _sign(CreatorPlans? current, List<List<String>> tags) async {
     try {
       final event = CreatorPlans.replacing(
         current,

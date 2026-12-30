@@ -12,15 +12,9 @@ class CreatorPlans extends Equatable {
 
   final Event event;
 
-  static const _pricingTags = {
-    'd',
-    'u',
-    'gateway',
-    'method',
-    'price',
-    'currency',
-    'discount',
-  };
+  static const _gatewayTags = {'d', 'u', 'gateway'};
+  static const _methodTags = {'method', 'price', 'currency', 'discount'};
+  static const _methodOrder = ['fiat', 'stable_coin', 'lightning'];
 
   static CreatorPlans? newestOf(
     Iterable<Event> events, {
@@ -46,6 +40,11 @@ class CreatorPlans extends Equatable {
 
   bool hasPrices(String method) =>
       event.tags.any((t) => t.length > 1 && t[0] == 'price' && t[1] == method);
+
+  Set<String> priceIds(String method) => {
+    for (final t in event.tags)
+      if (t.length > 2 && t[0] == 'price' && t[1] == method) t[2],
+  };
 
   bool get hasAnyPrice =>
       event.tags.any((t) => t.length > 1 && t[0] == 'price');
@@ -80,15 +79,35 @@ class CreatorPlans extends Equatable {
     ];
   }
 
+  /// Pricing of these methods is replaced, everything else is kept as it is.
   static List<List<String>> tagsWithPricing(
     CreatorPlans? current,
-    List<List<String>> pricing,
-  ) => [
-    ...pricing,
+    List<List<String>> pricing, {
+    required Set<String> replacing,
+  }) => [
+    for (final tag in pricing)
+      if (!_methodTags.contains(tag.first)) tag,
+    for (final method in _methodOrder) ...[
+      if (replacing.contains(method))
+        ...pricing.where((t) => _isPricingOf(t, method))
+      else
+        ...?current?.pricingOf(method),
+    ],
     if (current != null)
       for (final tag in current.event.tags)
-        if (tag.isNotEmpty && !_pricingTags.contains(tag.first)) [...tag],
+        if (tag.isNotEmpty &&
+            !_gatewayTags.contains(tag.first) &&
+            !_methodOrder.any((method) => _isPricingOf(tag, method)))
+          [...tag],
   ];
+
+  List<List<String>> pricingOf(String method) => [
+    for (final tag in event.tags)
+      if (_isPricingOf(tag, method)) [...tag],
+  ];
+
+  static bool _isPricingOf(List<String> tag, String method) =>
+      tag.length > 1 && _methodTags.contains(tag[0]) && tag[1] == method;
 
   /// Every other tag is kept, also the ones this app does not know.
   List<List<String>> tagsWithoutCommunity(GroupId groupId) => [

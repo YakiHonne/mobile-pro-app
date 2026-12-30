@@ -204,6 +204,8 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get plans_save_failed => '保存方案失败';
 	@override String get plans_not_loaded => '无法加载您当前的方案，因此未做任何更改。请检查网络连接后重试。';
 	@override String get plans_lightning_not_loaded => '无法加载您的闪电网络价格';
+	@override String get plans_fiat_not_loaded => '无法加载您的银行卡付款价格';
+	@override String get plans_not_published => '您的订阅页面尚未更新。请点按“保存”重试。';
 	@override String get plans_delete_title => '删除该档位？';
 	@override String get plans_delete_desc => '此价格档位将被永久删除。现有订阅者仍保留其方案。';
 	@override String get plans_delete_confirm => '删除';
@@ -1471,6 +1473,8 @@ extension on TranslationsZh {
 			'plans_save_failed' => '保存方案失败',
 			'plans_not_loaded' => '无法加载您当前的方案，因此未做任何更改。请检查网络连接后重试。',
 			'plans_lightning_not_loaded' => '无法加载您的闪电网络价格',
+			'plans_fiat_not_loaded' => '无法加载您的银行卡付款价格',
+			'plans_not_published' => '您的订阅页面尚未更新。请点按“保存”重试。',
 			'plans_delete_title' => '删除该档位？',
 			'plans_delete_desc' => '此价格档位将被永久删除。现有订阅者仍保留其方案。',
 			'plans_delete_confirm' => '删除',
@@ -1816,10 +1820,10 @@ extension on TranslationsZh {
 			'sub_usage_load_error' => '无法加载用量数据',
 			'settings_logout' => '退出登录',
 			'settings_logout_confirm_title' => '退出登录？',
-			'settings_logout_confirm_desc' => '你的密钥将从本设备中移除。',
-			'settings_payment_method_lightning' => '闪电网络',
 			_ => null,
 		} ?? switch (path) {
+			'settings_logout_confirm_desc' => '你的密钥将从本设备中移除。',
+			'settings_payment_method_lightning' => '闪电网络',
 			'settings_payment_method_card' => '银行卡',
 			'settings_payment_method_points' => '积分',
 			'analytics_no_data' => '暂无数据',
@@ -2330,10 +2334,10 @@ extension on TranslationsZh {
 			'desktopCloseMenu' => '关闭工作区菜单',
 			'desktopOpenMenu' => '打开工作区菜单',
 			'desktopWorkspace' => '工作区',
-			'desktopCloseGuide' => '关闭写作指南',
-			'desktopOpenGuide' => '打开写作指南',
 			_ => null,
 		} ?? switch (path) {
+			'desktopCloseGuide' => '关闭写作指南',
+			'desktopOpenGuide' => '打开写作指南',
 			'desktopResizePanes' => '调整窗格大小',
 			'desktopPixels' => ({required Object count}) => '${count} 像素',
 			'desktopRefreshContent' => '刷新内容',

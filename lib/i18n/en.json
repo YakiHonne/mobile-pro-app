@@ -227,6 +227,8 @@
   "plans_save_failed": "Failed to save plans",
   "plans_not_loaded": "Your current plans couldn't be loaded, so nothing was changed. Check your connection and try again.",
   "plans_lightning_not_loaded": "Your Lightning prices couldn't be loaded",
+  "plans_fiat_not_loaded": "Your card prices couldn't be loaded",
+  "plans_not_published": "Your subscribe page isn't up to date yet. Tap Save to try again.",
   "plans_delete_title": "Delete tier?",
   "plans_delete_desc": "This will permanently remove the pricing tier. Existing subscribers keep their plan.",
   "plans_delete_confirm": "Delete",

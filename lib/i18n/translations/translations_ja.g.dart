@@ -204,6 +204,8 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get plans_save_failed => 'プランの保存に失敗しました';
 	@override String get plans_not_loaded => '現在のプランを読み込めなかったため、何も変更されていません。接続を確認して、もう一度お試しください。';
 	@override String get plans_lightning_not_loaded => 'Lightning の価格を読み込めませんでした';
+	@override String get plans_fiat_not_loaded => 'カード払いの価格を読み込めませんでした';
+	@override String get plans_not_published => '購読ページはまだ更新されていません。「保存」をタップしてもう一度お試しください。';
 	@override String get plans_delete_title => 'ティアを削除しますか？';
 	@override String get plans_delete_desc => 'この料金ティアは完全に削除されます。既存の購読者のプランはそのまま維持されます。';
 	@override String get plans_delete_confirm => '削除';
@@ -1471,6 +1473,8 @@ extension on TranslationsJa {
 			'plans_save_failed' => 'プランの保存に失敗しました',
 			'plans_not_loaded' => '現在のプランを読み込めなかったため、何も変更されていません。接続を確認して、もう一度お試しください。',
 			'plans_lightning_not_loaded' => 'Lightning の価格を読み込めませんでした',
+			'plans_fiat_not_loaded' => 'カード払いの価格を読み込めませんでした',
+			'plans_not_published' => '購読ページはまだ更新されていません。「保存」をタップしてもう一度お試しください。',
 			'plans_delete_title' => 'ティアを削除しますか？',
 			'plans_delete_desc' => 'この料金ティアは完全に削除されます。既存の購読者のプランはそのまま維持されます。',
 			'plans_delete_confirm' => '削除',
@@ -1816,10 +1820,10 @@ extension on TranslationsJa {
 			'sub_usage_load_error' => '使用状況のデータを読み込めませんでした',
 			'settings_logout' => 'ログアウト',
 			'settings_logout_confirm_title' => 'ログアウトしますか？',
-			'settings_logout_confirm_desc' => 'この端末から鍵が削除されます。',
-			'settings_payment_method_lightning' => 'Lightning',
 			_ => null,
 		} ?? switch (path) {
+			'settings_logout_confirm_desc' => 'この端末から鍵が削除されます。',
+			'settings_payment_method_lightning' => 'Lightning',
 			'settings_payment_method_card' => 'カード',
 			'settings_payment_method_points' => 'ポイント',
 			'analytics_no_data' => 'データはまだありません',
@@ -2330,10 +2334,10 @@ extension on TranslationsJa {
 			'desktopCloseMenu' => 'ワークスペースメニューを閉じる',
 			'desktopOpenMenu' => 'ワークスペースメニューを開く',
 			'desktopWorkspace' => 'ワークスペース',
-			'desktopCloseGuide' => '執筆ガイドを閉じる',
-			'desktopOpenGuide' => '執筆ガイドを開く',
 			_ => null,
 		} ?? switch (path) {
+			'desktopCloseGuide' => '執筆ガイドを閉じる',
+			'desktopOpenGuide' => '執筆ガイドを開く',
 			'desktopResizePanes' => 'ペインのサイズを変更',
 			'desktopPixels' => ({required Object count}) => '${count} ピクセル',
 			'desktopRefreshContent' => 'コンテンツを更新',

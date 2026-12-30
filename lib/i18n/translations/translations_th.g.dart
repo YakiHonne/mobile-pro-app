@@ -266,6 +266,8 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get plans_save_failed => 'ไม่สามารถบันทึกแผนได้';
 	@override String get plans_not_loaded => 'ไม่สามารถโหลดแผนปัจจุบันของคุณได้ จึงไม่มีการเปลี่ยนแปลงใด ๆ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง';
 	@override String get plans_lightning_not_loaded => 'ไม่สามารถโหลดราคา Lightning ของคุณได้';
+	@override String get plans_fiat_not_loaded => 'ไม่สามารถโหลดราคาแบบชำระด้วยบัตรของคุณได้';
+	@override String get plans_not_published => 'หน้าสมัครสมาชิกของคุณยังไม่อัปเดต แตะบันทึกเพื่อลองอีกครั้ง';
 	@override String get plans_delete_title => 'ลบระดับราคานี้หรือไม่?';
 	@override String get plans_delete_desc => 'การดำเนินการนี้จะลบระดับราคาอย่างถาวร ผู้สมัครปัจจุบันจะยังคงใช้แผนของตนได้';
 	@override String get plans_delete_confirm => 'ลบ';
@@ -1533,6 +1535,8 @@ extension on TranslationsTh {
 			'plans_save_failed' => 'ไม่สามารถบันทึกแผนได้',
 			'plans_not_loaded' => 'ไม่สามารถโหลดแผนปัจจุบันของคุณได้ จึงไม่มีการเปลี่ยนแปลงใด ๆ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง',
 			'plans_lightning_not_loaded' => 'ไม่สามารถโหลดราคา Lightning ของคุณได้',
+			'plans_fiat_not_loaded' => 'ไม่สามารถโหลดราคาแบบชำระด้วยบัตรของคุณได้',
+			'plans_not_published' => 'หน้าสมัครสมาชิกของคุณยังไม่อัปเดต แตะบันทึกเพื่อลองอีกครั้ง',
 			'plans_delete_title' => 'ลบระดับราคานี้หรือไม่?',
 			'plans_delete_desc' => 'การดำเนินการนี้จะลบระดับราคาอย่างถาวร ผู้สมัครปัจจุบันจะยังคงใช้แผนของตนได้',
 			'plans_delete_confirm' => 'ลบ',
@@ -1816,10 +1820,10 @@ extension on TranslationsTh {
 			'settings_theme_ivory' => 'Ivory',
 			'settings_text_size_label' => 'ขนาดข้อความ',
 			'settings_language_label' => 'ภาษา',
-			'settings_pref_gossip' => 'โปรโตคอล Gossip',
-			'settings_pref_gossip_desc' => 'เชื่อมต่อกับรีเลย์ที่ผู้ติดตามของคุณโพสต์ เพื่อฟีดที่หลากหลายยิ่งขึ้น',
 			_ => null,
 		} ?? switch (path) {
+			'settings_pref_gossip' => 'โปรโตคอล Gossip',
+			'settings_pref_gossip_desc' => 'เชื่อมต่อกับรีเลย์ที่ผู้ติดตามของคุณโพสต์ เพื่อฟีดที่หลากหลายยิ่งขึ้น',
 			'settings_pref_link_preview' => 'ตัวอย่างลิงก์',
 			'settings_pref_image_preview' => 'ตัวอย่างรูปภาพ',
 			'settings_pref_video_preview' => 'ตัวอย่างวิดีโอ',
@@ -2330,10 +2334,10 @@ extension on TranslationsTh {
 			'storage_failure_body' => 'YakiPro อ่านคีย์ที่บันทึกไว้ในโทรศัพท์เครื่องนี้ไม่ได้ อาจเป็นปัญหาชั่วคราว และยังไม่มีข้อมูลใดถูกลบ',
 			'storage_failure_hint' => 'ปลดล็อกโทรศัพท์ แล้วลองอีกครั้ง',
 			'storage_failure_still' => 'ยังเปิดไม่ได้ รีสตาร์ทโทรศัพท์ แล้วลองอีกครั้ง',
-			'storage_failure_not_removed' => 'นำบัญชีออกไม่ได้ รีสตาร์ทโทรศัพท์ แล้วลองอีกครั้ง',
-			'storage_failure_retry' => 'ลองอีกครั้ง',
 			_ => null,
 		} ?? switch (path) {
+			'storage_failure_not_removed' => 'นำบัญชีออกไม่ได้ รีสตาร์ทโทรศัพท์ แล้วลองอีกครั้ง',
+			'storage_failure_retry' => 'ลองอีกครั้ง',
 			'storage_failure_remove' => 'นำบัญชีออก',
 			'storage_failure_confirm_title' => 'นำบัญชีออกจากโทรศัพท์เครื่องนี้หรือไม่',
 			'storage_failure_confirm_desc' => 'คีย์ที่บันทึกไว้และการเชื่อมต่อกระเป๋าเงินจะถูกลบออกจากโทรศัพท์เครื่องนี้ และไม่สามารถย้อนกลับได้',

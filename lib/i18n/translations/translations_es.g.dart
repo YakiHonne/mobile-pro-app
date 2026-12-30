@@ -204,6 +204,8 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get plans_save_failed => 'No se pudieron guardar los planes';
 	@override String get plans_not_loaded => 'No se pudieron cargar tus planes actuales, así que no se cambió nada. Comprueba tu conexión e inténtalo de nuevo.';
 	@override String get plans_lightning_not_loaded => 'No se pudieron cargar tus precios de Lightning';
+	@override String get plans_fiat_not_loaded => 'No se pudieron cargar tus precios con tarjeta';
+	@override String get plans_not_published => 'Tu página de suscripción aún no está actualizada. Toca Guardar para intentarlo de nuevo.';
 	@override String get plans_delete_title => '¿Eliminar el nivel?';
 	@override String get plans_delete_desc => 'Se eliminará permanentemente el nivel de precio. Los suscriptores actuales conservan su plan.';
 	@override String get plans_delete_confirm => 'Eliminar';
@@ -1471,6 +1473,8 @@ extension on TranslationsEs {
 			'plans_save_failed' => 'No se pudieron guardar los planes',
 			'plans_not_loaded' => 'No se pudieron cargar tus planes actuales, así que no se cambió nada. Comprueba tu conexión e inténtalo de nuevo.',
 			'plans_lightning_not_loaded' => 'No se pudieron cargar tus precios de Lightning',
+			'plans_fiat_not_loaded' => 'No se pudieron cargar tus precios con tarjeta',
+			'plans_not_published' => 'Tu página de suscripción aún no está actualizada. Toca Guardar para intentarlo de nuevo.',
 			'plans_delete_title' => '¿Eliminar el nivel?',
 			'plans_delete_desc' => 'Se eliminará permanentemente el nivel de precio. Los suscriptores actuales conservan su plan.',
 			'plans_delete_confirm' => 'Eliminar',
@@ -1816,10 +1820,10 @@ extension on TranslationsEs {
 			'sub_usage_load_error' => 'No se pudieron cargar los datos de uso',
 			'settings_logout' => 'Cerrar sesión',
 			'settings_logout_confirm_title' => '¿Cerrar sesión?',
-			'settings_logout_confirm_desc' => 'Tus claves se eliminarán de este dispositivo.',
-			'settings_payment_method_lightning' => 'Lightning',
 			_ => null,
 		} ?? switch (path) {
+			'settings_logout_confirm_desc' => 'Tus claves se eliminarán de este dispositivo.',
+			'settings_payment_method_lightning' => 'Lightning',
 			'settings_payment_method_card' => 'Tarjeta',
 			'settings_payment_method_points' => 'Puntos',
 			'analytics_no_data' => 'Todavía no hay datos',
@@ -2330,10 +2334,10 @@ extension on TranslationsEs {
 			'desktopCloseMenu' => 'Cerrar menú del espacio de trabajo',
 			'desktopOpenMenu' => 'Abrir menú del espacio de trabajo',
 			'desktopWorkspace' => 'Espacio de trabajo',
-			'desktopCloseGuide' => 'Cerrar guía de escritura',
-			'desktopOpenGuide' => 'Abrir guía de escritura',
 			_ => null,
 		} ?? switch (path) {
+			'desktopCloseGuide' => 'Cerrar guía de escritura',
+			'desktopOpenGuide' => 'Abrir guía de escritura',
 			'desktopResizePanes' => 'Cambiar tamaño de los paneles',
 			'desktopPixels' => ({required Object count}) => '${count} píxeles',
 			'desktopRefreshContent' => 'Actualizar contenido',

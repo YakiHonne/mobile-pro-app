@@ -164,6 +164,8 @@
   "plans_save_failed": "プランの保存に失敗しました",
   "plans_not_loaded": "現在のプランを読み込めなかったため、何も変更されていません。接続を確認して、もう一度お試しください。",
   "plans_lightning_not_loaded": "Lightning の価格を読み込めませんでした",
+  "plans_fiat_not_loaded": "カード払いの価格を読み込めませんでした",
+  "plans_not_published": "購読ページはまだ更新されていません。「保存」をタップしてもう一度お試しください。",
   "plans_delete_title": "ティアを削除しますか？",
   "plans_delete_desc": "この料金ティアは完全に削除されます。既存の購読者のプランはそのまま維持されます。",
   "plans_delete_confirm": "削除",

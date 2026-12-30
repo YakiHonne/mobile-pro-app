@@ -266,6 +266,8 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get plans_save_failed => 'Falha ao salvar planos';
 	@override String get plans_not_loaded => 'Não foi possível carregar seus planos atuais, então nada foi alterado. Verifique sua conexão e tente novamente.';
 	@override String get plans_lightning_not_loaded => 'Não foi possível carregar seus preços Lightning';
+	@override String get plans_fiat_not_loaded => 'Não foi possível carregar seus preços com cartão';
+	@override String get plans_not_published => 'Sua página de assinatura ainda não está atualizada. Toque em Salvar para tentar novamente.';
 	@override String get plans_delete_title => 'Excluir nível?';
 	@override String get plans_delete_desc => 'Isso removerá permanentemente o nível de preço. Assinantes atuais mantêm seu plano.';
 	@override String get plans_delete_confirm => 'Excluir';
@@ -1533,6 +1535,8 @@ extension on TranslationsPt {
 			'plans_save_failed' => 'Falha ao salvar planos',
 			'plans_not_loaded' => 'Não foi possível carregar seus planos atuais, então nada foi alterado. Verifique sua conexão e tente novamente.',
 			'plans_lightning_not_loaded' => 'Não foi possível carregar seus preços Lightning',
+			'plans_fiat_not_loaded' => 'Não foi possível carregar seus preços com cartão',
+			'plans_not_published' => 'Sua página de assinatura ainda não está atualizada. Toque em Salvar para tentar novamente.',
 			'plans_delete_title' => 'Excluir nível?',
 			'plans_delete_desc' => 'Isso removerá permanentemente o nível de preço. Assinantes atuais mantêm seu plano.',
 			'plans_delete_confirm' => 'Excluir',
@@ -1816,10 +1820,10 @@ extension on TranslationsPt {
 			'settings_theme_ivory' => 'Marfim',
 			'settings_text_size_label' => 'Tamanho do texto',
 			'settings_language_label' => 'Idioma',
-			'settings_pref_gossip' => 'Protocolo gossip',
-			'settings_pref_gossip_desc' => 'Conecte-se a relays onde seus contatos publicam, para um feed mais rico.',
 			_ => null,
 		} ?? switch (path) {
+			'settings_pref_gossip' => 'Protocolo gossip',
+			'settings_pref_gossip_desc' => 'Conecte-se a relays onde seus contatos publicam, para um feed mais rico.',
 			'settings_pref_link_preview' => 'Prévias de links',
 			'settings_pref_image_preview' => 'Prévias de imagens',
 			'settings_pref_video_preview' => 'Prévias de vídeos',
@@ -2330,10 +2334,10 @@ extension on TranslationsPt {
 			'storage_failure_body' => 'O YakiPro não conseguiu ler a chave salva neste telefone. Pode ser algo temporário, e nada foi excluído.',
 			'storage_failure_hint' => 'Desbloqueie o telefone e tente novamente.',
 			'storage_failure_still' => 'Ainda não foi possível abrir. Reinicie o telefone e tente novamente.',
-			'storage_failure_not_removed' => 'Não foi possível remover a conta. Reinicie o telefone e tente novamente.',
-			'storage_failure_retry' => 'Tentar novamente',
 			_ => null,
 		} ?? switch (path) {
+			'storage_failure_not_removed' => 'Não foi possível remover a conta. Reinicie o telefone e tente novamente.',
+			'storage_failure_retry' => 'Tentar novamente',
 			'storage_failure_remove' => 'Remover conta',
 			'storage_failure_confirm_title' => 'Remover a conta deste telefone?',
 			'storage_failure_confirm_desc' => 'Sua chave salva e as conexões das carteiras serão excluídas deste telefone. Isso não pode ser desfeito.',

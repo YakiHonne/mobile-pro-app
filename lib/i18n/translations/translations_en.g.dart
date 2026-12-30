@@ -725,6 +725,12 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// en: 'Your Lightning prices couldn't be loaded'
 	String get plans_lightning_not_loaded => 'Your Lightning prices couldn\'t be loaded';
 
+	/// en: 'Your card prices couldn't be loaded'
+	String get plans_fiat_not_loaded => 'Your card prices couldn\'t be loaded';
+
+	/// en: 'Your subscribe page isn't up to date yet. Tap Save to try again.'
+	String get plans_not_published => 'Your subscribe page isn\'t up to date yet. Tap Save to try again.';
+
 	/// en: 'Delete tier?'
 	String get plans_delete_title => 'Delete tier?';
 
@@ -4049,6 +4055,8 @@ extension on Translations {
 			'plans_save_failed' => 'Failed to save plans',
 			'plans_not_loaded' => 'Your current plans couldn\'t be loaded, so nothing was changed. Check your connection and try again.',
 			'plans_lightning_not_loaded' => 'Your Lightning prices couldn\'t be loaded',
+			'plans_fiat_not_loaded' => 'Your card prices couldn\'t be loaded',
+			'plans_not_published' => 'Your subscribe page isn\'t up to date yet. Tap Save to try again.',
 			'plans_delete_title' => 'Delete tier?',
 			'plans_delete_desc' => 'This will permanently remove the pricing tier. Existing subscribers keep their plan.',
 			'plans_delete_confirm' => 'Delete',
@@ -4331,10 +4339,10 @@ extension on Translations {
 			'settings_theme_neige' => 'Neige',
 			'settings_theme_ivory' => 'Ivory',
 			'settings_text_size_label' => 'Text size',
-			'settings_language_label' => 'Language',
-			'settings_pref_gossip' => 'Gossip protocol',
 			_ => null,
 		} ?? switch (path) {
+			'settings_language_label' => 'Language',
+			'settings_pref_gossip' => 'Gossip protocol',
 			'settings_pref_gossip_desc' => 'Connect to relays where your contacts post, for a richer feed.',
 			'settings_pref_link_preview' => 'Link previews',
 			'settings_pref_image_preview' => 'Image previews',
@@ -4845,10 +4853,10 @@ extension on Translations {
 			'desktopCloseMenu' => 'Close workspace menu',
 			'desktopOpenMenu' => 'Open workspace menu',
 			'desktopWorkspace' => 'Workspace',
-			'desktopCloseGuide' => 'Close writing guide',
-			'desktopOpenGuide' => 'Open writing guide',
 			_ => null,
 		} ?? switch (path) {
+			'desktopCloseGuide' => 'Close writing guide',
+			'desktopOpenGuide' => 'Open writing guide',
 			'desktopResizePanes' => 'Resize panes',
 			'desktopPixels' => ({required Object count}) => '${count} pixels',
 			'desktopRefreshContent' => 'Refresh content',
