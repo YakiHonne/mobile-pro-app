@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
@@ -303,6 +304,23 @@ void main() {
       await checkout.close();
     }, on: [MobileStore.apple]);
 
+    check('nothing is sold while our server is down', (tester) async {
+      server().isDown = true;
+      final checkout = await tapBuy(tester);
+      expect(checkout.state, isPhase(CheckoutPhase.failed));
+      expect(checkout.state.error, t.pricing_error_server_down);
+      expect(store().sold, isEmpty);
+
+      server().isDown = false;
+      unawaited(checkout.start());
+      await tester.pump();
+      expect(store().sold, hasLength(1));
+      store().deliver(purchase('1'));
+      await tester.pump();
+      expect(checkout.state, isPhase(CheckoutPhase.success));
+      await checkout.close();
+    });
+
     check('a purchase stays possible without a token', (tester) async {
       server().hasToken = false;
       final checkout = await tapBuy(tester);
@@ -376,9 +394,8 @@ void main() {
     });
 
     check('the next start of the app gives the plan', (tester) async {
+      final checkout = await tapBuy(tester);
       server().isDown = true;
-      final checkout = world.checkout();
-      await checkout.start();
       store().deliver(purchase('1'));
       await tester.pump();
       await checkout.close();
@@ -456,8 +473,8 @@ void main() {
   group('accounts', () {
     check('a late purchase waits for the account that paid', (tester) async {
       storePurchases.start();
-      server().isDown = true;
       final checkout = await tapBuy(tester);
+      server().isDown = true;
       store().deliver(purchase('1'));
       await tester.pump();
       await checkout.close();
@@ -696,6 +713,23 @@ void main() {
       await checkout.close();
     });
 
+    testWidgets('a login renewal without an answer can be tried again', (
+      tester,
+    ) async {
+      dotenv.testLoad(fileInput: 'YAKIPRO_CHECKER_PUBKEY=fixture');
+      final signer = _SilentSigner(alice);
+      final auth = FakeAuth(FakeServer())..signIn(alice);
+      currentSigner = signer;
+      for (var i = 1; i <= 2; i++) {
+        bool? isRenewed;
+        unawaited(auth.renewSession().then((r) => isRenewed = r));
+        await tester.pump(const Duration(seconds: 40));
+        expect(isRenewed, isFalse);
+        expect(signer.asked, i);
+      }
+      currentSigner = null;
+    });
+
     test('a background check never opens Amber', () async {
       currentSigner = _Amber(alice);
       var renewals = 0;
@@ -730,12 +764,9 @@ void main() {
       ),
       ("another account's plan", bobToken, 'apple-1', '', '', 'other'),
       ('a plan of unknown origin', '', 'apple-1', '', '', 'unknown'),
-      ('no answer about the current plan', '', 'apple-1', '', 'down', 'store'),
     ]) {
       check('before a sale: $name', (tester) async {
-        if (method == 'down') {
-          server().isDown = true;
-        } else if (method != '') {
+        if (method != '') {
           server().plans[alice] = 'basic';
           server().method = method;
         }
@@ -754,7 +785,6 @@ void main() {
           'active' => t.pricing_error_other_active,
           'other' => t.pricing_restore_other_account,
           'unknown' => t.pricing_error_validation,
-          'store' => t.pricing_error_store,
           _ => '',
         });
         expect(store().sold, hasLength(error == '' ? 1 : 0));
@@ -1060,6 +1090,16 @@ void main() {
       });
     }
   });
+}
+
+class _SilentSigner extends FakeSigner {
+  _SilentSigner(super.pubkey);
+  int asked = 0;
+  @override
+  Future<String?> encrypt44(String msg, String destPubKey, {String? id}) {
+    asked++;
+    return Completer<String?>().future;
+  }
 }
 
 class _Amber extends FakeSigner implements AmberEventSigner {

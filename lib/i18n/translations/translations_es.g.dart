@@ -665,6 +665,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_error_checkout => 'No se pudo obtener el enlace de pago. Inténtalo de nuevo.';
 	@override String get pricing_error_validation => 'No hemos podido confirmar tu compra. Si se te ha cobrado, usa Restaurar compras o contacta con soporte.';
 	@override String get pricing_iap_switching_plan => 'Confirmando tu nuevo plan con la tienda. Puede tardar un momento; no hace falta volver a comprar.';
+	@override String get pricing_error_server_down => 'No podemos conectar con nuestro servidor, así que ahora no podemos activar tu plan. No se te ha cobrado. Inténtalo de nuevo más tarde.';
 	@override String get pricing_error_store => 'La tienda no pudo completar la compra. No se te ha cobrado.';
 	@override String get pricing_error_product_unavailable => 'Este plan no está disponible en la tienda ahora mismo. Inténtalo más tarde.';
 	@override String get pricing_error_restore_failed => 'No se pudieron restaurar las compras. Comprueba tu conexión e inténtalo de nuevo.';
@@ -1943,6 +1944,7 @@ extension on TranslationsEs {
 			'pricing_error_checkout' => 'No se pudo obtener el enlace de pago. Inténtalo de nuevo.',
 			'pricing_error_validation' => 'No hemos podido confirmar tu compra. Si se te ha cobrado, usa Restaurar compras o contacta con soporte.',
 			'pricing_iap_switching_plan' => 'Confirmando tu nuevo plan con la tienda. Puede tardar un momento; no hace falta volver a comprar.',
+			'pricing_error_server_down' => 'No podemos conectar con nuestro servidor, así que ahora no podemos activar tu plan. No se te ha cobrado. Inténtalo de nuevo más tarde.',
 			'pricing_error_store' => 'La tienda no pudo completar la compra. No se te ha cobrado.',
 			'pricing_error_product_unavailable' => 'Este plan no está disponible en la tienda ahora mismo. Inténtalo más tarde.',
 			'pricing_error_restore_failed' => 'No se pudieron restaurar las compras. Comprueba tu conexión e inténtalo de nuevo.',
@@ -2340,9 +2342,9 @@ extension on TranslationsEs {
 			'desktopGuidePlanningBody' => 'Elige un lector, una idea principal y detalles de apoyo.',
 			'desktopGuideExample' => 'Ejemplo de esquema',
 			'desktopGuideOutline' => 'Introducción · Detalles · Conclusión',
-			'desktopGuideViewExample' => 'Ver ejemplo de esquema',
 			_ => null,
 		} ?? switch (path) {
+			'desktopGuideViewExample' => 'Ver ejemplo de esquema',
 			'desktopContentMayBeIncomplete' => 'Es posible que falten resultados. Actualiza para comprobarlo de nuevo.',
 			'desktopRelayAccepted' => 'Un repetidor aceptó la solicitud. La entrega final no está confirmada; comprueba el destino antes de reintentar.',
 			'desktopSendUnconfirmed' => 'No se pudo confirmar el envío. No se borró el borrador. Comprueba el destino antes de volver a intentarlo.',

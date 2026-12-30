@@ -276,6 +276,14 @@ class CheckoutCubit extends Cubit<CheckoutState> {
     }
     if (!await _settleOpenPurchases() || isClosed) return;
 
+    // Without our server a payment could not be turned into a plan.
+    final account = await storePurchases.account(_buyer);
+    if (isClosed) return;
+    if (account == null) {
+      _fail(t.pricing_error_server_down);
+      return;
+    }
+
     await yakiProAuthCubit.refreshSubscriptionStatus();
     if (isClosed) return;
 
@@ -325,8 +333,6 @@ class CheckoutCubit extends Cubit<CheckoutState> {
             current.productID != product.id
         ? current
         : null;
-    final account = await storePurchases.account(_buyer);
-    if (isClosed) return;
     if (replaced != null && !await _canReplace(replaced, account)) return;
     if (!_isAndroid && !await _canSellOnApple(account)) return;
     if (isClosed) return;
@@ -365,13 +371,13 @@ class CheckoutCubit extends Cubit<CheckoutState> {
 
   static PurchaseParam _purchaseParam(
     ProductDetails product,
-    StoreAccount? account,
+    StoreAccount account,
     GooglePlayPurchaseDetails? replaced,
   ) {
     if (replaced == null) {
       return PurchaseParam(
         productDetails: product,
-        applicationUserName: account?.token,
+        applicationUserName: account.token,
       );
     }
     return GooglePlayPurchaseParam(
@@ -380,7 +386,7 @@ class CheckoutCubit extends Cubit<CheckoutState> {
       // without one.
       applicationUserName: purchaseAccountTag(replaced) == null
           ? null
-          : account?.token,
+          : account.token,
       changeSubscriptionParam: ChangeSubscriptionParam(
         oldPurchaseDetails: replaced,
         replacementMode: ReplacementMode.withTimeProration,
@@ -392,12 +398,8 @@ class CheckoutCubit extends Cubit<CheckoutState> {
   /// account. Play also refuses it until the old plan's details are loaded.
   Future<bool> _canReplace(
     GooglePlayPurchaseDetails old,
-    StoreAccount? account,
+    StoreAccount account,
   ) async {
-    if (account == null) {
-      _fail(t.pricing_error_store);
-      return false;
-    }
     final owner = await storePurchases.ownerOf(
       old,
       pubkey: _buyer,
@@ -461,7 +463,7 @@ class CheckoutCubit extends Cubit<CheckoutState> {
 
   /// Apple refunds nothing by itself, so a purchase our server would refuse
   /// must not be sold. Reports whether it may be.
-  Future<bool> _canSellOnApple(StoreAccount? account) async {
+  Future<bool> _canSellOnApple(StoreAccount account) async {
     final AppleHistory apple;
     try {
       apple = await storePurchases.readApple();
@@ -475,14 +477,12 @@ class CheckoutCubit extends Cubit<CheckoutState> {
     return error == null;
   }
 
-  static String? _appleSaleError(AppleHistory apple, StoreAccount? account) {
+  static String? _appleSaleError(AppleHistory apple, StoreAccount account) {
     final current = apple.current;
-    final appleId = account?.appleId;
+    final appleId = account.appleId;
     final hasAppleId = appleId != null && appleId.isNotEmpty;
 
     if (current != null && appleId != current.originalId) {
-      // Whose plan this is can't be told without our server.
-      if (account == null) return t.pricing_error_store;
       final tag = current.tag?.toLowerCase();
       final token = account.token?.toLowerCase();
       final isMine = tag != null && tag == token;

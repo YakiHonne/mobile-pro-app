@@ -665,6 +665,7 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_error_checkout => 'Impossible d\'obtenir le lien de paiement. Veuillez réessayer.';
 	@override String get pricing_error_validation => 'Nous n\'avons pas pu confirmer votre achat. Si vous avez été débité, utilisez Restaurer les achats ou contactez le support.';
 	@override String get pricing_iap_switching_plan => 'Confirmation de votre nouvelle formule auprès de la boutique. Cela peut prendre un moment ; inutile de racheter.';
+	@override String get pricing_error_server_down => 'Nous n\'arrivons pas à joindre notre serveur, votre offre ne peut donc pas démarrer pour le moment. Vous n\'avez pas été débité. Réessayez plus tard.';
 	@override String get pricing_error_store => 'La boutique n\'a pas pu finaliser l\'achat. Vous n\'avez pas été débité.';
 	@override String get pricing_error_product_unavailable => 'Cette offre n\'est pas disponible sur la boutique pour le moment. Veuillez réessayer plus tard.';
 	@override String get pricing_error_restore_failed => 'Impossible de restaurer les achats. Vérifiez votre connexion et réessayez.';
@@ -1943,6 +1944,7 @@ extension on TranslationsFr {
 			'pricing_error_checkout' => 'Impossible d\'obtenir le lien de paiement. Veuillez réessayer.',
 			'pricing_error_validation' => 'Nous n\'avons pas pu confirmer votre achat. Si vous avez été débité, utilisez Restaurer les achats ou contactez le support.',
 			'pricing_iap_switching_plan' => 'Confirmation de votre nouvelle formule auprès de la boutique. Cela peut prendre un moment ; inutile de racheter.',
+			'pricing_error_server_down' => 'Nous n\'arrivons pas à joindre notre serveur, votre offre ne peut donc pas démarrer pour le moment. Vous n\'avez pas été débité. Réessayez plus tard.',
 			'pricing_error_store' => 'La boutique n\'a pas pu finaliser l\'achat. Vous n\'avez pas été débité.',
 			'pricing_error_product_unavailable' => 'Cette offre n\'est pas disponible sur la boutique pour le moment. Veuillez réessayer plus tard.',
 			'pricing_error_restore_failed' => 'Impossible de restaurer les achats. Vérifiez votre connexion et réessayez.',
@@ -2340,9 +2342,9 @@ extension on TranslationsFr {
 			'desktopGuidePlanningBody' => 'Choisissez un lecteur, une idée principale et des détails à l’appui.',
 			'desktopGuideExample' => 'Exemple de plan',
 			'desktopGuideOutline' => 'Introduction · Détails · Conclusion',
-			'desktopGuideViewExample' => 'Voir un exemple de plan',
 			_ => null,
 		} ?? switch (path) {
+			'desktopGuideViewExample' => 'Voir un exemple de plan',
 			'desktopContentMayBeIncomplete' => 'Les résultats peuvent être incomplets. Actualisez pour vérifier à nouveau.',
 			'desktopRelayAccepted' => 'Un relais a accepté la demande. La livraison finale reste à confirmer ; vérifiez la destination avant de réessayer.',
 			'desktopSendUnconfirmed' => 'Impossible de confirmer l’envoi. Le brouillon n’a pas été effacé. Vérifiez la destination avant de réessayer.',

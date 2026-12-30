@@ -625,6 +625,7 @@
   "pricing_error_checkout": "決済用リンクを取得できませんでした。もう一度お試しください。",
   "pricing_error_validation": "購入を確認できませんでした。課金されている場合は「購入を復元」を使うか、サポートにお問い合わせください。",
   "pricing_iap_switching_plan": "新しいプランをストアで確認しています。少し時間がかかる場合がありますが、購入し直す必要はありません。",
+  "pricing_error_server_down": "サーバーに接続できないため、現在プランを開始できません。課金はされていません。しばらくしてからもう一度お試しください。",
   "pricing_error_store": "ストアで購入を完了できませんでした。課金はされていません。",
   "pricing_error_product_unavailable": "このプランは現在ストアで利用できません。しばらくしてからお試しください。",
   "pricing_error_restore_failed": "購入を復元できませんでした。通信環境を確認してもう一度お試しください。",

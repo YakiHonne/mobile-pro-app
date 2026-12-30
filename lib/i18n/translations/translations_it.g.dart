@@ -732,6 +732,7 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_error_checkout => 'Impossibile ottenere il link di pagamento. Riprova.';
 	@override String get pricing_error_validation => 'Non siamo riusciti a confermare il tuo acquisto. Se ti è stato addebitato l\'importo, usa Ripristina acquisti o contatta l\'assistenza.';
 	@override String get pricing_iap_switching_plan => 'Conferma del nuovo piano con lo store. Potrebbe richiedere un momento — non è necessario acquistare di nuovo.';
+	@override String get pricing_error_server_down => 'Non riusciamo a raggiungere il nostro server, quindi ora non possiamo attivare il tuo piano. Non ti è stato addebitato alcun importo. Riprova più tardi.';
 	@override String get pricing_error_store => 'Lo store non è riuscito a completare l\'acquisto. Non ti è stato addebitato alcun importo.';
 	@override String get pricing_error_product_unavailable => 'Questo piano non è disponibile nello store in questo momento. Riprova più tardi.';
 	@override String get pricing_error_restore_failed => 'Impossibile ripristinare gli acquisti. Controlla la connessione e riprova.';
@@ -2010,6 +2011,7 @@ extension on TranslationsIt {
 			'pricing_error_checkout' => 'Impossibile ottenere il link di pagamento. Riprova.',
 			'pricing_error_validation' => 'Non siamo riusciti a confermare il tuo acquisto. Se ti è stato addebitato l\'importo, usa Ripristina acquisti o contatta l\'assistenza.',
 			'pricing_iap_switching_plan' => 'Conferma del nuovo piano con lo store. Potrebbe richiedere un momento — non è necessario acquistare di nuovo.',
+			'pricing_error_server_down' => 'Non riusciamo a raggiungere il nostro server, quindi ora non possiamo attivare il tuo piano. Non ti è stato addebitato alcun importo. Riprova più tardi.',
 			'pricing_error_store' => 'Lo store non è riuscito a completare l\'acquisto. Non ti è stato addebitato alcun importo.',
 			'pricing_error_product_unavailable' => 'Questo piano non è disponibile nello store in questo momento. Riprova più tardi.',
 			'pricing_error_restore_failed' => 'Impossibile ripristinare gli acquisti. Controlla la connessione e riprova.',
@@ -2340,9 +2342,9 @@ extension on TranslationsIt {
 			'zapGoalEnds' => ({required Object date}) => 'Termina il ${date}',
 			'zapGoalTally' => ({required Object received, required Object target}) => '${received} di ${target} sats',
 			'contributeZapGoal' => 'Contribuisci',
-			'sats' => 'sats',
 			_ => null,
 		} ?? switch (path) {
+			'sats' => 'sats',
 			'zappers' => 'Zappers',
 			'clearDate' => 'Cancella data',
 			'relaysNotReached' => 'Impossibile raggiungere i relay',

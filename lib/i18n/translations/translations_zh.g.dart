@@ -665,6 +665,7 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_error_checkout => '获取结账链接失败，请重试。';
 	@override String get pricing_error_validation => '我们无法确认你的购买。如果已被扣款，请使用“恢复购买”或联系客服。';
 	@override String get pricing_iap_switching_plan => '正在向应用商店确认你的新方案。这可能需要一点时间，无需重新购买。';
+	@override String get pricing_error_server_down => '我们无法连接服务器，因此暂时无法开通你的套餐。你未被扣款。请稍后再试。';
 	@override String get pricing_error_store => '应用商店无法完成购买。你未被扣款。';
 	@override String get pricing_error_product_unavailable => '该方案目前在应用商店不可用，请稍后再试。';
 	@override String get pricing_error_restore_failed => '恢复购买失败。请检查网络连接后重试。';
@@ -1943,6 +1944,7 @@ extension on TranslationsZh {
 			'pricing_error_checkout' => '获取结账链接失败，请重试。',
 			'pricing_error_validation' => '我们无法确认你的购买。如果已被扣款，请使用“恢复购买”或联系客服。',
 			'pricing_iap_switching_plan' => '正在向应用商店确认你的新方案。这可能需要一点时间，无需重新购买。',
+			'pricing_error_server_down' => '我们无法连接服务器，因此暂时无法开通你的套餐。你未被扣款。请稍后再试。',
 			'pricing_error_store' => '应用商店无法完成购买。你未被扣款。',
 			'pricing_error_product_unavailable' => '该方案目前在应用商店不可用，请稍后再试。',
 			'pricing_error_restore_failed' => '恢复购买失败。请检查网络连接后重试。',
@@ -2340,9 +2342,9 @@ extension on TranslationsZh {
 			'desktopGuidePlanningBody' => '确定读者、主要观点和支持细节。',
 			'desktopGuideExample' => '大纲示例',
 			'desktopGuideOutline' => '引言 · 细节 · 结论',
-			'desktopGuideViewExample' => '查看大纲示例',
 			_ => null,
 		} ?? switch (path) {
+			'desktopGuideViewExample' => '查看大纲示例',
 			'desktopContentMayBeIncomplete' => '结果可能不完整。请刷新后再次查看。',
 			'desktopRelayAccepted' => '一个中继已接受请求。最终送达尚未确认；重试前请检查目标位置。',
 			'desktopSendUnconfirmed' => '无法确认是否发送。草稿未被清除。重试前请先检查目标位置。',

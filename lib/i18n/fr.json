@@ -625,6 +625,7 @@
   "pricing_error_checkout": "Impossible d'obtenir le lien de paiement. Veuillez réessayer.",
   "pricing_error_validation": "Nous n'avons pas pu confirmer votre achat. Si vous avez été débité, utilisez Restaurer les achats ou contactez le support.",
   "pricing_iap_switching_plan": "Confirmation de votre nouvelle formule auprès de la boutique. Cela peut prendre un moment ; inutile de racheter.",
+  "pricing_error_server_down": "Nous n'arrivons pas à joindre notre serveur, votre offre ne peut donc pas démarrer pour le moment. Vous n'avez pas été débité. Réessayez plus tard.",
   "pricing_error_store": "La boutique n'a pas pu finaliser l'achat. Vous n'avez pas été débité.",
   "pricing_error_product_unavailable": "Cette offre n'est pas disponible sur la boutique pour le moment. Veuillez réessayer plus tard.",
   "pricing_error_restore_failed": "Impossible de restaurer les achats. Vérifiez votre connexion et réessayez.",

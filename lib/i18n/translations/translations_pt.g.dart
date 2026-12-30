@@ -732,6 +732,7 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_error_checkout => 'Falha ao obter o link de checkout. Tente novamente.';
 	@override String get pricing_error_validation => 'Não conseguimos confirmar sua compra. Se você foi cobrado, use Restaurar compras ou entre em contato com o suporte.';
 	@override String get pricing_iap_switching_plan => 'Confirmando seu novo plano com a loja. Isso pode levar um momento — não precisa comprar de novo.';
+	@override String get pricing_error_server_down => 'Não conseguimos acessar nosso servidor, então não podemos iniciar seu plano agora. Você não foi cobrado. Tente novamente mais tarde.';
 	@override String get pricing_error_store => 'A loja não conseguiu concluir a compra. Você não foi cobrado.';
 	@override String get pricing_error_product_unavailable => 'Este plano não está disponível na loja no momento. Tente novamente mais tarde.';
 	@override String get pricing_error_restore_failed => 'Não foi possível restaurar as compras. Verifique sua conexão e tente novamente.';
@@ -2010,6 +2011,7 @@ extension on TranslationsPt {
 			'pricing_error_checkout' => 'Falha ao obter o link de checkout. Tente novamente.',
 			'pricing_error_validation' => 'Não conseguimos confirmar sua compra. Se você foi cobrado, use Restaurar compras ou entre em contato com o suporte.',
 			'pricing_iap_switching_plan' => 'Confirmando seu novo plano com a loja. Isso pode levar um momento — não precisa comprar de novo.',
+			'pricing_error_server_down' => 'Não conseguimos acessar nosso servidor, então não podemos iniciar seu plano agora. Você não foi cobrado. Tente novamente mais tarde.',
 			'pricing_error_store' => 'A loja não conseguiu concluir a compra. Você não foi cobrado.',
 			'pricing_error_product_unavailable' => 'Este plano não está disponível na loja no momento. Tente novamente mais tarde.',
 			'pricing_error_restore_failed' => 'Não foi possível restaurar as compras. Verifique sua conexão e tente novamente.',
@@ -2340,9 +2342,9 @@ extension on TranslationsPt {
 			'zapGoalEnds' => ({required Object date}) => 'Termina em ${date}',
 			'zapGoalTally' => ({required Object received, required Object target}) => '${received} de ${target} sats',
 			'contributeZapGoal' => 'Contribuir',
-			'sats' => 'sats',
 			_ => null,
 		} ?? switch (path) {
+			'sats' => 'sats',
 			'zappers' => 'Zappers',
 			'clearDate' => 'Limpar data',
 			'relaysNotReached' => 'Não foi possível alcançar os relays',

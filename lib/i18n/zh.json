@@ -625,6 +625,7 @@
   "pricing_error_checkout": "获取结账链接失败，请重试。",
   "pricing_error_validation": "我们无法确认你的购买。如果已被扣款，请使用“恢复购买”或联系客服。",
   "pricing_iap_switching_plan": "正在向应用商店确认你的新方案。这可能需要一点时间，无需重新购买。",
+  "pricing_error_server_down": "我们无法连接服务器，因此暂时无法开通你的套餐。你未被扣款。请稍后再试。",
   "pricing_error_store": "应用商店无法完成购买。你未被扣款。",
   "pricing_error_product_unavailable": "该方案目前在应用商店不可用，请稍后再试。",
   "pricing_error_restore_failed": "恢复购买失败。请检查网络连接后重试。",

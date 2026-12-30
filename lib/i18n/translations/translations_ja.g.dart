@@ -665,6 +665,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_error_checkout => '決済用リンクを取得できませんでした。もう一度お試しください。';
 	@override String get pricing_error_validation => '購入を確認できませんでした。課金されている場合は「購入を復元」を使うか、サポートにお問い合わせください。';
 	@override String get pricing_iap_switching_plan => '新しいプランをストアで確認しています。少し時間がかかる場合がありますが、購入し直す必要はありません。';
+	@override String get pricing_error_server_down => 'サーバーに接続できないため、現在プランを開始できません。課金はされていません。しばらくしてからもう一度お試しください。';
 	@override String get pricing_error_store => 'ストアで購入を完了できませんでした。課金はされていません。';
 	@override String get pricing_error_product_unavailable => 'このプランは現在ストアで利用できません。しばらくしてからお試しください。';
 	@override String get pricing_error_restore_failed => '購入を復元できませんでした。通信環境を確認してもう一度お試しください。';
@@ -1943,6 +1944,7 @@ extension on TranslationsJa {
 			'pricing_error_checkout' => '決済用リンクを取得できませんでした。もう一度お試しください。',
 			'pricing_error_validation' => '購入を確認できませんでした。課金されている場合は「購入を復元」を使うか、サポートにお問い合わせください。',
 			'pricing_iap_switching_plan' => '新しいプランをストアで確認しています。少し時間がかかる場合がありますが、購入し直す必要はありません。',
+			'pricing_error_server_down' => 'サーバーに接続できないため、現在プランを開始できません。課金はされていません。しばらくしてからもう一度お試しください。',
 			'pricing_error_store' => 'ストアで購入を完了できませんでした。課金はされていません。',
 			'pricing_error_product_unavailable' => 'このプランは現在ストアで利用できません。しばらくしてからお試しください。',
 			'pricing_error_restore_failed' => '購入を復元できませんでした。通信環境を確認してもう一度お試しください。',
@@ -2340,9 +2342,9 @@ extension on TranslationsJa {
 			'desktopGuidePlanningBody' => '読者、主題、補足する詳細を選びましょう。',
 			'desktopGuideExample' => '構成例',
 			'desktopGuideOutline' => '導入 · 詳細 · 結論',
-			'desktopGuideViewExample' => '構成例を見る',
 			_ => null,
 		} ?? switch (path) {
+			'desktopGuideViewExample' => '構成例を見る',
 			'desktopContentMayBeIncomplete' => '結果が一部不足している可能性があります。更新して再確認してください。',
 			'desktopRelayAccepted' => 'リレーがリクエストを受け付けました。最終的な配信は未確認です。再試行前に送信先を確認してください。',
 			'desktopSendUnconfirmed' => '送信を確認できませんでした。下書きは消去されていません。再試行する前に送信先を確認してください。',

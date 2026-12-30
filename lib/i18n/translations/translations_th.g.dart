@@ -732,6 +732,7 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_error_checkout => 'ไม่สามารถรับลิงก์ชำระเงินได้ โปรดลองอีกครั้ง';
 	@override String get pricing_error_validation => 'เราไม่สามารถยืนยันการซื้อของคุณได้ หากคุณถูกเรียกเก็บเงิน โปรดใช้ กู้คืนการซื้อ หรือติดต่อฝ่ายสนับสนุน';
 	@override String get pricing_iap_switching_plan => 'กำลังยืนยันแผนใหม่ของคุณกับสโตร์ อาจใช้เวลาสักครู่ — ไม่จำเป็นต้องซื้อใหม่';
+	@override String get pricing_error_server_down => 'เราไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ของเราได้ จึงยังเริ่มแผนของคุณไม่ได้ในขณะนี้ คุณยังไม่ถูกเรียกเก็บเงิน โปรดลองอีกครั้งในภายหลัง';
 	@override String get pricing_error_store => 'สโตร์ไม่สามารถทำการซื้อให้เสร็จสมบูรณ์ได้ คุณยังไม่ถูกเรียกเก็บเงิน';
 	@override String get pricing_error_product_unavailable => 'แผนนี้ไม่พร้อมให้บริการจากสโตร์ในขณะนี้ โปรดลองอีกครั้งในภายหลัง';
 	@override String get pricing_error_restore_failed => 'ไม่สามารถกู้คืนการซื้อได้ โปรดตรวจสอบการเชื่อมต่อของคุณและลองอีกครั้ง';
@@ -2010,6 +2011,7 @@ extension on TranslationsTh {
 			'pricing_error_checkout' => 'ไม่สามารถรับลิงก์ชำระเงินได้ โปรดลองอีกครั้ง',
 			'pricing_error_validation' => 'เราไม่สามารถยืนยันการซื้อของคุณได้ หากคุณถูกเรียกเก็บเงิน โปรดใช้ กู้คืนการซื้อ หรือติดต่อฝ่ายสนับสนุน',
 			'pricing_iap_switching_plan' => 'กำลังยืนยันแผนใหม่ของคุณกับสโตร์ อาจใช้เวลาสักครู่ — ไม่จำเป็นต้องซื้อใหม่',
+			'pricing_error_server_down' => 'เราไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ของเราได้ จึงยังเริ่มแผนของคุณไม่ได้ในขณะนี้ คุณยังไม่ถูกเรียกเก็บเงิน โปรดลองอีกครั้งในภายหลัง',
 			'pricing_error_store' => 'สโตร์ไม่สามารถทำการซื้อให้เสร็จสมบูรณ์ได้ คุณยังไม่ถูกเรียกเก็บเงิน',
 			'pricing_error_product_unavailable' => 'แผนนี้ไม่พร้อมให้บริการจากสโตร์ในขณะนี้ โปรดลองอีกครั้งในภายหลัง',
 			'pricing_error_restore_failed' => 'ไม่สามารถกู้คืนการซื้อได้ โปรดตรวจสอบการเชื่อมต่อของคุณและลองอีกครั้ง',
@@ -2340,9 +2342,9 @@ extension on TranslationsTh {
 			'zapGoalEnds' => ({required Object date}) => 'สิ้นสุดวันที่ ${date}',
 			'zapGoalTally' => ({required Object received, required Object target}) => '${received} จาก ${target} sats',
 			'contributeZapGoal' => 'สนับสนุน',
-			'sats' => 'sats',
 			_ => null,
 		} ?? switch (path) {
+			'sats' => 'sats',
 			'zappers' => 'ผู้ Zap',
 			'clearDate' => 'ล้างวันที่',
 			'relaysNotReached' => 'ไม่สามารถเชื่อมต่อรีเลย์ได้',

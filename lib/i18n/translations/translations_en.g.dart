@@ -2138,6 +2138,9 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// en: 'Confirming your new plan with the store. This can take a moment — no need to buy again.'
 	String get pricing_iap_switching_plan => 'Confirming your new plan with the store. This can take a moment — no need to buy again.';
 
+	/// en: 'We can't reach our server, so we can't start your plan right now. You have not been charged. Please try again later.'
+	String get pricing_error_server_down => 'We can\'t reach our server, so we can\'t start your plan right now. You have not been charged. Please try again later.';
+
 	/// en: 'The store couldn't complete the purchase. You have not been charged.'
 	String get pricing_error_store => 'The store couldn\'t complete the purchase. You have not been charged.';
 
@@ -4549,6 +4552,7 @@ extension on Translations {
 			'pricing_error_checkout' => 'Failed to get checkout link. Please try again.',
 			'pricing_error_validation' => 'We couldn\'t confirm your purchase. If you were charged, use Restore purchases or contact support.',
 			'pricing_iap_switching_plan' => 'Confirming your new plan with the store. This can take a moment — no need to buy again.',
+			'pricing_error_server_down' => 'We can\'t reach our server, so we can\'t start your plan right now. You have not been charged. Please try again later.',
 			'pricing_error_store' => 'The store couldn\'t complete the purchase. You have not been charged.',
 			'pricing_error_product_unavailable' => 'This plan isn\'t available from the store right now. Please try again later.',
 			'pricing_error_restore_failed' => 'Couldn\'t restore purchases. Please check your connection and try again.',
@@ -4873,9 +4877,9 @@ extension on Translations {
 			'desktopGuidePlanningBody' => 'Choose a reader, a main point, and supporting details.',
 			'desktopGuideExample' => 'Example outline',
 			'desktopGuideOutline' => 'Introduction · Details · Conclusion',
-			'desktopGuideViewExample' => 'View example outline',
 			_ => null,
 		} ?? switch (path) {
+			'desktopGuideViewExample' => 'View example outline',
 			'desktopContentMayBeIncomplete' => 'Results may be incomplete. Refresh to check again.',
 			'desktopRelayAccepted' => 'A relay accepted the request. Final delivery is not confirmed; check the destination before retrying.',
 			'desktopSendUnconfirmed' => 'Could not confirm the send. The draft was not cleared. Check the destination before trying again.',

@@ -151,7 +151,10 @@ class YakiProAuthCubit extends Cubit<YakiProAuthState> {
     if (signer == null || !state.isLoggedIn) return false;
     final running = _renewal;
     if (running != null && identical(running.$1, signer)) return running.$2;
-    final renewal = _renewSession(signer);
+    // Without a limit, a signer that never answers would block every later one.
+    final renewal = _renewSession(
+      signer,
+    ).timeout(const Duration(seconds: 40), onTimeout: () => false);
     _renewal = (signer, renewal);
     final isRenewed = await renewal;
     if (identical(_renewal?.$2, renewal)) _renewal = null;
