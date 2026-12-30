@@ -753,6 +753,13 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get checkout_method_ln => 'Bitcoin Lightning';
 	@override String get checkout_failed => 'O pagamento não pôde ser concluído';
 	@override String get checkout_retry => 'Tentar novamente';
+	@override String get checkout_wait_title => 'Pagamento ainda não confirmado';
+	@override String get checkout_wait_store => 'A loja ainda não confirmou este pagamento. Se você pagou, seu plano começa assim que a confirmação chegar. Você pode fechar esta tela.';
+	@override String get checkout_wait_pending => 'Seu pagamento está pendente. Seu plano começa quando a loja confirmar, então não precisa comprar de novo. Você pode fechar esta tela.';
+	@override String get checkout_wait_server => 'A loja recebeu seu pagamento, mas ainda não conseguimos confirmar seu plano. Continuamos verificando, então não compre de novo. Você pode fechar esta tela.';
+	@override String get checkout_check_again => 'Verificar de novo';
+	@override String get pricing_restore_check_failed => 'Não conseguimos verificar suas compras, então ainda não sabemos se há algo para restaurar. Verifique sua conexão e tente novamente.';
+	@override String get pricing_restore_pending => 'Seu pagamento ainda está pendente. Seu plano começa quando a loja confirmar.';
 	@override String get checkout_stripe_opened => 'Abrimos o checkout no seu navegador. Volte quando terminar — seu plano é ativado automaticamente.';
 	@override String get checkout_setup_identity => 'Configure sua identidade';
 	@override String get checkout_skip => 'Pular por enquanto';
@@ -2024,6 +2031,13 @@ extension on TranslationsPt {
 			'checkout_method_ln' => 'Bitcoin Lightning',
 			'checkout_failed' => 'O pagamento não pôde ser concluído',
 			'checkout_retry' => 'Tentar novamente',
+			'checkout_wait_title' => 'Pagamento ainda não confirmado',
+			'checkout_wait_store' => 'A loja ainda não confirmou este pagamento. Se você pagou, seu plano começa assim que a confirmação chegar. Você pode fechar esta tela.',
+			'checkout_wait_pending' => 'Seu pagamento está pendente. Seu plano começa quando a loja confirmar, então não precisa comprar de novo. Você pode fechar esta tela.',
+			'checkout_wait_server' => 'A loja recebeu seu pagamento, mas ainda não conseguimos confirmar seu plano. Continuamos verificando, então não compre de novo. Você pode fechar esta tela.',
+			'checkout_check_again' => 'Verificar de novo',
+			'pricing_restore_check_failed' => 'Não conseguimos verificar suas compras, então ainda não sabemos se há algo para restaurar. Verifique sua conexão e tente novamente.',
+			'pricing_restore_pending' => 'Seu pagamento ainda está pendente. Seu plano começa quando a loja confirmar.',
 			'checkout_stripe_opened' => 'Abrimos o checkout no seu navegador. Volte quando terminar — seu plano é ativado automaticamente.',
 			'checkout_setup_identity' => 'Configure sua identidade',
 			'checkout_skip' => 'Pular por enquanto',
@@ -2327,6 +2341,8 @@ extension on TranslationsPt {
 			'zapGoalTally' => ({required Object received, required Object target}) => '${received} de ${target} sats',
 			'contributeZapGoal' => 'Contribuir',
 			'sats' => 'sats',
+			_ => null,
+		} ?? switch (path) {
 			'zappers' => 'Zappers',
 			'clearDate' => 'Limpar data',
 			'relaysNotReached' => 'Não foi possível alcançar os relays',
@@ -2334,8 +2350,6 @@ extension on TranslationsPt {
 			'storage_failure_body' => 'O YakiPro não conseguiu ler a chave salva neste telefone. Pode ser algo temporário, e nada foi excluído.',
 			'storage_failure_hint' => 'Desbloqueie o telefone e tente novamente.',
 			'storage_failure_still' => 'Ainda não foi possível abrir. Reinicie o telefone e tente novamente.',
-			_ => null,
-		} ?? switch (path) {
 			'storage_failure_not_removed' => 'Não foi possível remover a conta. Reinicie o telefone e tente novamente.',
 			'storage_failure_retry' => 'Tentar novamente',
 			'storage_failure_remove' => 'Remover conta',

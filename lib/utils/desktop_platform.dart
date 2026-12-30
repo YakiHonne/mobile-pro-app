@@ -20,11 +20,17 @@ MobileStore? mobileStoreForPlatform({
   };
 }
 
-MobileStore? get mobileStore => kIsWeb
-    ? null
-    : mobileStoreForPlatform(
-        operatingSystem: Platform.operatingSystem,
-        isWeb: false,
-      );
+/// Lets tests run the store code, which desktop skips.
+@visibleForTesting
+MobileStore? debugMobileStore;
+
+MobileStore? get mobileStore =>
+    debugMobileStore ??
+    (kIsWeb
+        ? null
+        : mobileStoreForPlatform(
+            operatingSystem: Platform.operatingSystem,
+            isWeb: false,
+          ));
 
 bool get isMobileStorePlatform => mobileStore != null;

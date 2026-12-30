@@ -24,6 +24,7 @@ import 'common/tracker/umami_tracker.dart';
 import 'desktop/desktop_profile_lease.dart';
 import 'logic/analytics_cubit/analytics_cubit.dart';
 import 'logic/bot_utils_loading_progress_cubit/bot_utils_loading_progress_cubit.dart';
+import 'logic/checkout_cubit/store_purchases.dart';
 import 'logic/media_servers_cubit/media_servers_cubit.dart';
 import 'logic/metadata_cubit/metadata_cubit.dart';
 import 'logic/relay_info_cubit/relay_info_cubit.dart';
@@ -146,6 +147,7 @@ class AppInitializer {
     // Initialize all cubits
 
     _initializeCubits();
+    storePurchases.start();
 
     // Setup authentication and signing
     await _setupAuthAndSigning();

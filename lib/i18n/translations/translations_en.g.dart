@@ -2201,6 +2201,27 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// en: 'Try again'
 	String get checkout_retry => 'Try again';
 
+	/// en: 'Payment not confirmed yet'
+	String get checkout_wait_title => 'Payment not confirmed yet';
+
+	/// en: 'The store hasn't confirmed this payment yet. If you paid, your plan starts as soon as the confirmation arrives. You can close this screen.'
+	String get checkout_wait_store => 'The store hasn\'t confirmed this payment yet. If you paid, your plan starts as soon as the confirmation arrives. You can close this screen.';
+
+	/// en: 'Your payment is pending. Your plan starts once the store confirms it, so there is no need to buy again. You can close this screen.'
+	String get checkout_wait_pending => 'Your payment is pending. Your plan starts once the store confirms it, so there is no need to buy again. You can close this screen.';
+
+	/// en: 'The store has your payment, but we couldn't confirm your plan yet. We keep checking, so please don't buy again. You can close this screen.'
+	String get checkout_wait_server => 'The store has your payment, but we couldn\'t confirm your plan yet. We keep checking, so please don\'t buy again. You can close this screen.';
+
+	/// en: 'Check again'
+	String get checkout_check_again => 'Check again';
+
+	/// en: 'We couldn't check your purchases, so we don't know yet if there is something to restore. Check your connection and try again.'
+	String get pricing_restore_check_failed => 'We couldn\'t check your purchases, so we don\'t know yet if there is something to restore. Check your connection and try again.';
+
+	/// en: 'Your payment is still pending. Your plan starts once the store confirms it.'
+	String get pricing_restore_pending => 'Your payment is still pending. Your plan starts once the store confirms it.';
+
 	/// en: 'We opened checkout in your browser. Come back once you're done — your plan activates automatically.'
 	String get checkout_stripe_opened => 'We opened checkout in your browser. Come back once you\'re done — your plan activates automatically.';
 
@@ -4549,6 +4570,13 @@ extension on Translations {
 			'checkout_method_ln' => 'Bitcoin Lightning',
 			'checkout_failed' => 'Payment couldn\'t be completed',
 			'checkout_retry' => 'Try again',
+			'checkout_wait_title' => 'Payment not confirmed yet',
+			'checkout_wait_store' => 'The store hasn\'t confirmed this payment yet. If you paid, your plan starts as soon as the confirmation arrives. You can close this screen.',
+			'checkout_wait_pending' => 'Your payment is pending. Your plan starts once the store confirms it, so there is no need to buy again. You can close this screen.',
+			'checkout_wait_server' => 'The store has your payment, but we couldn\'t confirm your plan yet. We keep checking, so please don\'t buy again. You can close this screen.',
+			'checkout_check_again' => 'Check again',
+			'pricing_restore_check_failed' => 'We couldn\'t check your purchases, so we don\'t know yet if there is something to restore. Check your connection and try again.',
+			'pricing_restore_pending' => 'Your payment is still pending. Your plan starts once the store confirms it.',
 			'checkout_stripe_opened' => 'We opened checkout in your browser. Come back once you\'re done — your plan activates automatically.',
 			'checkout_setup_identity' => 'Set up your identity',
 			'checkout_skip' => 'Skip for now',
@@ -4846,6 +4874,8 @@ extension on Translations {
 			'desktopGuideExample' => 'Example outline',
 			'desktopGuideOutline' => 'Introduction · Details · Conclusion',
 			'desktopGuideViewExample' => 'View example outline',
+			_ => null,
+		} ?? switch (path) {
 			'desktopContentMayBeIncomplete' => 'Results may be incomplete. Refresh to check again.',
 			'desktopRelayAccepted' => 'A relay accepted the request. Final delivery is not confirmed; check the destination before retrying.',
 			'desktopSendUnconfirmed' => 'Could not confirm the send. The draft was not cleared. Check the destination before trying again.',
@@ -4853,8 +4883,6 @@ extension on Translations {
 			'desktopCloseMenu' => 'Close workspace menu',
 			'desktopOpenMenu' => 'Open workspace menu',
 			'desktopWorkspace' => 'Workspace',
-			_ => null,
-		} ?? switch (path) {
 			'desktopCloseGuide' => 'Close writing guide',
 			'desktopOpenGuide' => 'Open writing guide',
 			'desktopResizePanes' => 'Resize panes',

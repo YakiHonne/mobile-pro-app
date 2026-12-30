@@ -15,6 +15,7 @@ import '../../../utils/utils.dart';
 import '../../settings/widgets/settings_primitives.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/response_snackbar.dart';
+import 'restore_purchases.dart';
 
 // ── Date helpers ──────────────────────────────────────────────────────────────
 
@@ -72,24 +73,6 @@ class _SubscriptionSectionState extends State<SubscriptionSection> {
     ok
         ? BotToastUtils.showSuccess(successMessage)
         : BotToastUtils.showError(context.t.sub_action_failed);
-  }
-
-  Future<void> _restorePurchases() async {
-    final outcome = await subscriptionCubit.restorePurchases();
-    if (!mounted) return;
-    switch (outcome) {
-      case RestoreOutcome.restored:
-      case RestoreOutcome.busy:
-        break;
-      case RestoreOutcome.alreadyActive:
-        BotToastUtils.showSuccess(context.t.pricing_restore_already_active);
-      case RestoreOutcome.ownedByOtherAccount:
-        BotToastUtils.showError(context.t.pricing_restore_other_account);
-      case RestoreOutcome.failed:
-        BotToastUtils.showError(context.t.pricing_error_restore_failed);
-      case RestoreOutcome.nothingFound:
-        BotToastUtils.showError(context.t.pricing_restore_nothing);
-    }
   }
 
   // The success message is read before the await: arguments evaluate left to
@@ -313,10 +296,7 @@ class _SubscriptionSectionState extends State<SubscriptionSection> {
             ],
             if (kIapEnabled && isMobileStorePlatform) ...[
               SettingsSectionLabel(context.t.pricing_restore_purchases),
-              RestorePurchasesButton(
-                restoring: state.restoringPurchases,
-                onRestore: _restorePurchases,
-              ),
+              const RestorePurchasesButton(),
             ],
             SettingsSectionLabel(context.t.sub_payment_history),
             PaymentHistoryGroup(history: s.history),
@@ -929,37 +909,6 @@ class BillingActionsGroup extends StatelessWidget {
                   ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-// ── Restore purchases button ─────────────────────────────────────────────────
-
-class RestorePurchasesButton extends StatelessWidget {
-  const RestorePurchasesButton({
-    super.key,
-    required this.restoring,
-    required this.onRestore,
-  });
-
-  final bool restoring;
-  final VoidCallback onRestore;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: kDefaultPadding),
-      child: SizedBox(
-        width: double.infinity,
-        child: OutlinedButton.icon(
-          onPressed: restoring ? null : onRestore,
-          icon: restoring
-              ? SpinKitCircle(color: theme.primaryColor, size: 14)
-              : const AppIcon(LucideIcons.rotateCcw, size: 18),
-          label: Text(context.t.pricing_restore_purchases),
-        ),
       ),
     );
   }

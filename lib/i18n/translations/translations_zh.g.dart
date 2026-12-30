@@ -997,6 +997,13 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get checkout_method_ln => 'Bitcoin Lightning';
 	@override String get checkout_failed => '支付未能完成';
 	@override String get checkout_retry => '重试';
+	@override String get checkout_wait_title => '付款尚未确认';
+	@override String get checkout_wait_store => '应用商店尚未确认这笔付款。如果你已付款，收到确认后套餐会立即生效。你可以关闭此页面。';
+	@override String get checkout_wait_pending => '你的付款正在处理中。应用商店确认后套餐即会生效，无需重新购买。你可以关闭此页面。';
+	@override String get checkout_wait_server => '应用商店已收到你的付款，但我们暂时无法确认你的套餐。我们会继续检查，请不要重复购买。你可以关闭此页面。';
+	@override String get checkout_check_again => '再次检查';
+	@override String get pricing_restore_check_failed => '我们无法检查你的购买记录，因此还不知道是否有可恢复的内容。请检查网络连接后重试。';
+	@override String get pricing_restore_pending => '你的付款仍在处理中。应用商店确认后套餐即会生效。';
 	@override String get checkout_stripe_opened => '我们已在你的浏览器中打开结账页面。完成后请返回，你的套餐会自动生效。';
 	@override String get checkout_setup_identity => '设置你的身份';
 	@override String get checkout_skip => '暂时跳过';
@@ -2268,6 +2275,13 @@ extension on TranslationsZh {
 			'checkout_method_ln' => 'Bitcoin Lightning',
 			'checkout_failed' => '支付未能完成',
 			'checkout_retry' => '重试',
+			'checkout_wait_title' => '付款尚未确认',
+			'checkout_wait_store' => '应用商店尚未确认这笔付款。如果你已付款，收到确认后套餐会立即生效。你可以关闭此页面。',
+			'checkout_wait_pending' => '你的付款正在处理中。应用商店确认后套餐即会生效，无需重新购买。你可以关闭此页面。',
+			'checkout_wait_server' => '应用商店已收到你的付款，但我们暂时无法确认你的套餐。我们会继续检查，请不要重复购买。你可以关闭此页面。',
+			'checkout_check_again' => '再次检查',
+			'pricing_restore_check_failed' => '我们无法检查你的购买记录，因此还不知道是否有可恢复的内容。请检查网络连接后重试。',
+			'pricing_restore_pending' => '你的付款仍在处理中。应用商店确认后套餐即会生效。',
 			'checkout_stripe_opened' => '我们已在你的浏览器中打开结账页面。完成后请返回，你的套餐会自动生效。',
 			'checkout_setup_identity' => '设置你的身份',
 			'checkout_skip' => '暂时跳过',
@@ -2327,6 +2341,8 @@ extension on TranslationsZh {
 			'desktopGuideExample' => '大纲示例',
 			'desktopGuideOutline' => '引言 · 细节 · 结论',
 			'desktopGuideViewExample' => '查看大纲示例',
+			_ => null,
+		} ?? switch (path) {
 			'desktopContentMayBeIncomplete' => '结果可能不完整。请刷新后再次查看。',
 			'desktopRelayAccepted' => '一个中继已接受请求。最终送达尚未确认；重试前请检查目标位置。',
 			'desktopSendUnconfirmed' => '无法确认是否发送。草稿未被清除。重试前请先检查目标位置。',
@@ -2334,8 +2350,6 @@ extension on TranslationsZh {
 			'desktopCloseMenu' => '关闭工作区菜单',
 			'desktopOpenMenu' => '打开工作区菜单',
 			'desktopWorkspace' => '工作区',
-			_ => null,
-		} ?? switch (path) {
 			'desktopCloseGuide' => '关闭写作指南',
 			'desktopOpenGuide' => '打开写作指南',
 			'desktopResizePanes' => '调整窗格大小',

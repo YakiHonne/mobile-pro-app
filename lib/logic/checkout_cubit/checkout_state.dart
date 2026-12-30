@@ -6,12 +6,16 @@ class CheckoutState extends Equatable {
     this.phase = CheckoutPhase.paying,
     this.error = '',
     this.notice = '',
+    this.wait = CheckoutWait.store,
     this.invoice,
   });
 
   final CheckoutPhase phase;
   final String error;
   final String notice;
+
+  /// What [CheckoutPhase.waiting] waits for.
+  final CheckoutWait wait;
 
   /// Set when a Lightning invoice is ready; the screen opens the sheet on it.
   final String? invoice;
@@ -20,6 +24,7 @@ class CheckoutState extends Equatable {
     CheckoutPhase? phase,
     String? error,
     String? notice,
+    CheckoutWait? wait,
     String? invoice,
     bool? clearInvoice,
   }) {
@@ -27,10 +32,11 @@ class CheckoutState extends Equatable {
       phase: phase ?? this.phase,
       error: error ?? this.error,
       notice: notice ?? this.notice,
+      wait: wait ?? this.wait,
       invoice: (clearInvoice ?? false) ? null : invoice ?? this.invoice,
     );
   }
 
   @override
-  List<Object?> get props => [phase, error, notice, invoice];
+  List<Object?> get props => [phase, error, notice, wait, invoice];
 }

@@ -753,6 +753,13 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get checkout_method_ln => 'Bitcoin Lightning';
 	@override String get checkout_failed => 'ไม่สามารถทำการชำระเงินให้เสร็จสมบูรณ์ได้';
 	@override String get checkout_retry => 'ลองอีกครั้ง';
+	@override String get checkout_wait_title => 'ยังไม่ได้รับการยืนยันการชำระเงิน';
+	@override String get checkout_wait_store => 'สโตร์ยังไม่ได้ยืนยันการชำระเงินนี้ หากคุณชำระแล้ว แผนของคุณจะเริ่มทันทีที่ได้รับการยืนยัน คุณปิดหน้าจอนี้ได้';
+	@override String get checkout_wait_pending => 'การชำระเงินของคุณกำลังรอดำเนินการ แผนของคุณจะเริ่มเมื่อสโตร์ยืนยัน จึงไม่จำเป็นต้องซื้อใหม่ คุณปิดหน้าจอนี้ได้';
+	@override String get checkout_wait_server => 'สโตร์ได้รับการชำระเงินของคุณแล้ว แต่เรายังยืนยันแผนของคุณไม่ได้ เรากำลังตรวจสอบต่อไป โปรดอย่าซื้อซ้ำ คุณปิดหน้าจอนี้ได้';
+	@override String get checkout_check_again => 'ตรวจสอบอีกครั้ง';
+	@override String get pricing_restore_check_failed => 'เราไม่สามารถตรวจสอบการซื้อของคุณได้ จึงยังไม่ทราบว่ามีรายการให้กู้คืนหรือไม่ โปรดตรวจสอบการเชื่อมต่อของคุณและลองอีกครั้ง';
+	@override String get pricing_restore_pending => 'การชำระเงินของคุณยังรอดำเนินการ แผนของคุณจะเริ่มเมื่อสโตร์ยืนยัน';
 	@override String get checkout_stripe_opened => 'เราเปิดหน้าชำระเงินในเบราว์เซอร์ของคุณแล้ว กลับมาเมื่อเสร็จสิ้น — แผนของคุณจะเปิดใช้งานโดยอัตโนมัติ';
 	@override String get checkout_setup_identity => 'ตั้งค่าอัตลักษณ์ของคุณ';
 	@override String get checkout_skip => 'ข้ามไปก่อน';
@@ -2024,6 +2031,13 @@ extension on TranslationsTh {
 			'checkout_method_ln' => 'Bitcoin Lightning',
 			'checkout_failed' => 'ไม่สามารถทำการชำระเงินให้เสร็จสมบูรณ์ได้',
 			'checkout_retry' => 'ลองอีกครั้ง',
+			'checkout_wait_title' => 'ยังไม่ได้รับการยืนยันการชำระเงิน',
+			'checkout_wait_store' => 'สโตร์ยังไม่ได้ยืนยันการชำระเงินนี้ หากคุณชำระแล้ว แผนของคุณจะเริ่มทันทีที่ได้รับการยืนยัน คุณปิดหน้าจอนี้ได้',
+			'checkout_wait_pending' => 'การชำระเงินของคุณกำลังรอดำเนินการ แผนของคุณจะเริ่มเมื่อสโตร์ยืนยัน จึงไม่จำเป็นต้องซื้อใหม่ คุณปิดหน้าจอนี้ได้',
+			'checkout_wait_server' => 'สโตร์ได้รับการชำระเงินของคุณแล้ว แต่เรายังยืนยันแผนของคุณไม่ได้ เรากำลังตรวจสอบต่อไป โปรดอย่าซื้อซ้ำ คุณปิดหน้าจอนี้ได้',
+			'checkout_check_again' => 'ตรวจสอบอีกครั้ง',
+			'pricing_restore_check_failed' => 'เราไม่สามารถตรวจสอบการซื้อของคุณได้ จึงยังไม่ทราบว่ามีรายการให้กู้คืนหรือไม่ โปรดตรวจสอบการเชื่อมต่อของคุณและลองอีกครั้ง',
+			'pricing_restore_pending' => 'การชำระเงินของคุณยังรอดำเนินการ แผนของคุณจะเริ่มเมื่อสโตร์ยืนยัน',
 			'checkout_stripe_opened' => 'เราเปิดหน้าชำระเงินในเบราว์เซอร์ของคุณแล้ว กลับมาเมื่อเสร็จสิ้น — แผนของคุณจะเปิดใช้งานโดยอัตโนมัติ',
 			'checkout_setup_identity' => 'ตั้งค่าอัตลักษณ์ของคุณ',
 			'checkout_skip' => 'ข้ามไปก่อน',
@@ -2327,6 +2341,8 @@ extension on TranslationsTh {
 			'zapGoalTally' => ({required Object received, required Object target}) => '${received} จาก ${target} sats',
 			'contributeZapGoal' => 'สนับสนุน',
 			'sats' => 'sats',
+			_ => null,
+		} ?? switch (path) {
 			'zappers' => 'ผู้ Zap',
 			'clearDate' => 'ล้างวันที่',
 			'relaysNotReached' => 'ไม่สามารถเชื่อมต่อรีเลย์ได้',
@@ -2334,8 +2350,6 @@ extension on TranslationsTh {
 			'storage_failure_body' => 'YakiPro อ่านคีย์ที่บันทึกไว้ในโทรศัพท์เครื่องนี้ไม่ได้ อาจเป็นปัญหาชั่วคราว และยังไม่มีข้อมูลใดถูกลบ',
 			'storage_failure_hint' => 'ปลดล็อกโทรศัพท์ แล้วลองอีกครั้ง',
 			'storage_failure_still' => 'ยังเปิดไม่ได้ รีสตาร์ทโทรศัพท์ แล้วลองอีกครั้ง',
-			_ => null,
-		} ?? switch (path) {
 			'storage_failure_not_removed' => 'นำบัญชีออกไม่ได้ รีสตาร์ทโทรศัพท์ แล้วลองอีกครั้ง',
 			'storage_failure_retry' => 'ลองอีกครั้ง',
 			'storage_failure_remove' => 'นำบัญชีออก',

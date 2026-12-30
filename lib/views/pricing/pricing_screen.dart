@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 
 import '../../logic/checkout_cubit/checkout_cubit.dart';
+import '../../logic/checkout_cubit/store_purchases.dart';
 import '../../logic/metadata_cubit/metadata_cubit.dart';
 import '../../models/yakipro_pricing_plan_model.dart';
 import '../../repositories/http_functions_repository.dart';
@@ -10,6 +11,7 @@ import '../../utils/bot_toast_util.dart';
 import '../../utils/desktop_platform.dart';
 import '../../utils/theme/custom/buttons_theme.dart';
 import '../../utils/utils.dart';
+import '../subscription/widgets/restore_purchases.dart';
 import '../widgets/glass/yaki_glass_scaffold.dart';
 import '../widgets/response_snackbar.dart';
 import 'widgets/checkout_screen.dart';
@@ -72,6 +74,8 @@ class _PricingScreenState extends State<PricingScreen> {
   /// Hands the plan off to [CheckoutScreen], which owns the payment, its
   /// states, the success screen and onboarding.
   Future<void> _checkout(PricingPlan plan) async {
+    // A restore reads the same store updates, and may make buying unnecessary.
+    if (_useIap && subscriptionCubit.state.restoringPurchases) return;
     await Navigator.of(context).push(
       CheckoutScreen.route(
         plan: plan,
@@ -305,6 +309,14 @@ class _PricingScreenState extends State<PricingScreen> {
                     ),
                   ),
               ],
+
+              if (widget.blocking && StorePurchases.isSupported)
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.only(top: kDefaultPadding),
+                    child: RestorePurchasesButton(),
+                  ),
+                ),
 
               if (widget.blocking)
                 SliverToBoxAdapter(

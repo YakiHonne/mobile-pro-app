@@ -997,6 +997,13 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get checkout_method_ln => 'Bitcoin Lightning';
 	@override String get checkout_failed => 'No se pudo completar el pago';
 	@override String get checkout_retry => 'Reintentar';
+	@override String get checkout_wait_title => 'Pago aún sin confirmar';
+	@override String get checkout_wait_store => 'La tienda aún no ha confirmado este pago. Si has pagado, tu plan empezará en cuanto llegue la confirmación. Puedes cerrar esta pantalla.';
+	@override String get checkout_wait_pending => 'Tu pago está pendiente. Tu plan empezará cuando la tienda lo confirme, así que no hace falta volver a comprar. Puedes cerrar esta pantalla.';
+	@override String get checkout_wait_server => 'La tienda ha recibido tu pago, pero aún no hemos podido confirmar tu plan. Seguimos comprobándolo, así que no vuelvas a comprar. Puedes cerrar esta pantalla.';
+	@override String get checkout_check_again => 'Comprobar de nuevo';
+	@override String get pricing_restore_check_failed => 'No hemos podido comprobar tus compras, así que aún no sabemos si hay algo que restaurar. Comprueba tu conexión e inténtalo de nuevo.';
+	@override String get pricing_restore_pending => 'Tu pago sigue pendiente. Tu plan empezará cuando la tienda lo confirme.';
 	@override String get checkout_stripe_opened => 'Hemos abierto el pago en tu navegador. Vuelve cuando termines: tu plan se activará automáticamente.';
 	@override String get checkout_setup_identity => 'Configura tu identidad';
 	@override String get checkout_skip => 'Omitir por ahora';
@@ -2268,6 +2275,13 @@ extension on TranslationsEs {
 			'checkout_method_ln' => 'Bitcoin Lightning',
 			'checkout_failed' => 'No se pudo completar el pago',
 			'checkout_retry' => 'Reintentar',
+			'checkout_wait_title' => 'Pago aún sin confirmar',
+			'checkout_wait_store' => 'La tienda aún no ha confirmado este pago. Si has pagado, tu plan empezará en cuanto llegue la confirmación. Puedes cerrar esta pantalla.',
+			'checkout_wait_pending' => 'Tu pago está pendiente. Tu plan empezará cuando la tienda lo confirme, así que no hace falta volver a comprar. Puedes cerrar esta pantalla.',
+			'checkout_wait_server' => 'La tienda ha recibido tu pago, pero aún no hemos podido confirmar tu plan. Seguimos comprobándolo, así que no vuelvas a comprar. Puedes cerrar esta pantalla.',
+			'checkout_check_again' => 'Comprobar de nuevo',
+			'pricing_restore_check_failed' => 'No hemos podido comprobar tus compras, así que aún no sabemos si hay algo que restaurar. Comprueba tu conexión e inténtalo de nuevo.',
+			'pricing_restore_pending' => 'Tu pago sigue pendiente. Tu plan empezará cuando la tienda lo confirme.',
 			'checkout_stripe_opened' => 'Hemos abierto el pago en tu navegador. Vuelve cuando termines: tu plan se activará automáticamente.',
 			'checkout_setup_identity' => 'Configura tu identidad',
 			'checkout_skip' => 'Omitir por ahora',
@@ -2327,6 +2341,8 @@ extension on TranslationsEs {
 			'desktopGuideExample' => 'Ejemplo de esquema',
 			'desktopGuideOutline' => 'Introducción · Detalles · Conclusión',
 			'desktopGuideViewExample' => 'Ver ejemplo de esquema',
+			_ => null,
+		} ?? switch (path) {
 			'desktopContentMayBeIncomplete' => 'Es posible que falten resultados. Actualiza para comprobarlo de nuevo.',
 			'desktopRelayAccepted' => 'Un repetidor aceptó la solicitud. La entrega final no está confirmada; comprueba el destino antes de reintentar.',
 			'desktopSendUnconfirmed' => 'No se pudo confirmar el envío. No se borró el borrador. Comprueba el destino antes de volver a intentarlo.',
@@ -2334,8 +2350,6 @@ extension on TranslationsEs {
 			'desktopCloseMenu' => 'Cerrar menú del espacio de trabajo',
 			'desktopOpenMenu' => 'Abrir menú del espacio de trabajo',
 			'desktopWorkspace' => 'Espacio de trabajo',
-			_ => null,
-		} ?? switch (path) {
 			'desktopCloseGuide' => 'Cerrar guía de escritura',
 			'desktopOpenGuide' => 'Abrir guía de escritura',
 			'desktopResizePanes' => 'Cambiar tamaño de los paneles',

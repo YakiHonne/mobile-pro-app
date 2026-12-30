@@ -173,6 +173,13 @@ class _CheckoutBody extends StatelessWidget {
                       method: method,
                       notice: state.notice,
                     ),
+                    CheckoutPhase.waiting => _WaitingBody(
+                      plan: plan,
+                      method: method,
+                      wait: state.wait,
+                      onCheck: cubit.checkAgain,
+                      onClose: () => Navigator.of(context).pop(false),
+                    ),
                     CheckoutPhase.handedOff => _HandedOffBody(
                       plan: plan,
                       method: method,
@@ -416,6 +423,119 @@ class _HandedOffBody extends StatelessWidget {
   }
 }
 
+/// The payment may have been taken but is not confirmed, so this must read
+/// neither as a failure nor as an invitation to pay again.
+class _WaitingBody extends StatelessWidget {
+  const _WaitingBody({
+    required this.plan,
+    required this.method,
+    required this.wait,
+    required this.onCheck,
+    required this.onClose,
+  });
+
+  final PricingPlan plan;
+  final String method;
+  final CheckoutWait wait;
+  final VoidCallback onCheck;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final message = switch (wait) {
+      CheckoutWait.store => context.t.checkout_wait_store,
+      CheckoutWait.pending => context.t.checkout_wait_pending,
+      CheckoutWait.server => context.t.checkout_wait_server,
+    };
+    return Column(
+      children: [
+        OrderSummaryCard(plan: plan, method: method),
+        Expanded(
+          child: Center(
+            child: SingleChildScrollView(
+              child: Column(
+                spacing: kDefaultPadding,
+                children: [
+                  AppIcon(
+                    LucideIcons.clock,
+                    size: 40,
+                    color: theme.primaryColor,
+                  ),
+                  Column(
+                    spacing: kDefaultPadding / 4,
+                    children: [
+                      Text(
+                        context.t.checkout_wait_title,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        message,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.highlightColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (wait == CheckoutWait.server) ...[
+          SizedBox(
+            width: double.infinity,
+            child: TextButton(
+              onPressed: onCheck,
+              child: Text(context.t.checkout_check_again),
+            ),
+          ),
+          const SizedBox(height: kDefaultPadding / 2),
+          _SecondaryAction(label: context.t.ok, onTap: onClose),
+        ] else
+          SizedBox(
+            width: double.infinity,
+            child: TextButton(onPressed: onClose, child: Text(context.t.ok)),
+          ),
+      ],
+    );
+  }
+}
+
+class _SecondaryAction extends StatelessWidget {
+  const _SecondaryAction({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.translucent,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: kDefaultPadding / 2,
+          vertical: kDefaultPadding / 4,
+        ),
+        width: double.infinity,
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          style: theme.textTheme.labelLarge!.copyWith(
+            color: theme.primaryColorDark,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _FailedBody extends StatelessWidget {
   const _FailedBody({
     required this.error,
@@ -467,24 +587,7 @@ class _FailedBody extends StatelessWidget {
           ),
         ),
         const SizedBox(height: kDefaultPadding / 2),
-        GestureDetector(
-          onTap: onCancel,
-          behavior: HitTestBehavior.translucent,
-          child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: kDefaultPadding / 2,
-              vertical: kDefaultPadding / 4,
-            ),
-            width: double.infinity,
-            alignment: Alignment.center,
-            child: Text(
-              context.t.cancel,
-              style: theme.textTheme.labelLarge!.copyWith(
-                color: theme.primaryColorDark,
-              ),
-            ),
-          ),
-        ),
+        _SecondaryAction(label: context.t.cancel, onTap: onCancel),
       ],
     );
   }

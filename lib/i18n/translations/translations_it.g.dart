@@ -753,6 +753,13 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get checkout_method_ln => 'Bitcoin Lightning';
 	@override String get checkout_failed => 'Impossibile completare il pagamento';
 	@override String get checkout_retry => 'Riprova';
+	@override String get checkout_wait_title => 'Pagamento non ancora confermato';
+	@override String get checkout_wait_store => 'Lo store non ha ancora confermato questo pagamento. Se hai pagato, il tuo piano inizierà appena arriva la conferma. Puoi chiudere questa schermata.';
+	@override String get checkout_wait_pending => 'Il tuo pagamento è in sospeso. Il tuo piano inizierà quando lo store lo conferma, quindi non serve acquistare di nuovo. Puoi chiudere questa schermata.';
+	@override String get checkout_wait_server => 'Lo store ha ricevuto il tuo pagamento, ma non siamo ancora riusciti a confermare il tuo piano. Continuiamo a controllare, quindi non acquistare di nuovo. Puoi chiudere questa schermata.';
+	@override String get checkout_check_again => 'Controlla di nuovo';
+	@override String get pricing_restore_check_failed => 'Non siamo riusciti a controllare i tuoi acquisti, quindi non sappiamo ancora se c\'è qualcosa da ripristinare. Controlla la connessione e riprova.';
+	@override String get pricing_restore_pending => 'Il tuo pagamento è ancora in sospeso. Il tuo piano inizierà quando lo store lo conferma.';
 	@override String get checkout_stripe_opened => 'Abbiamo aperto il pagamento nel tuo browser. Torna qui al termine — il tuo piano si attiva automaticamente.';
 	@override String get checkout_setup_identity => 'Configura la tua identità';
 	@override String get checkout_skip => 'Salta per ora';
@@ -2024,6 +2031,13 @@ extension on TranslationsIt {
 			'checkout_method_ln' => 'Bitcoin Lightning',
 			'checkout_failed' => 'Impossibile completare il pagamento',
 			'checkout_retry' => 'Riprova',
+			'checkout_wait_title' => 'Pagamento non ancora confermato',
+			'checkout_wait_store' => 'Lo store non ha ancora confermato questo pagamento. Se hai pagato, il tuo piano inizierà appena arriva la conferma. Puoi chiudere questa schermata.',
+			'checkout_wait_pending' => 'Il tuo pagamento è in sospeso. Il tuo piano inizierà quando lo store lo conferma, quindi non serve acquistare di nuovo. Puoi chiudere questa schermata.',
+			'checkout_wait_server' => 'Lo store ha ricevuto il tuo pagamento, ma non siamo ancora riusciti a confermare il tuo piano. Continuiamo a controllare, quindi non acquistare di nuovo. Puoi chiudere questa schermata.',
+			'checkout_check_again' => 'Controlla di nuovo',
+			'pricing_restore_check_failed' => 'Non siamo riusciti a controllare i tuoi acquisti, quindi non sappiamo ancora se c\'è qualcosa da ripristinare. Controlla la connessione e riprova.',
+			'pricing_restore_pending' => 'Il tuo pagamento è ancora in sospeso. Il tuo piano inizierà quando lo store lo conferma.',
 			'checkout_stripe_opened' => 'Abbiamo aperto il pagamento nel tuo browser. Torna qui al termine — il tuo piano si attiva automaticamente.',
 			'checkout_setup_identity' => 'Configura la tua identità',
 			'checkout_skip' => 'Salta per ora',
@@ -2327,6 +2341,8 @@ extension on TranslationsIt {
 			'zapGoalTally' => ({required Object received, required Object target}) => '${received} di ${target} sats',
 			'contributeZapGoal' => 'Contribuisci',
 			'sats' => 'sats',
+			_ => null,
+		} ?? switch (path) {
 			'zappers' => 'Zappers',
 			'clearDate' => 'Cancella data',
 			'relaysNotReached' => 'Impossibile raggiungere i relay',
@@ -2334,8 +2350,6 @@ extension on TranslationsIt {
 			'storage_failure_body' => 'YakiPro non è riuscito a leggere la chiave salvata su questo telefono. Può essere un problema temporaneo e nulla è stato eliminato.',
 			'storage_failure_hint' => 'Sblocca il telefono, poi riprova.',
 			'storage_failure_still' => 'Ancora impossibile aprirlo. Riavvia il telefono, poi riprova.',
-			_ => null,
-		} ?? switch (path) {
 			'storage_failure_not_removed' => 'Non è stato possibile rimuovere l’account. Riavvia il telefono, poi riprova.',
 			'storage_failure_retry' => 'Riprova',
 			'storage_failure_remove' => 'Rimuovi account',

@@ -392,59 +392,6 @@ class HttpFunctionsRepository {
     }
   }
 
-  /// [onReceiptOwnedByOtherAccount] fires when the backend rejects the receipt
-  /// with 409 because it is already bound to a different pubkey — a distinct
-  /// outcome from "no purchase found", which callers surface differently.
-  ///
-  /// [onAnotherSubscriptionActive] fires on the other 409: this account is
-  /// already subscribed through a different store subscription (typically the
-  /// companion app), so a second one would be charged but never honoured.
-  static Future<Map<String, dynamic>?> yakiProValidateIap({
-    required String platform,
-    required String receipt,
-    required String productId,
-    required String pubkey,
-    VoidCallback? onReceiptOwnedByOtherAccount,
-    VoidCallback? onAnotherSubscriptionActive,
-  }) async {
-    try {
-      final dio = await getYakiProDio();
-      final resp = await dio.post(
-        '/api/v1/iap/validate',
-        data: {
-          'platform': platform,
-          'receipt': receipt,
-          'product_id': productId,
-          'pubkey': pubkey,
-        },
-      );
-      final data = resp.data;
-
-      if (data is! Map<String, dynamic>) {
-        lg.i('[IAP] validate returned unexpected body for $productId: $data');
-        return null;
-      }
-      return data;
-    } on DioException catch (ex) {
-      lg.i(
-        '[IAP] validate failed for $productId on $platform: '
-        'status=${ex.response?.statusCode} '
-        'type=${ex.type.name} '
-        'body=${ex.response?.data}',
-      );
-      // Two distinct 409s share this path; `reason` marks the newer one.
-      if (ex.response?.statusCode == 409) {
-        final reason = (ex.response?.data as Map<String, dynamic>?)?['reason'];
-        if (reason == 'another_iap_subscription_active') {
-          onAnotherSubscriptionActive?.call();
-        } else {
-          onReceiptOwnedByOtherAccount?.call();
-        }
-      }
-      return null;
-    }
-  }
-
   static Future<bool> yakiProCancelSubscription() async {
     try {
       final dio = await getYakiProDio();

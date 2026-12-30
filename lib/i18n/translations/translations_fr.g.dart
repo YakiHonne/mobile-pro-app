@@ -997,6 +997,13 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get checkout_method_ln => 'Bitcoin Lightning';
 	@override String get checkout_failed => 'Le paiement n\'a pas pu être finalisé';
 	@override String get checkout_retry => 'Réessayer';
+	@override String get checkout_wait_title => 'Paiement pas encore confirmé';
+	@override String get checkout_wait_store => 'La boutique n\'a pas encore confirmé ce paiement. Si vous avez payé, votre offre démarrera dès réception de la confirmation. Vous pouvez fermer cet écran.';
+	@override String get checkout_wait_pending => 'Votre paiement est en attente. Votre offre démarrera dès que la boutique l\'aura confirmé, inutile de racheter. Vous pouvez fermer cet écran.';
+	@override String get checkout_wait_server => 'La boutique a reçu votre paiement, mais nous n\'avons pas encore pu confirmer votre offre. Nous continuons à vérifier, merci de ne pas racheter. Vous pouvez fermer cet écran.';
+	@override String get checkout_check_again => 'Vérifier à nouveau';
+	@override String get pricing_restore_check_failed => 'Nous n\'avons pas pu vérifier vos achats, nous ne savons donc pas encore s\'il y a quelque chose à restaurer. Vérifiez votre connexion et réessayez.';
+	@override String get pricing_restore_pending => 'Votre paiement est toujours en attente. Votre offre démarrera dès que la boutique l\'aura confirmé.';
 	@override String get checkout_stripe_opened => 'Nous avons ouvert le paiement dans votre navigateur. Revenez une fois terminé : votre offre s\'activera automatiquement.';
 	@override String get checkout_setup_identity => 'Configurez votre identité';
 	@override String get checkout_skip => 'Ignorer pour l\'instant';
@@ -2268,6 +2275,13 @@ extension on TranslationsFr {
 			'checkout_method_ln' => 'Bitcoin Lightning',
 			'checkout_failed' => 'Le paiement n\'a pas pu être finalisé',
 			'checkout_retry' => 'Réessayer',
+			'checkout_wait_title' => 'Paiement pas encore confirmé',
+			'checkout_wait_store' => 'La boutique n\'a pas encore confirmé ce paiement. Si vous avez payé, votre offre démarrera dès réception de la confirmation. Vous pouvez fermer cet écran.',
+			'checkout_wait_pending' => 'Votre paiement est en attente. Votre offre démarrera dès que la boutique l\'aura confirmé, inutile de racheter. Vous pouvez fermer cet écran.',
+			'checkout_wait_server' => 'La boutique a reçu votre paiement, mais nous n\'avons pas encore pu confirmer votre offre. Nous continuons à vérifier, merci de ne pas racheter. Vous pouvez fermer cet écran.',
+			'checkout_check_again' => 'Vérifier à nouveau',
+			'pricing_restore_check_failed' => 'Nous n\'avons pas pu vérifier vos achats, nous ne savons donc pas encore s\'il y a quelque chose à restaurer. Vérifiez votre connexion et réessayez.',
+			'pricing_restore_pending' => 'Votre paiement est toujours en attente. Votre offre démarrera dès que la boutique l\'aura confirmé.',
 			'checkout_stripe_opened' => 'Nous avons ouvert le paiement dans votre navigateur. Revenez une fois terminé : votre offre s\'activera automatiquement.',
 			'checkout_setup_identity' => 'Configurez votre identité',
 			'checkout_skip' => 'Ignorer pour l\'instant',
@@ -2327,6 +2341,8 @@ extension on TranslationsFr {
 			'desktopGuideExample' => 'Exemple de plan',
 			'desktopGuideOutline' => 'Introduction · Détails · Conclusion',
 			'desktopGuideViewExample' => 'Voir un exemple de plan',
+			_ => null,
+		} ?? switch (path) {
 			'desktopContentMayBeIncomplete' => 'Les résultats peuvent être incomplets. Actualisez pour vérifier à nouveau.',
 			'desktopRelayAccepted' => 'Un relais a accepté la demande. La livraison finale reste à confirmer ; vérifiez la destination avant de réessayer.',
 			'desktopSendUnconfirmed' => 'Impossible de confirmer l’envoi. Le brouillon n’a pas été effacé. Vérifiez la destination avant de réessayer.',
@@ -2334,8 +2350,6 @@ extension on TranslationsFr {
 			'desktopCloseMenu' => 'Fermer le menu de l’espace de travail',
 			'desktopOpenMenu' => 'Ouvrir le menu de l’espace de travail',
 			'desktopWorkspace' => 'Espace de travail',
-			_ => null,
-		} ?? switch (path) {
 			'desktopCloseGuide' => 'Fermer le guide de rédaction',
 			'desktopOpenGuide' => 'Ouvrir le guide de rédaction',
 			'desktopResizePanes' => 'Redimensionner les volets',

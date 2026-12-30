@@ -9,11 +9,13 @@ import 'package:in_app_purchase_platform_interface/in_app_purchase_platform_inte
 import 'package:yaki_pro/globals.dart';
 import 'package:yaki_pro/i18n/translations/translations.g.dart';
 import 'package:yaki_pro/logic/checkout_cubit/checkout_cubit.dart';
+import 'package:yaki_pro/logic/checkout_cubit/store_purchases.dart';
 import 'package:yaki_pro/logic/subscription_cubit/subscription_cubit.dart';
 import 'package:yaki_pro/views/pricing/widgets/lightning_invoice_sheet.dart';
 import 'package:yaki_pro/logic/yakipro_auth_cubit/yakipro_auth_cubit.dart';
 import 'package:yaki_pro/models/yakipro_subscription_model.dart';
 import 'package:yaki_pro/utils/desktop_platform.dart';
+import 'package:yaki_pro/views/subscription/widgets/restore_purchases.dart';
 import 'package:yaki_pro/views/subscription/widgets/subscription_section.dart';
 
 class _SubscriptionFixture extends SubscriptionCubit {
@@ -152,22 +154,11 @@ void main() {
     await yakiProAuthCubit.close();
   });
 
-  test('desktop receipt helpers do not validate or acknowledge', () async {
+  test('desktop never listens to a store or closes a purchase', () async {
     final store = _StoreProbe();
     InAppPurchasePlatform.instance = store;
-    final purchase = PurchaseDetails(
-      purchaseID: 'synthetic',
-      productID: 'synthetic',
-      verificationData: PurchaseVerificationData(
-        localVerificationData: '',
-        serverVerificationData: '',
-        source: 'synthetic',
-      ),
-      transactionDate: null,
-      status: PurchaseStatus.purchased,
-    );
-    expect(await validateIapPurchase(purchase), IapValidation.invalid);
-    await ackIapPurchase(purchase);
+    storePurchases.start();
+    await storePurchases.checkOpen();
     expect(store.calls, 0);
   });
 

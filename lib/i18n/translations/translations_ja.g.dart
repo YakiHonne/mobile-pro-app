@@ -997,6 +997,13 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get checkout_method_ln => 'Bitcoin Lightning';
 	@override String get checkout_failed => 'お支払いを完了できませんでした';
 	@override String get checkout_retry => '再試行';
+	@override String get checkout_wait_title => 'お支払いはまだ確認されていません';
+	@override String get checkout_wait_store => 'ストアはまだこのお支払いを確認していません。お支払い済みの場合は、確認が届きしだいプランが始まります。この画面は閉じてもかまいません。';
+	@override String get checkout_wait_pending => 'お支払いは保留中です。ストアが確認するとプランが始まるので、購入し直す必要はありません。この画面は閉じてもかまいません。';
+	@override String get checkout_wait_server => 'ストアはお支払いを受け付けましたが、プランをまだ確認できていません。確認を続けていますので、もう一度購入しないでください。この画面は閉じてもかまいません。';
+	@override String get checkout_check_again => 'もう一度確認';
+	@override String get pricing_restore_check_failed => '購入を確認できなかったため、復元できるものがあるかまだわかりません。通信環境を確認してもう一度お試しください。';
+	@override String get pricing_restore_pending => 'お支払いはまだ保留中です。ストアが確認するとプランが始まります。';
 	@override String get checkout_stripe_opened => 'ブラウザで決済ページを開きました。完了したら戻ってきてください。プランは自動で有効になります。';
 	@override String get checkout_setup_identity => 'アイデンティティを設定';
 	@override String get checkout_skip => '後で設定する';
@@ -2268,6 +2275,13 @@ extension on TranslationsJa {
 			'checkout_method_ln' => 'Bitcoin Lightning',
 			'checkout_failed' => 'お支払いを完了できませんでした',
 			'checkout_retry' => '再試行',
+			'checkout_wait_title' => 'お支払いはまだ確認されていません',
+			'checkout_wait_store' => 'ストアはまだこのお支払いを確認していません。お支払い済みの場合は、確認が届きしだいプランが始まります。この画面は閉じてもかまいません。',
+			'checkout_wait_pending' => 'お支払いは保留中です。ストアが確認するとプランが始まるので、購入し直す必要はありません。この画面は閉じてもかまいません。',
+			'checkout_wait_server' => 'ストアはお支払いを受け付けましたが、プランをまだ確認できていません。確認を続けていますので、もう一度購入しないでください。この画面は閉じてもかまいません。',
+			'checkout_check_again' => 'もう一度確認',
+			'pricing_restore_check_failed' => '購入を確認できなかったため、復元できるものがあるかまだわかりません。通信環境を確認してもう一度お試しください。',
+			'pricing_restore_pending' => 'お支払いはまだ保留中です。ストアが確認するとプランが始まります。',
 			'checkout_stripe_opened' => 'ブラウザで決済ページを開きました。完了したら戻ってきてください。プランは自動で有効になります。',
 			'checkout_setup_identity' => 'アイデンティティを設定',
 			'checkout_skip' => '後で設定する',
@@ -2327,6 +2341,8 @@ extension on TranslationsJa {
 			'desktopGuideExample' => '構成例',
 			'desktopGuideOutline' => '導入 · 詳細 · 結論',
 			'desktopGuideViewExample' => '構成例を見る',
+			_ => null,
+		} ?? switch (path) {
 			'desktopContentMayBeIncomplete' => '結果が一部不足している可能性があります。更新して再確認してください。',
 			'desktopRelayAccepted' => 'リレーがリクエストを受け付けました。最終的な配信は未確認です。再試行前に送信先を確認してください。',
 			'desktopSendUnconfirmed' => '送信を確認できませんでした。下書きは消去されていません。再試行する前に送信先を確認してください。',
@@ -2334,8 +2350,6 @@ extension on TranslationsJa {
 			'desktopCloseMenu' => 'ワークスペースメニューを閉じる',
 			'desktopOpenMenu' => 'ワークスペースメニューを開く',
 			'desktopWorkspace' => 'ワークスペース',
-			_ => null,
-		} ?? switch (path) {
 			'desktopCloseGuide' => '執筆ガイドを閉じる',
 			'desktopOpenGuide' => '執筆ガイドを開く',
 			'desktopResizePanes' => 'ペインのサイズを変更',

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
@@ -10,20 +9,24 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
-import 'package:in_app_purchase_storekit/store_kit_wrappers.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:yaki_pro/logic/subscribers_cubit/subscribers_cubit.dart';
 
 import '../../models/yakipro_pricing_plan_model.dart';
 import '../../models/yakipro_subscription_model.dart';
 import '../../repositories/http_functions_repository.dart';
+import '../../repositories/store_purchase_api.dart';
 import '../../utils/desktop_platform.dart';
 import '../../utils/utils.dart';
+import 'store_purchases.dart';
 
 part 'checkout_state.dart';
 
 enum CheckoutPhase {
   paying,
+
+  /// The store payment is not settled yet, and may have been taken. The screen
+  /// can be closed: [StorePurchases] carries on.
+  waiting,
   handedOff,
   failed,
   success,
@@ -36,59 +39,21 @@ enum CheckoutPhase {
 
 enum CheckoutMethod { iap, stripe, lightning }
 
-/// Backend verdict on a store receipt. Deliberately not collapsed into
-/// pass/fail — the restore flow and the checkout screen say different things
-/// about each rejection.
-enum IapValidation { valid, otherAccount, anotherActive, invalid }
+enum CheckoutWait {
+  /// The store has not said how the payment ended.
+  store,
 
-/// Sends a receipt to the backend and finishes the transaction with the store,
-/// then reports the verdict. Owns no UI state, so both the checkout flow and
-/// the restore flow can share it.
-///
-/// The transaction is finished either way — an unfinished one blocks every
-/// later purchase of the same product, and a rejected receipt is no exception.
-Future<IapValidation> validateIapPurchase(PurchaseDetails purchase) async {
-  if (!isMobileStorePlatform) return IapValidation.invalid;
-  lg.i(
-    '[IAP] validating ${purchase.productID} status=${purchase.status.name} '
-    'id=${purchase.purchaseID} source=${purchase.verificationData.source} '
-    'receipt=${purchase.verificationData.serverVerificationData.length}B',
-  );
+  /// The store reports the payment as pending.
+  pending,
 
-  var outcome = IapValidation.invalid;
-  final validated = await HttpFunctionsRepository.yakiProValidateIap(
-    platform: Platform.isIOS ? 'ios' : 'android',
-    receipt: purchase.verificationData.serverVerificationData,
-    productId: purchase.productID,
-    pubkey: currentSigner?.getPublicKey() ?? '',
-    onReceiptOwnedByOtherAccount: () => outcome = IapValidation.otherAccount,
-    onAnotherSubscriptionActive: () => outcome = IapValidation.anotherActive,
-  );
-  if (validated != null) {
-    outcome = IapValidation.valid;
-  }
-
-  await ackIapPurchase(purchase);
-
-  lg.i('[IAP] validated ${purchase.productID} -> ${outcome.name}');
-  return outcome;
-}
-
-/// Finishes a transaction with the store. Never throws — a failed
-/// acknowledgement must not take down the flow that called it.
-Future<void> ackIapPurchase(PurchaseDetails purchase) async {
-  if (!isMobileStorePlatform) return;
-  try {
-    await InAppPurchase.instance.completePurchase(purchase);
-  } catch (e) {
-    lg.i('[IAP] completePurchase error: $e');
-  }
+  /// Paid, but our server has not confirmed the plan.
+  server,
 }
 
 /// Owns a single plan purchase end to end: the store/Stripe/Lightning call and
-/// the phase it settles into. Route-scoped, not global — while it lives it is
-/// the sole `purchaseStream` listener, so outcomes are attributed to [plan]
-/// directly instead of being guessed from the product id.
+/// the phase it settles into. Route-scoped, not global — while it lives
+/// [storePurchases] sends it every store update, so outcomes are attributed to
+/// [plan] directly instead of being guessed from the product id.
 class CheckoutCubit extends Cubit<CheckoutState> {
   CheckoutCubit({
     required this.plan,
@@ -113,7 +78,7 @@ class CheckoutCubit extends Cubit<CheckoutState> {
   }) : _lightningStatus =
            lightningStatus ??
            HttpFunctionsRepository.yakiProGetSubscriptionStatus,
-       _includedServices = includedServices ?? _defaultIncludedServices,
+       _includedServices = includedServices ?? publishIncludedServices,
        _stripeLink = stripeLink ?? _defaultStripeLink,
        _stripeLaunch = stripeLaunch ?? _defaultStripeLaunch,
        _stripeStatus =
@@ -129,13 +94,8 @@ class CheckoutCubit extends Cubit<CheckoutState> {
     // Checkout drives its own refreshes; the background resync would emit a
     // pre-purchase user on top of them.
     yakiProAuthCubit.syncPaused = true;
-    if (method == CheckoutMethod.iap && isMobileStorePlatform && kIapEnabled) {
-      _iapSub = InAppPurchase.instance.purchaseStream.listen(
-        _handlePurchaseUpdate,
-        onError: (_) {
-          if (_awaitingTap) _fail(t.pricing_error_store);
-        },
-      );
+    if (method == CheckoutMethod.iap && StorePurchases.isSupported) {
+      storePurchases.take(_handlePurchaseUpdate);
     }
   }
 
@@ -186,9 +146,15 @@ class CheckoutCubit extends Cubit<CheckoutState> {
   @visibleForTesting
   static const lightningStatusTimeout = Duration(seconds: 8);
 
-  StreamSubscription<List<PurchaseDetails>>? _iapSub;
+  @visibleForTesting
+  static const storeTimeout = Duration(seconds: 90);
+
+  @visibleForTesting
+  static const recheckDelay = Duration(seconds: 20);
+
   PurchaseDetails? _androidPurchase;
   Timer? _stuck;
+  Timer? _recheckTimer;
 
   bool _awaitingTap = false;
 
@@ -197,34 +163,28 @@ class CheckoutCubit extends Cubit<CheckoutState> {
   /// renewal landing mid-checkout is announced as a plan switch.
   bool _switching = false;
 
+  /// What the store kept open before the tap. iOS sends those again as
+  /// `purchased`, and only the id tells them from a fresh charge.
   final Set<String> _preTapIds = {};
-
-  Future<void> _snapshotPendingTransactions() async {
-    if (!Platform.isIOS) return;
-    try {
-      final pending = await SKPaymentQueueWrapper().transactions();
-      _preTapIds.addAll(pending.map((t) => t.transactionIdentifier).nonNulls);
-      lg.i('[IAP] pre-tap queue: ${_preTapIds.length} unfinished');
-    } catch (e) {
-      lg.i('[IAP] pre-tap queue snapshot FAILED, replays will pass: $e');
-    }
-  }
 
   @override
   Future<void> close() async {
     _closing = true;
     ++_generation;
     _stuck?.cancel();
-    await _iapSub?.cancel();
-    // A batch mid-validation still has a transaction to finish with the store;
-    // dropping it here would leave it unfinished and block the next purchase of
-    // the same product. `_emit` already no-ops once closed.
+    _recheckTimer?.cancel();
+    // A purchase being checked is finished here; whatever is still open is then
+    // picked up by [storePurchases].
     await _processing;
+    if (method == CheckoutMethod.iap) {
+      storePurchases.release(_handlePurchaseUpdate);
+    }
     yakiProAuthCubit.syncPaused = false;
     return super.close();
   }
 
   void _emit(CheckoutState next) {
+    final isWaiting = next.phase == CheckoutPhase.waiting;
     if (next.phase != CheckoutPhase.paying) {
       _stuck?.cancel();
       // The charge is settled — anything arriving now is a replay or a
@@ -232,13 +192,26 @@ class CheckoutCubit extends Cubit<CheckoutState> {
       // ponytail: _succeed() awaits the status refresh before emitting, so the
       // gate stays open for that window. Close it earlier if a replay ever
       // lands inside it.
-      _awaitingTap = false;
+      if (!isWaiting || next.wait == CheckoutWait.server) _awaitingTap = false;
+    }
+    if (!isWaiting) {
+      _recheckTimer?.cancel();
+      _recheckTimer = null;
     }
     if (!isClosed) emit(next);
   }
 
   void _fail(String message) =>
       _emit(state.copyWith(phase: CheckoutPhase.failed, error: message));
+
+  /// Leaves the outcome open and keeps looking for it.
+  void _wait(CheckoutWait wait) {
+    if (isClosed || _closing) return;
+    _emit(state.copyWith(phase: CheckoutPhase.waiting, wait: wait));
+    _recheckTimer ??= Timer.periodic(recheckDelay, (_) {
+      if (!_isRechecking) unawaited(_enqueue(_recheck));
+    });
+  }
 
   Future<void> _succeed() async {
     // Both caches: the auth cubit's user drives the checkout screen, while
@@ -249,13 +222,6 @@ class CheckoutCubit extends Cubit<CheckoutState> {
     ]);
     _includedServices();
     _emit(state.copyWith(phase: CheckoutPhase.success));
-  }
-
-  // The plan includes our Blossom server; publishing it to relays must not
-  // hold up the success screen.
-  static void _defaultIncludedServices() {
-    unawaited(mediaServersCubit.ensureYakiProBlossomServer());
-    unawaited(SubscribersCubit.ensureForcedRelay());
   }
 
   Future<void> start() async {
@@ -278,9 +244,14 @@ class CheckoutCubit extends Cubit<CheckoutState> {
           await _startLightning(generation);
       }
     } catch (e) {
+      if (method == CheckoutMethod.iap && _awaitingTap && !isClosed) {
+        lg.i('[IAP] purchase call failed: ${e.runtimeType}');
+        await _enqueue(_failUnlessPaid);
+        return;
+      }
       if (!isClosed &&
           generation == _generation &&
-          state.phase == CheckoutPhase.paying) {
+          (state.phase == CheckoutPhase.paying || _isWaitingForStore)) {
         _fail(e.toString());
       }
     }
@@ -291,17 +262,24 @@ class CheckoutCubit extends Cubit<CheckoutState> {
 
   // -- IAP --
 
+  /// The account that started this checkout.
+  String _buyer = '';
+
+  bool get _isWaitingForStore =>
+      state.phase == CheckoutPhase.waiting && state.wait == CheckoutWait.store;
+
   Future<void> _startIap() async {
-    if (!isMobileStorePlatform || !kIapEnabled) {
+    _buyer = _accountKey() ?? '';
+    if (!StorePurchases.isSupported || _buyer.isEmpty) {
       _fail(t.pricing_error_store);
       return;
     }
+    if (!await _settleOpenPurchases() || isClosed) return;
+
     await yakiProAuthCubit.refreshSubscriptionStatus();
     if (isClosed) return;
 
-    final response = await InAppPurchase.instance.queryProductDetails({
-      plan.iapProductId,
-    });
+    final response = await _queryProduct(plan.iapProductId);
     if (isClosed) return;
     final product = response.productDetails.firstOrNull;
     if (product == null) {
@@ -331,7 +309,7 @@ class CheckoutCubit extends Cubit<CheckoutState> {
     final activeIap =
         user != null && user.active && user.lastPaymentMethod == 'iap';
 
-    if (activeIap && Platform.isAndroid && _androidPurchase == null) {
+    if (activeIap && _isAndroid && _androidPurchase == null) {
       await _recoverAndroidPurchase();
       if (isClosed) return;
       if (_androidPurchase == null) {
@@ -340,40 +318,112 @@ class CheckoutCubit extends Cubit<CheckoutState> {
       }
     }
 
-    final oldPurchase = _androidPurchase;
-    final isAndroidPlanSwitch =
-        Platform.isAndroid &&
-        oldPurchase != null &&
-        oldPurchase.productID != product.id;
-
-    await _snapshotPendingTransactions();
+    final current = _androidPurchase;
+    final replaced =
+        _isAndroid &&
+            current is GooglePlayPurchaseDetails &&
+            current.productID != product.id
+        ? current
+        : null;
+    final account = await storePurchases.account(_buyer);
+    if (isClosed) return;
+    if (replaced != null && !await _canReplace(replaced, account)) return;
+    if (!_isAndroid && !await _canSellOnApple(account)) return;
+    if (isClosed) return;
+    if (_accountKey() != _buyer) {
+      _fail(t.pricing_error_store);
+      return;
+    }
+    await storePurchases.rememberBuyer(product.id, _buyer);
     if (isClosed) return;
 
     _awaitingTap = true;
-    _switching = isAndroidPlanSwitch;
-    // ponytail: the paying phase is unpoppable, so a store that never answers
-    // traps the user. One timeout, no retry ladder.
+    _switching = replaced != null;
+    // The paying phase is unpoppable, so a store that never answers would trap
+    // the user. The payment may still have been taken.
     _stuck?.cancel();
-    _stuck = Timer(const Duration(seconds: 90), () {
-      if (state.phase == CheckoutPhase.paying) {
-        _fail(t.pricing_error_store);
-      }
+    _stuck = Timer(storeTimeout, () {
+      if (state.phase == CheckoutPhase.paying) _wait(CheckoutWait.store);
     });
-    await _buy(
-      isAndroidPlanSwitch
-          ? GooglePlayPurchaseParam(
-              productDetails: product,
-              changeSubscriptionParam: ChangeSubscriptionParam(
-                oldPurchaseDetails: oldPurchase as GooglePlayPurchaseDetails,
-                replacementMode: ReplacementMode.withTimeProration,
-              ),
-            )
-          : PurchaseParam(productDetails: product),
-    );
+    await _buy(_purchaseParam(product, account, replaced));
     // Outcome arrives on the stream — stay in `paying`.
   }
 
-  Future<void> _buy(PurchaseParam param) async {
+  bool get _isAndroid => mobileStore == MobileStore.google;
+
+  /// The paying screen can't be left, so the store must not keep it waiting.
+  static Future<ProductDetailsResponse> _queryProduct(String id) =>
+      InAppPurchase.instance
+          .queryProductDetails({id})
+          .timeout(
+            const Duration(seconds: 20),
+            onTimeout: () => ProductDetailsResponse(
+              productDetails: const [],
+              notFoundIDs: [id],
+            ),
+          );
+
+  static PurchaseParam _purchaseParam(
+    ProductDetails product,
+    StoreAccount? account,
+    GooglePlayPurchaseDetails? replaced,
+  ) {
+    if (replaced == null) {
+      return PurchaseParam(
+        productDetails: product,
+        applicationUserName: account?.token,
+      );
+    }
+    return GooglePlayPurchaseParam(
+      productDetails: product,
+      // Same rule as YakiHonne: a plan bought without a token is switched
+      // without one.
+      applicationUserName: purchaseAccountTag(replaced) == null
+          ? null
+          : account?.token,
+      changeSubscriptionParam: ChangeSubscriptionParam(
+        oldPurchaseDetails: replaced,
+        replacementMode: ReplacementMode.withTimeProration,
+      ),
+    );
+  }
+
+  /// A switch ends the old store subscription, so it must belong to this
+  /// account. Play also refuses it until the old plan's details are loaded.
+  Future<bool> _canReplace(
+    GooglePlayPurchaseDetails old,
+    StoreAccount? account,
+  ) async {
+    if (account == null) {
+      _fail(t.pricing_error_store);
+      return false;
+    }
+    final owner = await storePurchases.ownerOf(
+      old,
+      pubkey: _buyer,
+      account: account,
+    );
+    final isOthers = switch (owner) {
+      PurchaseOwner.mine => false,
+      PurchaseOwner.other => true,
+      PurchaseOwner.unknown =>
+        account.androidToken.isEmpty
+            ? account.appleId?.isNotEmpty ?? false
+            : account.androidToken !=
+                  old.verificationData.serverVerificationData,
+    };
+    if (isOthers) {
+      _fail(t.pricing_restore_other_account);
+      return false;
+    }
+    final details = await _queryProduct(old.productID);
+    if (details.productDetails.any((p) => p.id == old.productID)) return true;
+    lg.i('[IAP] no details for the plan being replaced, ${old.productID}');
+    _fail(t.pricing_error_store);
+    return false;
+  }
+
+  Future<void> _buy(PurchaseParam param, {bool isRetry = false}) async {
     try {
       // The outcome still arrives on the stream, but a `false` here means the
       // sheet never opened — nothing will ever arrive, so don't wait 90s to
@@ -382,61 +432,190 @@ class CheckoutCubit extends Cubit<CheckoutState> {
         purchaseParam: param,
       )) {
         lg.i('[IAP] buyNonConsumable returned false for ${plan.iapProductId}');
-        _fail(t.pricing_error_store);
+        await _enqueue(_failUnlessPaid);
       }
     } on PlatformException catch (e) {
-      lg.i(e);
       if (e.code != 'storekit_duplicate_product_object') rethrow;
-      lg.i('[IAP] duplicate product object for ${plan.iapProductId}, draining');
-      await _drainQueueFor(plan.iapProductId);
-      if (isClosed) return;
-      try {
-        if (!await InAppPurchase.instance.buyNonConsumable(
-          purchaseParam: param,
-        )) {
-          lg.i('[IAP] buyNonConsumable returned false after drain');
-          _fail(t.pricing_error_store);
-        }
-      } catch (e) {
-        lg.i('[IAP] buy failed after drain: $e');
-        _fail(t.pricing_error_store);
+      // The store holds an unfinished purchase of this plan, possibly paid.
+      lg.i('[IAP] unfinished purchase of ${plan.iapProductId}');
+      if (isRetry) {
+        _fail(t.pricing_error_validation);
+      } else if (await _settleOpenPurchases() && !isClosed) {
+        await _buy(param, isRetry: true);
       }
     }
   }
 
-  Future<void> _drainQueueFor(String productId) async {
-    const settled = {
-      SKPaymentTransactionStateWrapper.purchased,
-      SKPaymentTransactionStateWrapper.failed,
-      SKPaymentTransactionStateWrapper.restored,
-    };
-    final queue = SKPaymentQueueWrapper();
-    final List<SKPaymentTransactionWrapper> pending;
+  /// Play also reports an error when the payment went through or the plan is
+  /// already owned, so "not charged" is said only once nothing is found.
+  Future<void> _failUnlessPaid() async {
+    if (!_awaitingTap) return;
     try {
-      pending = await queue.transactions();
-    } catch (e) {
-      lg.i('[IAP] queue read failed: $e');
+      if (!await _settleOpenPurchases(isSelling: false)) return;
+    } catch (_) {
+      _wait(CheckoutWait.store);
       return;
     }
+    _fail(t.pricing_error_store);
+  }
 
-    for (final tx in pending) {
-      if (tx.payment.productIdentifier != productId ||
-          !settled.contains(tx.transactionState)) {
-        continue;
+  /// Apple refunds nothing by itself, so a purchase our server would refuse
+  /// must not be sold. Reports whether it may be.
+  Future<bool> _canSellOnApple(StoreAccount? account) async {
+    final AppleHistory apple;
+    try {
+      apple = await storePurchases.readApple();
+    } catch (e) {
+      lg.i('[IAP] Apple purchases not read: ${e.runtimeType}');
+      _fail(t.pricing_error_store);
+      return false;
+    }
+    final error = _appleSaleError(apple, account);
+    if (error != null) _fail(error);
+    return error == null;
+  }
+
+  static String? _appleSaleError(AppleHistory apple, StoreAccount? account) {
+    final current = apple.current;
+    final appleId = account?.appleId;
+    final hasAppleId = appleId != null && appleId.isNotEmpty;
+
+    if (current != null && appleId != current.originalId) {
+      // Whose plan this is can't be told without our server.
+      if (account == null) return t.pricing_error_store;
+      final tag = current.tag?.toLowerCase();
+      final token = account.token?.toLowerCase();
+      final isMine = tag != null && tag == token;
+      if (!isMine && tag != null && token != null) {
+        return t.pricing_restore_other_account;
       }
-      try {
-        await queue.finishTransaction(tx);
-        // Snapshotted before the drain — left in, a re-delivery of this id
-        // would read as a replay and swallow a purchase the user paid for.
-        _preTapIds.remove(tx.transactionIdentifier);
-        lg.i('[IAP] finished stale ${tx.transactionIdentifier}');
-      } catch (e) {
-        lg.i('[IAP] finish ${tx.transactionIdentifier} failed: $e');
-      }
+      if (!isMine && appleId != null) return t.pricing_error_validation;
     }
 
-    if (pending.isNotEmpty) {
-      await Future.delayed(const Duration(seconds: 2));
+    // An active plan tied to a subscription this Apple ID never had here.
+    final user = yakiProAuthCubit.state.user;
+    if (user == null || !user.active) return null;
+    if (hasAppleId && apple.originalIds.contains(appleId)) return null;
+    if (user.lastPaymentMethod == 'iap' && (current == null || hasAppleId)) {
+      return t.pricing_error_iap_manage_in_other_app;
+    }
+    return hasAppleId ? t.pricing_error_other_active : null;
+  }
+
+  /// Settles what the store still keeps open before anything is sold, so a
+  /// payment our server missed gives its plan instead of a second charge.
+  /// Reports whether the checkout may go on; if not, its state says why.
+  ///
+  /// Throws when the store can't be read and [isSelling] is false.
+  Future<bool> _settleOpenPurchases({bool isSelling = true}) async {
+    await storePurchases.idle;
+    final List<OpenPurchase> open;
+    try {
+      open = await storePurchases.readOpen();
+    } catch (e) {
+      lg.i('[IAP] open purchases not read: ${e.runtimeType}');
+      if (!isSelling) rethrow;
+      _fail(t.pricing_error_store);
+      return false;
+    }
+    _preTapIds
+      ..clear()
+      ..addAll(open.map((p) => p.details.purchaseID).nonNulls);
+    if (open.isEmpty) return true;
+
+    final account = await storePurchases.account(_buyer);
+    for (final (:details, :expiresAt) in open) {
+      if (isClosed) return false;
+      final isThisPlan = details.productID == plan.iapProductId;
+      final owner = await storePurchases.ownerOf(
+        details,
+        pubkey: _buyer,
+        account: account,
+      );
+      if (isUnpaidPurchase(details)) {
+        if (!isThisPlan) continue;
+        owner == PurchaseOwner.other
+            ? _fail(t.pricing_restore_other_account)
+            : _wait(CheckoutWait.pending);
+        return false;
+      }
+      // Without our server's answer, a tag can't be told to be another's.
+      final isUntold = account == null && purchaseAccountTag(details) != null;
+      if (owner == PurchaseOwner.unknown && !isThisPlan && !isUntold) continue;
+      if (StorePurchases.isOver(expiresAt) &&
+          (account == null || owner == PurchaseOwner.other)) {
+        await storePurchases.close(details);
+        continue;
+      }
+      if (owner == PurchaseOwner.other) {
+        _fail(t.pricing_restore_other_account);
+        return false;
+      }
+      if (account == null) {
+        _wait(CheckoutWait.server);
+        return false;
+      }
+      final verdict = await storePurchases.settle(
+        details,
+        account: account,
+        expiresAt: expiresAt,
+      );
+      final canGoOn = switch (verdict) {
+        IapValidation.valid || IapValidation.anotherActive => !isThisPlan,
+        IapValidation.otherAccount => !isThisPlan,
+        IapValidation.noAnswer => false,
+        // Google keeps a refused purchase until it refunds it.
+        IapValidation.refused => !isThisPlan || (isSelling && !_isAndroid),
+      };
+      if (!canGoOn) {
+        await _applyVerdict(verdict);
+        return false;
+      }
+    }
+    return true;
+  }
+
+  Future<void> _applyVerdict(IapValidation verdict) async {
+    switch (verdict) {
+      case IapValidation.valid:
+        await _succeed();
+      case IapValidation.otherAccount:
+        _fail(t.pricing_restore_other_account);
+      case IapValidation.anotherActive:
+        _fail(t.pricing_error_iap_already_active);
+      case IapValidation.refused:
+        _fail(t.pricing_error_validation);
+      case IapValidation.noAnswer:
+        _wait(CheckoutWait.server);
+    }
+  }
+
+  // -- Waiting --
+
+  bool _isRechecking = false;
+
+  /// The user asks for the check that also runs by itself.
+  Future<void> checkAgain() async {
+    if (state.phase != CheckoutPhase.waiting || _isRechecking) return;
+    _emit(state.copyWith(phase: CheckoutPhase.paying));
+    await _enqueue(_recheck);
+    if (state.phase == CheckoutPhase.paying) _wait(state.wait);
+  }
+
+  /// Never sells: it only looks at what the store holds and at our server.
+  Future<void> _recheck() async {
+    if (_closing) return;
+    _isRechecking = true;
+    try {
+      if (!await _settleOpenPurchases(isSelling: false) || _closing) return;
+      if (state.wait != CheckoutWait.server) return;
+      await yakiProAuthCubit.refreshSubscriptionStatus();
+      final user = yakiProAuthCubit.state.user;
+      if (user != null && user.isActivePaidSub && user.plan == plan.plan) {
+        await _succeed();
+      }
+    } finally {
+      _isRechecking = false;
     }
   }
 
@@ -445,7 +624,9 @@ class CheckoutCubit extends Cubit<CheckoutState> {
   /// briefly for [_handlePurchaseUpdate] to record what arrives.
   Future<void> _recoverAndroidPurchase() async {
     try {
-      await InAppPurchase.instance.restorePurchases();
+      await InAppPurchase.instance.restorePurchases().timeout(
+        const Duration(seconds: 20),
+      );
     } catch (e) {
       lg.i('[IAP] restorePurchases during plan switch failed: $e');
       return;
@@ -461,143 +642,92 @@ class CheckoutCubit extends Cubit<CheckoutState> {
   /// validated concurrently.
   Future<void> _processing = Future<void>.value();
 
-  void _handlePurchaseUpdate(List<PurchaseDetails> purchases) {
-    _processing = _processing
-        .then((_) => _processBatch(purchases))
-        .catchError((Object e) => lg.i('[IAP] batch failed: $e'));
-  }
+  Future<void> _enqueue(Future<void> Function() job) =>
+      _processing = _processing
+          .then((_) => job())
+          .catchError((Object e) => lg.i('[IAP] job failed: ${e.runtimeType}'));
 
-  Future<void> _processBatch(List<PurchaseDetails> purchases) async {
-    for (final purchase in purchases) {
-      // Play reports a cancel/error with no purchase attached, so the plugin
-      // synthesises a PurchaseDetails with an empty productID. Nothing else
-      // arrives without an id, so an empty one belongs to the tap in flight.
-      // StoreKit always fills productID, so the leniency stays Android-only.
-      final isThisPlan =
-          _awaitingTap &&
-          (purchase.productID == plan.iapProductId ||
-              (Platform.isAndroid && purchase.productID.isEmpty));
-      switch (purchase.status) {
-        case PurchaseStatus.pending:
-          break;
+  Future<void> _handlePurchaseUpdate(List<PurchaseDetails> purchases) =>
+      _enqueue(() async {
+        for (final purchase in purchases) {
+          await _handlePurchase(purchase);
+        }
+      });
 
-        case PurchaseStatus.purchased:
-        case PurchaseStatus.restored:
-          // `purchased` and `restored` carry different guarantees on each
-          // store, so each side decides for itself what counts as this user's
-          // purchase.
-          if (Platform.isIOS) {
-            await _handleIosSettled(purchase);
-          } else {
-            await _handleAndroidSettled(purchase);
-          }
-
-        case PurchaseStatus.error:
-          // No identity to match on — Apple only fills transactionIdentifier
-          // for purchased/restored, so a replayed failure can't be told from a
-          // fresh one. Logged so a repro says which path killed the checkout.
-          lg.i(
-            '[IAP] error ${purchase.productID} awaitingTap=$_awaitingTap '
-            'id=${purchase.purchaseID} err=${purchase.error}',
-          );
-          // Apple/Google require every observed transaction to be finished,
-          // even failed ones, or it stays stuck in the queue.
-          await ackIapPurchase(purchase);
-          if (isThisPlan) _fail(t.pricing_error_store);
-
-        case PurchaseStatus.canceled:
-          lg.i(
-            '[IAP] canceled ${purchase.productID} awaitingTap=$_awaitingTap '
-            'id=${purchase.purchaseID}',
-          );
-          await ackIapPurchase(purchase);
-          if (isThisPlan) {
-            _emit(state.copyWith(phase: CheckoutPhase.cancelled));
-          }
-      }
-    }
-  }
-
-  /// iOS: the queue replays unfinished transactions unprompted, and a replay
-  /// arrives as `purchased` — indistinguishable from a fresh charge except by
-  /// identity. Anything already in the queue at tap time, or for a product
-  /// this checkout didn't ask for, is noise: acknowledged so the queue drains,
-  /// never validated.
-  Future<void> _handleIosSettled(PurchaseDetails purchase) async {
-    final isReplay =
-        purchase.purchaseID != null && _preTapIds.contains(purchase.purchaseID);
-
+  /// Only the purchase this checkout asked for is checked here. Anything else
+  /// stays open for [storePurchases], which knows whose it is.
+  Future<void> _handlePurchase(PurchaseDetails purchase) async {
+    // Play reports a cancel/error with no purchase attached, so the plugin
+    // synthesises a PurchaseDetails with an empty productID. Nothing else
+    // arrives without an id, so an empty one belongs to the tap in flight.
+    // StoreKit always fills productID, so the leniency stays Android-only.
+    final isThisPlan =
+        _awaitingTap &&
+        (purchase.productID == plan.iapProductId ||
+            (_isAndroid && purchase.productID.isEmpty));
     lg.i(
-      '[IAP][ios] ${purchase.productID} want=${plan.iapProductId} '
+      '[IAP] ${purchase.productID} want=${plan.iapProductId} '
       'status=${purchase.status.name} awaitingTap=$_awaitingTap '
-      'id=${purchase.purchaseID} replay=$isReplay '
-      'preTap=${_preTapIds.length}',
+      'switching=$_switching',
     );
+    switch (purchase.status) {
+      case PurchaseStatus.error:
+        if (isThisPlan) await _failUnlessPaid();
 
-    // Sent with this checkout's `product_id`, a foreign transaction fails the
-    // backend's product check and surfaces as the user's purchase failing.
-    if (isReplay || !_awaitingTap || purchase.productID != plan.iapProductId) {
-      if (_awaitingTap && !isReplay) {
-        lg.i(
-          '[IAP][ios] SWALLOWED ${purchase.productID} mid-checkout for '
-          '${plan.iapProductId} — wrong product, acknowledged not validated',
+      case PurchaseStatus.canceled:
+        if (!isThisPlan) return;
+        _emit(state.copyWith(phase: CheckoutPhase.cancelled));
+        await storePurchases.forgetBuyer(
+          plan.iapProductId,
+          _buyer,
+          isLastOnly: true,
         );
-      }
-      await ackIapPurchase(purchase);
-      return;
-    }
 
-    // ponytail: a genuine renewal minted mid-checkout isn't in the snapshot
-    // and reaches here. Validating a renewal receipt is harmless, so it stays
-    // uncaught.
-    await _validate(purchase);
+      case PurchaseStatus.pending:
+      case PurchaseStatus.purchased:
+      case PurchaseStatus.restored:
+        if (isUnpaidPurchase(purchase)) {
+          if (isThisPlan) _wait(CheckoutWait.pending);
+          return;
+        }
+        if (_isAndroid) _recordAndroidPurchase(purchase);
+        if (!_awaitingTap || purchase.productID != plan.iapProductId) return;
+        if (!_isAndroid && _preTapIds.contains(purchase.purchaseID)) return;
+        await _validate(purchase);
+    }
   }
 
-  /// Android: Play only pushes what was asked for — the buy itself, or the
-  /// explicit `restorePurchases()` in [_recoverAndroidPurchase] — so there are
-  /// no unprompted replays to filter and no pre-tap snapshot. Every arrival is
-  /// recorded as [_androidPurchase]: a plan switch needs the outgoing
-  /// purchase to reference.
-  Future<void> _handleAndroidSettled(PurchaseDetails purchase) async {
+  /// A plan switch needs the outgoing purchase to reference. Once the store is
+  /// open, an unrelated renewal must not become that reference.
+  void _recordAndroidPurchase(PurchaseDetails purchase) {
     final isOtherProduct = purchase.productID != plan.iapProductId;
-
-    if (!_awaitingTap || !isOtherProduct) {
+    if (purchase.productID.isNotEmpty && (!_awaitingTap || !isOtherProduct)) {
       _androidPurchase = purchase;
     }
-
-    lg.i(
-      '[IAP][android] ${purchase.productID} want=${plan.iapProductId} '
-      'status=${purchase.status.name} awaitingTap=$_awaitingTap '
-      'switching=$_switching id=${purchase.purchaseID}',
-    );
-
-    if (!_awaitingTap || isOtherProduct) {
-      await ackIapPurchase(purchase);
-      // The outgoing plan settling as part of the switch. Its receipt is
-      // deliberately not validated — it confirms the plan being left, and the
-      // new product's own event is what settles the checkout.
-      if (_awaitingTap && _switching) {
-        _emit(state.copyWith(notice: t.pricing_iap_switching_plan));
-      }
-      return;
+    // The outgoing plan settling as part of the switch: the new product's own
+    // event is what settles the checkout.
+    if (_awaitingTap && isOtherProduct && _switching) {
+      _emit(state.copyWith(notice: t.pricing_iap_switching_plan));
     }
-
-    await _validate(purchase);
   }
 
-  /// Validates the transaction this checkout was waiting for and settles the
-  /// checkout on the verdict. The validation itself lives in
-  /// [validateIapPurchase] — only the mapping to checkout state is here.
   Future<void> _validate(PurchaseDetails purchase) async {
-    switch (await validateIapPurchase(purchase)) {
-      case IapValidation.valid:
-        await _succeed();
-      case IapValidation.otherAccount:
-        _fail(t.pricing_restore_other_account);
-      case IapValidation.anotherActive:
-        _fail(t.pricing_error_iap_already_active);
-      case IapValidation.invalid:
-        _fail(t.pricing_error_validation);
+    // The store has answered; what follows has its own time limits.
+    _stuck?.cancel();
+    final account = await storePurchases.account(_buyer);
+    final owner = await storePurchases.ownerOf(
+      purchase,
+      pubkey: _buyer,
+      account: account,
+    );
+    if (owner == PurchaseOwner.other) {
+      _fail(t.pricing_restore_other_account);
+    } else if (account == null) {
+      _wait(CheckoutWait.server);
+    } else {
+      await _applyVerdict(
+        await storePurchases.settle(purchase, account: account),
+      );
     }
   }
 

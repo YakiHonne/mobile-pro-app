@@ -8,9 +8,9 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import '../../models/points_system_models.dart';
 import '../../models/yakipro_subscription_model.dart';
 import '../../repositories/http_functions_repository.dart';
-import '../../utils/desktop_platform.dart';
+import '../../repositories/store_purchase_api.dart';
 import '../../utils/utils.dart';
-import '../checkout_cubit/checkout_cubit.dart';
+import '../checkout_cubit/store_purchases.dart';
 
 part 'subscription_state.dart';
 
@@ -21,7 +21,13 @@ enum RestoreOutcome {
   restored,
   alreadyActive,
   ownedByOtherAccount,
+
+  /// A purchase exists, but its payment is not finished in the store.
+  pending,
   nothingFound,
+
+  /// Our server did not answer, so it is not known what there is to restore.
+  checkFailed,
   failed,
   busy,
 }
@@ -41,7 +47,9 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
     Future<bool> Function(String, String)? change,
     Future<bool> Function()? cancelChange,
     Future<String?> Function()? portal,
-  }) : _accountKey =
+    Future<bool> Function()? refreshAccess,
+  }) : _refreshAccess = refreshAccess ?? _defaultRefreshAccess,
+       _accountKey =
            accountKey ?? signerPubkey ?? (() => currentSigner?.getPublicKey()),
        _fetchStatus =
            fetchStatus ?? HttpFunctionsRepository.yakiProGetSubscriptionStatus,
@@ -65,6 +73,7 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
   final Future<bool> Function() _cancel, _resume, _cancelChange;
   final Future<bool> Function(String, String) _change;
   final Future<String?> Function() _portal;
+  final Future<bool> Function() _refreshAccess;
 
   /// Bumped by [reset]. A response that finished after the account changed
   /// carries the previous account's data and is dropped.
@@ -243,118 +252,156 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
 
   // ── Restore purchases ──────────────────────────────────────────────────────
 
-  // The store replays every past transaction on restore, and they may arrive in
-  // several batches. Results are accumulated here so the user gets one outcome
-  // per restore instead of one per transaction.
-  bool _restoreValidatedAny = false;
-  bool _restoreOwnedByOtherAccount = false;
-  bool _restoreAnotherActive = false;
+  /// Restores what this app's store has for the signed-in account.
+  Future<RestoreOutcome> restorePurchases() async {
+    if (!StorePurchases.isSupported) return RestoreOutcome.failed;
+    final account = _accountKey();
+    final generation = _generation;
+    if (account == null || !_current(account, generation)) {
+      return RestoreOutcome.failed;
+    }
+    // Re-entrancy would double-validate receipts. The button is disabled while
+    // in flight, but this is a payment path and the cubit is callable without
+    // it.
+    if (state.restoringPurchases) return RestoreOutcome.busy;
 
-  Future<void> _handleRestoreUpdate(
-    List<PurchaseDetails> purchases,
-    String? account,
-    int generation,
-  ) async {
-    for (final purchase in purchases) {
-      if (!_current(account, generation)) return;
-      switch (purchase.status) {
-        case PurchaseStatus.purchased:
-        case PurchaseStatus.restored:
-          // Validation and the store acknowledgement are shared with the
-          // checkout flow; only the accumulation is restore-specific.
-          final validation = await validateIapPurchase(purchase);
-          if (!_current(account, generation)) return;
-          switch (validation) {
-            case IapValidation.valid:
-              _restoreValidatedAny = true;
-            case IapValidation.otherAccount:
-              _restoreOwnedByOtherAccount = true;
-            // Already subscribed via the companion app — the account is
-            // entitled, so the shared "already active" branch below covers it.
-            case IapValidation.anotherActive:
-              _restoreAnotherActive = true;
-            case IapValidation.invalid:
-              break;
-          }
-
-        case PurchaseStatus.pending:
-        case PurchaseStatus.error:
-        case PurchaseStatus.canceled:
-          break;
+    emit(state.copyWith(restoringPurchases: true));
+    try {
+      final outcome = await _restore(account, generation);
+      return _current(account, generation) ? outcome : RestoreOutcome.failed;
+    } catch (e) {
+      lg.i('[IAP] restore failed: ${e.runtimeType}');
+      return RestoreOutcome.failed;
+    } finally {
+      if (_current(account, generation)) {
+        emit(state.copyWith(restoringPurchases: false));
       }
     }
   }
 
-  /// Re-reads status from the backend (not the cached state, which predates
-  /// the restore) and reports whether the account is already entitled.
-  Future<bool> _hasActiveSubscription() async {
-    await refreshStatus();
-    final status = state.subscriptionStatus;
-    return status != null && status.active;
-  }
+  Future<RestoreOutcome> _restore(String pubkey, int generation) async {
+    bool isCurrent() => _current(pubkey, generation);
 
-  /// Subscribes to `purchaseStream` only for the duration of an explicit
-  /// restore — never persistently — so it can't double-process transactions
-  /// alongside CheckoutCubit's listener while both are alive.
-  Future<RestoreOutcome> restorePurchases() async {
-    if (!isMobileStorePlatform || !kIapEnabled) return RestoreOutcome.failed;
-    final account = _accountKey();
-    final generation = _generation;
-    if (!_current(account, generation)) return RestoreOutcome.failed;
-    // Re-entrancy would leak the first listener and double-validate receipts.
-    // The button is disabled while in flight, but this is a payment path and
-    // the cubit is callable without it.
-    if (state.restoringPurchases) return RestoreOutcome.busy;
+    // The store replays every past transaction on restore, and they may arrive
+    // in several batches. They are collected so the user gets one outcome.
+    final verdicts = <IapValidation>{};
+    var isPending = false;
+    var isStoreFailed = false;
+    var processing = Future<void>.value();
 
-    emit(state.copyWith(restoringPurchases: true));
-    _restoreValidatedAny = false;
-    _restoreOwnedByOtherAccount = false;
-    _restoreAnotherActive = false;
-    final sub = InAppPurchase.instance.purchaseStream.listen(
-      (purchases) => _handleRestoreUpdate(purchases, account, generation),
-      onError: (_) {},
-    );
-    var restoreThrew = false;
-    try {
-      await InAppPurchase.instance.restorePurchases();
-      // The store may deliver transactions slightly after the restore future
-      // resolves — keep listening briefly so late events are still handled.
-      await Future<void>.delayed(const Duration(seconds: 2));
-    } catch (e) {
-      restoreThrew = true;
-      lg.i('[IAP] restorePurchases error: $e');
-    } finally {
-      await sub.cancel();
+    Future<void> check(PurchaseDetails purchase, StoreAccount account) async {
+      final isPaid =
+          purchase.status == PurchaseStatus.purchased ||
+          purchase.status == PurchaseStatus.restored;
+      if (isUnpaidPurchase(purchase)) {
+        isPending = true;
+      } else if (isPaid && purchase.productID.isNotEmpty) {
+        final owner = await storePurchases.ownerOf(
+          purchase,
+          pubkey: pubkey,
+          account: account,
+        );
+        if (!isCurrent()) return;
+        verdicts.add(
+          owner == PurchaseOwner.other
+              ? IapValidation.otherAccount
+              : await storePurchases.settle(purchase, account: account),
+        );
+      }
     }
 
-    if (!_current(account, generation)) return RestoreOutcome.failed;
+    StoreAccount? account;
+    Future<void> handle(List<PurchaseDetails> purchases) =>
+        processing = processing.then((_) async {
+          final buyer = account;
+          for (final purchase in purchases) {
+            if (buyer == null || !isCurrent()) return;
+            try {
+              await check(purchase, buyer);
+            } catch (e) {
+              lg.i('[IAP] restore check failed: ${e.runtimeType}');
+              verdicts.add(IapValidation.noAnswer);
+            }
+          }
+        });
+
+    storePurchases.take(handle);
+    try {
+      await storePurchases.idle;
+      account = await storePurchases.account(pubkey);
+      if (account == null) return RestoreOutcome.checkFailed;
+      try {
+        // Fails when the store can't be read; the restore itself would only
+        // report no purchases on Android.
+        await storePurchases.readOpen();
+        await InAppPurchase.instance.restorePurchases().timeout(
+          const Duration(seconds: 30),
+        );
+        // The store may deliver transactions slightly after the restore future
+        // resolves — keep listening briefly so late events are still handled.
+        await Future<void>.delayed(const Duration(seconds: 2));
+      } catch (e) {
+        isStoreFailed = true;
+        lg.i('[IAP] restorePurchases error: ${e.runtimeType}');
+      }
+      // Our server can take longer than that to answer.
+      await processing;
+    } finally {
+      storePurchases.release(handle);
+    }
+    if (!isCurrent()) return RestoreOutcome.failed;
+
+    if (verdicts.contains(IapValidation.valid) ||
+        verdicts.contains(IapValidation.anotherActive)) {
+      await refreshStatus();
+      if (!await _refreshAccess()) return RestoreOutcome.checkFailed;
+      return verdicts.contains(IapValidation.valid)
+          ? RestoreOutcome.restored
+          : RestoreOutcome.alreadyActive;
+    }
+    final isUnanswered = verdicts.contains(IapValidation.noAnswer);
+    if (!isUnanswered && verdicts.contains(IapValidation.otherAccount)) {
+      // Bound to a different pubkey: retrying can never succeed, so the caller
+      // says why instead of "nothing found".
+      return RestoreOutcome.ownedByOtherAccount;
+    }
 
     // Entitlement lives on the account, not on this app's store queue: a
     // subscription bought in the companion app never appears in this app's
     // receipts, so an empty queue is not proof the user isn't subscribed.
-    // Re-check the backend before reporting failure. A "another subscription
-    // is active" rejection is itself proof of entitlement, so it needs no
-    // extra status round-trip.
-    final alreadyEntitled =
-        !_restoreValidatedAny &&
-        !_restoreOwnedByOtherAccount &&
-        (_restoreAnotherActive || await _hasActiveSubscription());
-
-    if (!_current(account, generation)) return RestoreOutcome.failed;
-    emit(state.copyWith(restoringPurchases: false));
-
-    if (_restoreValidatedAny) {
-      await refreshStatus();
-      return RestoreOutcome.restored;
+    final isActive = await _readIsActive(isCurrent);
+    if (isActive ?? false) {
+      return await _refreshAccess()
+          ? RestoreOutcome.alreadyActive
+          : RestoreOutcome.checkFailed;
     }
-    if (alreadyEntitled) return RestoreOutcome.alreadyActive;
-    // The store had a valid purchase but the backend has it bound to a
-    // different pubkey. Retrying can never succeed, so the caller says why
-    // rather than showing the "nothing found" message.
-    if (_restoreOwnedByOtherAccount) return RestoreOutcome.ownedByOtherAccount;
+    if (isUnanswered || isActive == null) return RestoreOutcome.checkFailed;
+    if (isPending) return RestoreOutcome.pending;
     // A store failure and an empty queue are different outcomes: the first is
     // worth retrying, the second means there is nothing to find.
-    return restoreThrew ? RestoreOutcome.failed : RestoreOutcome.nothingFound;
+    return isStoreFailed ? RestoreOutcome.failed : RestoreOutcome.nothingFound;
+  }
+
+  /// Null when the server did not answer: the cached status predates the
+  /// restore, so it proves nothing.
+  Future<bool?> _readIsActive(bool Function() isCurrent) async {
+    try {
+      final data = await _fetchStatus();
+      if (data == null || !isCurrent()) return null;
+      final status = YakiProSubscriptionStatus.fromJson(data);
+      emit(state.copyWith(subscriptionStatus: status));
+      return status.active;
+    } catch (e) {
+      lg.i('SubscriptionCubit._readIsActive: ${e.runtimeType}');
+      return null;
+    }
+  }
+
+  /// The blocked screen reads the auth cubit's own copy. Reports false when the
+  /// account still looks blocked, because that copy could not be refreshed.
+  static Future<bool> _defaultRefreshAccess() async {
+    await yakiProAuthCubit.refreshSubscriptionStatus();
+    return yakiProAuthCubit.state.user?.accessBlocked != true;
   }
 
   // ── Redeem codes ───────────────────────────────────────────────────────────
