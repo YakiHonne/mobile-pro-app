@@ -11,7 +11,7 @@ import 'package:yaki_pro/logic/theme_cubit/theme_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_quill/flutter_quill.dart'
-    show FlutterQuillLocalizations, QuillEditor;
+    show FlutterQuillLocalizations, QuillController, QuillEditor;
 import 'package:nostr_core_enhanced/models/user_drafts.dart';
 import 'package:nostr_core_enhanced/db/drift_database.dart';
 import 'package:nostr_core_enhanced/db/nostr_cache_manager.dart';
@@ -36,6 +36,7 @@ import 'package:yaki_pro/views/content/widgets/scheduled_note_card.dart';
 import 'package:yaki_pro/i18n/translations/translations.g.dart';
 import 'package:yaki_pro/repositories/nostr_data_repository.dart';
 import 'package:yaki_pro/views/write_article/article_editor_screen.dart';
+import 'package:yaki_pro/views/write_article/article_publish_sheet.dart';
 import 'package:yaki_pro/views/write_article/widgets/article_preview_sheet.dart';
 
 class FixtureSigner implements EventSigner {
@@ -132,13 +133,36 @@ class OfflineMetadataCubit extends MetadataCubit {
   void requestMetadata(String pubkey) {}
 }
 
+Future<void> openArticleEditor(WidgetTester tester) async {
+  await tester.tap(find.byTooltip(t.write_picker_title));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(t.write_picker_article_title));
+  await tester.pumpAndSettle();
+}
+
+/// The title is asked for in the publish sheet, once there is a text.
+Future<void> enterArticleTitle(WidgetTester tester, String title) async {
+  await tester.ensureVisible(find.text(t.article_editor_next));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(t.article_editor_next));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextField).first, title);
+  await tester.pump();
+  await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+  await tester.pumpAndSettle();
+  expect(find.byType(ArticlePublishSheet), findsNothing);
+}
+
+QuillController articleController(WidgetTester tester) =>
+    tester.widget<QuillEditor>(find.byType(QuillEditor)).controller;
+
 void main() {
+  setUp(() => metadataCubit = OfflineMetadataCubit());
   testWidgets('desktop article body opens without a title field', (
     tester,
   ) async {
     currentSigner = FixtureSigner();
     nostrRepository = FixtureDraftRepository();
-    metadataCubit = OfflineMetadataCubit();
     addTearDown(() => currentSigner = null);
     await tester.pumpWidget(
       TranslationProvider(
@@ -480,7 +504,7 @@ void main() {
     });
   }
   testWidgets(
-    'real article editor keeps its local draft and reopens beside the guide',
+    'real article editor stays open beside other screens and keeps its draft',
     (tester) async {
       tester.view.physicalSize = const Size(1200, 800);
       tester.view.devicePixelRatio = 1;
@@ -509,37 +533,43 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.byTooltip('Write article'));
-      await tester.pumpAndSettle();
+      await openArticleEditor(tester);
       expect(find.byType(ArticleEditorScreen), findsOneWidget);
-      await tester.enterText(
-        find.byType(TextField).first,
-        'Synthetic article title',
+      articleController(tester).replaceText(
+        0,
+        0,
+        'Synthetic article body',
+        const TextSelection.collapsed(offset: 22),
       );
       await tester.pump();
-      await tester.tap(find.text('Planning an article'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('View example outline'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.analytics_outlined));
+      await enterArticleTitle(tester, 'Synthetic article title');
+      await tester.tap(find.byTooltip(t.nav_analytics));
       await tester.pumpAndSettle();
       expect(find.text('analytics'), findsOneWidget);
-      expect(find.byType(ArticleEditorScreen), findsNothing);
-      expect(find.text('Example outline'), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.article_outlined));
-      await tester.pumpAndSettle();
       expect(find.byType(ArticleEditorScreen), findsOneWidget);
+      await tester.tap(find.byTooltip(t.nav_content));
+      await tester.pumpAndSettle();
       expect(
         nostrRepository.userDrafts!.articleDraft,
-        contains('Synthetic article title'),
+        allOf(
+          contains('Synthetic article title'),
+          contains('Synthetic article body'),
+        ),
       );
       final editorContext = tester.element(find.byType(ArticleEditorScreen));
       Navigator.of(editorContext).pop();
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Write article'));
+      expect(find.byType(ArticleEditorScreen), findsNothing);
+      await openArticleEditor(tester);
+      expect(
+        articleController(tester).document.toPlainText(),
+        contains('Synthetic article body'),
+      );
+      await tester.tap(find.text(t.article_editor_next));
       await tester.pumpAndSettle();
       expect(find.text('Synthetic article title'), findsOneWidget);
-      expect(find.text('Example outline'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
     },
   );
   testWidgets('real Content draft opens the real editor and owns one cubit', (
@@ -595,9 +625,10 @@ void main() {
     await tester.tap(find.text('Remote fixture draft'));
     await tester.pumpAndSettle();
     expect(find.byType(ArticleEditorScreen), findsOneWidget);
-    expect(find.text('Remote fixture draft'), findsOneWidget);
-    await tester.tap(find.text('Planning an article'));
-    await tester.pumpAndSettle();
+    expect(
+      articleController(tester).document.toPlainText(),
+      contains('Fixture body'),
+    );
     expect(FixtureContentCubit.created, 1);
     final editorContext = tester.element(find.byType(ArticleEditorScreen));
     Navigator.of(editorContext).pop();
@@ -649,12 +680,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.byTooltip('Write article'));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byType(TextField).first,
-        'Database fixture title',
-      );
+      await openArticleEditor(tester);
       final editor = tester.widget<QuillEditor>(find.byType(QuillEditor));
       editor.controller.replaceText(
         0,
@@ -663,6 +689,7 @@ void main() {
         const TextSelection.collapsed(offset: 21),
       );
       await tester.pump();
+      await enterArticleTitle(tester, 'Database fixture title');
       await tester.runAsync(() => coordinator.flush());
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.runAsync(() => database.close());
@@ -690,9 +717,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.byTooltip('Write article'));
-      await tester.pumpAndSettle();
-      expect(find.text('Database fixture title'), findsOneWidget);
+      await openArticleEditor(tester);
       expect(
         tester
             .widget<QuillEditor>(find.byType(QuillEditor))
@@ -701,6 +726,9 @@ void main() {
             .toPlainText(),
         contains('Database fixture body'),
       );
+      await tester.tap(find.text(t.article_editor_next));
+      await tester.pumpAndSettle();
+      expect(find.text('Database fixture title'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.runAsync(() async {
         await restarted.flush();
@@ -750,9 +778,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.byTooltip('Write article'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).first, 'Old account draft');
+      await openArticleEditor(tester);
       final editor = tester.widget<QuillEditor>(find.byType(QuillEditor));
       editor.controller.replaceText(
         0,
@@ -761,11 +787,15 @@ void main() {
         const TextSelection.collapsed(offset: 16),
       );
       await tester.pump();
+      await enterArticleTitle(tester, 'Old account draft');
       signers.add(currentSigner);
       await tester.pumpAndSettle();
       expect(find.byType(ArticleEditorScreen), findsOneWidget);
-      expect(find.text('Old account draft'), findsOneWidget);
-      await tester.tap(find.text(t.note_editor_preview));
+      expect(
+        articleController(tester).document.toPlainText(),
+        contains('Old account body'),
+      );
+      await tester.tap(find.byTooltip(t.note_editor_preview));
       await tester.pumpAndSettle();
       expect(find.byType(ArticlePreviewSheet), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -788,19 +818,9 @@ void main() {
         nostrRepository.userDrafts!.articleDraft,
         contains('Old account body'),
       );
-      expect(
-        tester
-            .widget<IconButton>(
-              find
-                  .ancestor(
-                    of: find.byIcon(Icons.edit_note),
-                    matching: find.byType(IconButton),
-                  )
-                  .first,
-            )
-            .onPressed,
-        isNotNull,
-      );
+      await tester.tap(find.byTooltip(t.write_picker_title));
+      await tester.pumpAndSettle();
+      expect(find.text(t.write_picker_article_title), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 1));
     },

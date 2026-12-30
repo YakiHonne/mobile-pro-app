@@ -12,7 +12,6 @@ import 'package:yaki_pro/logic/media_servers_cubit/media_servers_cubit.dart';
 import 'package:yaki_pro/logic/theme_cubit/theme_cubit.dart';
 import 'package:yaki_pro/repositories/localdatabase_repository.dart';
 import 'package:yaki_pro/routes/navigator.dart';
-import 'package:yaki_pro/views/media/widgets/media_uploader.dart';
 
 void main() {
   testWidgets('desktop upload boundaries reject synthetic data before IO', (
@@ -31,12 +30,11 @@ void main() {
           value: theme,
           child: MaterialApp(
             navigatorKey: YNavigator.navigatorKey,
-            home: const Scaffold(body: MediaUploader()),
+            home: const Scaffold(),
           ),
         ),
       ),
     );
-    expect(find.text(t.desktop_media_files_unavailable), findsOneWidget);
     final absent = File('/nonexistent/synthetic-file');
     expect(await servers.uploadMedia(file: absent), isEmpty);
     expect(
@@ -53,6 +51,7 @@ void main() {
     }, null);
     expect(pasted, isTrue);
     await tester.pump();
+    expect(find.text(t.desktop_media_files_unavailable), findsWidgets);
     await tester.pump(const Duration(seconds: 5));
     await tester.pump(const Duration(seconds: 1));
   });

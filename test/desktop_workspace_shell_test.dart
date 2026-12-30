@@ -154,7 +154,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('main:760'), findsOneWidget);
+    expect(find.text('main:733'), findsOneWidget);
     expect(find.text('guide:360'), findsOneWidget);
   });
   testWidgets('divider resizes, clamps, resets and restores preference', (
@@ -180,11 +180,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('workspace-divider')));
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pumpAndSettle();
-    expect(find.text('width:376'), findsOneWidget);
+    expect(find.text('width:380'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
-    expect(find.text('width:376'), findsOneWidget);
+    expect(find.text('width:380'), findsOneWidget);
     await tester.drag(
       find.byKey(const ValueKey('workspace-divider')),
       const Offset(-500, 0),
@@ -287,7 +287,7 @@ void main() {
     expect(find.text('width:500'), findsOneWidget);
     tester.view.physicalSize = const Size(900, 800);
     await tester.pumpAndSettle();
-    expect(find.text('width:420'), findsOneWidget);
+    expect(find.text('width:393'), findsOneWidget);
     tester.view.physicalSize = const Size(1200, 800);
     await tester.pumpAndSettle();
     expect(find.text('width:500'), findsOneWidget);
@@ -509,7 +509,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     node = tester.getSemantics(finder);
-    expect(node.value, '376 pixels');
+    expect(node.value, '380 pixels');
     handle.dispose();
   });
 

@@ -982,7 +982,7 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.enterText(find.byType(EditableText).first, 'Unsent');
       final toolbar = tester.widget<NoteToolbar>(find.byType(NoteToolbar));
       toolbar.onMedia();
@@ -997,7 +997,7 @@ void main() {
       toolbar.onMedia();
       await tester.pumpWidget(const SizedBox.shrink());
       third.complete({'url': 'https://example.invalid/disposed.png'});
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
       expect(draft.userDrafts!.noteDraft, isNot(contains('disposed.png')));
       expect(tester.takeException(), isNull);
     },

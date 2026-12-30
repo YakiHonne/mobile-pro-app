@@ -14,9 +14,14 @@ import 'package:yaki_pro/views/write_article/article_publish_sheet.dart';
 import 'package:yaki_pro/views/widgets/common_thumbnail.dart';
 import 'package:yaki_pro/views/write_article/widgets/article_preview_sheet.dart';
 import 'desktop_article_editor_integration_test.dart'
-    show FixtureDraftRepository, FixtureSigner;
+    show
+        FixtureDraftRepository,
+        FixtureSigner,
+        OfflineMetadataCubit,
+        enterArticleTitle;
 
 void main() {
+  setUp(() => metadataCubit = OfflineMetadataCubit());
   testWidgets('article editing and preview survive pane resizing', (
     tester,
   ) async {
@@ -47,10 +52,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byType(TextField).first,
-      'Synthetic pane title',
-    );
     final controller = tester
         .widget<QuillEditor>(find.byType(QuillEditor))
         .controller;
@@ -61,6 +62,11 @@ void main() {
       const TextSelection(baseOffset: 0, extentOffset: 9),
     );
     await tester.pump();
+    await enterArticleTitle(tester, 'Synthetic pane title');
+    controller.updateSelection(
+      const TextSelection(baseOffset: 0, extentOffset: 9),
+      ChangeSource.local,
+    );
     for (final size in [
       const Size(360, 240),
       const Size(1200, 800),
@@ -85,7 +91,7 @@ void main() {
     );
     await tester.pump();
     expect(controller.document.toPlainText(), contains('Edited body'));
-    await tester.tap(find.text(t.note_editor_preview));
+    await tester.tap(find.byTooltip(t.note_editor_preview));
     await tester.pumpAndSettle();
     expect(find.byType(ArticlePreviewSheet), findsOneWidget);
     expect(find.text('Synthetic pane title'), findsWidgets);
@@ -145,9 +151,13 @@ void main() {
     );
     await tester.pump();
     final imageButton = find.byTooltip(t.article_editor_image);
+    await tester.ensureVisible(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.byType(QuillSimpleToolbar));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(QuillSimpleToolbar), const Offset(-1000, 0));
+    await tester.ensureVisible(imageButton);
     await tester.pumpAndSettle();
     await tester.tap(imageButton);
     await tester.pump();
@@ -213,7 +223,6 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).first, 'Synthetic title');
       final editor = tester
           .widget<QuillEditor>(find.byType(QuillEditor))
           .controller;
@@ -230,6 +239,7 @@ void main() {
       await tester.tap(next);
       await tester.pumpAndSettle();
       expect(find.byType(ArticlePublishSheet), findsOneWidget);
+      await tester.enterText(find.byType(TextField).first, 'Synthetic title');
       expect(tester.takeException(), isNull);
       final summary = find.widgetWithText(
         TextField,
@@ -240,7 +250,7 @@ void main() {
       await tester.pump();
       expect(
         nostrRepository.userDrafts!.articleDraft,
-        contains('Synthetic summary'),
+        allOf(contains('Synthetic title'), contains('Synthetic summary')),
       );
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
@@ -283,9 +293,13 @@ void main() {
       const TextSelection.collapsed(offset: 8),
     );
     await tester.pump();
+    await tester.ensureVisible(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.byType(QuillSimpleToolbar));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(QuillSimpleToolbar), const Offset(-1000, 0));
+    await tester.ensureVisible(find.byTooltip(t.article_editor_image));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip(t.article_editor_image));
     await tester.pump();

@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yaki_pro/desktop/workspace/desktop_content_workspace.dart';
+import 'package:yaki_pro/desktop/workspace/desktop_workspace_shell.dart';
 import 'package:yaki_pro/i18n/translations/translations.g.dart';
 
 void main() {
   for (final locale in AppLocale.values) {
     for (final scale in [1.5, 2.0]) {
-      testWidgets('localized guide and shell: $locale at ${scale}x', (
-        tester,
-      ) async {
+      testWidgets('localized shell: $locale at ${scale}x', (tester) async {
         await tester.runAsync(() => LocaleSettings.setLocale(locale));
         addTearDown(() => LocaleSettings.setLocaleRawSync('en'));
         tester.view.physicalSize = const Size(700, 500);
@@ -36,12 +35,12 @@ void main() {
                         context: context,
                         builder: (context) => AlertDialog(
                           scrollable: true,
-                          title: Text(context.t.desktopGuidePlanning),
-                          content: Text(context.t.desktopGuideIntro),
+                          title: Text(context.t.plans_delete_title),
+                          content: Text(context.t.plans_delete_desc),
                           actions: [
                             TextButton(
                               onPressed: () => Navigator.pop(context),
-                              child: Text(context.t.desktopCloseGuide),
+                              child: Text(context.t.plans_delete_confirm),
                             ),
                           ],
                         ),
@@ -59,20 +58,21 @@ void main() {
         final strings = LocaleSettings.instance.currentTranslations;
         await tester.tap(find.text('Dialog fixture'));
         await tester.pumpAndSettle();
-        expect(find.text(strings.desktopGuideIntro), findsOneWidget);
-        await tester.tap(find.text(strings.desktopCloseGuide));
+        expect(find.text(strings.plans_delete_desc), findsOneWidget);
+        await tester.tap(find.text(strings.plans_delete_confirm));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        await tester.tap(find.byTooltip(strings.desktopOpenGuide));
-        await tester.pumpAndSettle();
-        expect(find.text(strings.desktopWritingGuide), findsOneWidget);
-        await tester.ensureVisible(find.text(strings.desktopGuidePlanning));
-        await tester.tap(find.text(strings.desktopGuidePlanning));
-        await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text(strings.desktopGuideViewExample));
-        await tester.tap(find.text(strings.desktopGuideViewExample));
-        await tester.pumpAndSettle();
-        expect(find.text(strings.desktopGuideOutline), findsOneWidget);
+        for (final (index, label) in [
+          strings.nav_analytics,
+          strings.nav_content,
+          strings.nav_media,
+          strings.nav_plans,
+        ].indexed) {
+          await tester.ensureVisible(find.byTooltip(label));
+          await tester.tap(find.byTooltip(label));
+          await tester.pumpAndSettle();
+          expect(selected.value, index);
+        }
         expect(tester.takeException(), isNull);
         tester.view.physicalSize = const Size(1200, 800);
         await tester.pumpAndSettle();
@@ -92,80 +92,19 @@ void main() {
     }
   }
 
-  testWidgets('writing guide follows the selected locale', (tester) async {
-    await tester.runAsync(() => LocaleSettings.setLocale(AppLocale.fr));
-    addTearDown(() => LocaleSettings.setLocaleRawSync('en'));
-    tester.view.physicalSize = const Size(1200, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final selected = ValueNotifier<int>(1);
-    addTearDown(selected.dispose);
-    await tester.pumpWidget(
-      TranslationProvider(
-        child: MaterialApp(
-          home: DesktopContentWorkspace(
-            selected: selected,
-            screens: List.generate(4, (_) => const SizedBox()),
-          ),
-        ),
-      ),
-    );
-    expect(find.text('Guide de rédaction'), findsOneWidget);
-    expect(find.text('Planifier un article'), findsOneWidget);
-  });
-
-  testWidgets('guide remains navigable in a short window with large text', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(700, 240);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final selected = ValueNotifier<int>(1);
-    addTearDown(selected.dispose);
-    await tester.pumpWidget(
-      TranslationProvider(
-        child: MaterialApp(
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: const TextScaler.linear(2)),
-            child: child!,
-          ),
-          home: DesktopContentWorkspace(
-            selected: selected,
-            screens: List.generate(4, (_) => const SizedBox()),
-          ),
-        ),
-      ),
-    );
-    await tester.drag(find.byType(ListView).first, const Offset(0, -400));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Open writing guide'));
-    await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView).last, const Offset(0, -400));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Planning an article'));
-    await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView).last, const Offset(0, -400));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('View example outline'));
-    await tester.pumpAndSettle();
-    expect(find.text('Introduction · Details · Conclusion'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-  testWidgets('desktop destinations retain state while guide navigates', (
+  testWidgets('destinations and the side pane keep their state', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1200, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    final controller = DesktopPaneController();
     await tester.pumpWidget(
       TranslationProvider(
         child: MaterialApp(
           home: DesktopContentWorkspace(
+            paneController: controller,
             selected: ValueNotifier<int>(1),
             screens: [
               const Text('analytics fixture'),
@@ -180,19 +119,23 @@ void main() {
       ),
     );
     await tester.enterText(find.byType(TextField), 'retained text');
-    await tester.tap(find.byIcon(Icons.analytics_outlined));
+    await tester.tap(find.byTooltip(t.nav_analytics));
     await tester.pumpAndSettle();
     expect(find.text('analytics fixture'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.article_outlined));
+    await tester.tap(find.byTooltip(t.nav_content));
     await tester.pumpAndSettle();
     expect(find.text('retained text'), findsOneWidget);
-    await tester.tap(find.text('Planning an article'));
-    await tester.pumpAndSettle();
-    expect(find.text('retained text'), findsOneWidget);
-    expect(
-      find.text('Choose a reader, a main point, and supporting details.'),
-      findsOneWidget,
+    controller.push(
+      MaterialPageRoute<void>(
+        builder: (_) => const Scaffold(body: Text('side fixture')),
+      ),
     );
+    await tester.pumpAndSettle();
+    expect(find.text('retained text'), findsOneWidget);
+    await tester.tap(find.byTooltip(t.nav_media));
+    await tester.pumpAndSettle();
+    expect(find.text('media fixture'), findsOneWidget);
+    expect(find.text('side fixture'), findsOneWidget);
   });
   testWidgets('switching destinations preserves content scroll position', (
     tester,
@@ -236,9 +179,9 @@ void main() {
         .position
         .pixels;
     expect(offset, greaterThan(0));
-    await tester.tap(find.byIcon(Icons.analytics_outlined));
+    await tester.tap(find.byTooltip(t.nav_analytics));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.article_outlined));
+    await tester.tap(find.byTooltip(t.nav_content));
     await tester.pumpAndSettle();
     final restored = tester
         .state<ScrollableState>(

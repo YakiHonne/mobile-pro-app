@@ -88,6 +88,7 @@ void main() {
       expect(saved, 0);
       expect(old, 0);
       expect(find.text(entry.value[0]), findsOneWidget);
+      await tester.ensureVisible(find.text(entry.value[1]));
       await tester.tap(find.text(entry.value[1]));
       await tester.pumpAndSettle();
       expect(saved, 0);
