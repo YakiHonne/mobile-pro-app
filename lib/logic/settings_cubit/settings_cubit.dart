@@ -162,6 +162,7 @@ class SettingsCubit extends Cubit<SettingsState> {
     }
     if (!_blockLegacyMigration) {
       await localDatabaseRepository.preparePhoneStorage();
+      await _bestEffort(localDatabaseRepository.removeFromKeyMap);
     }
     final settingStr = localDatabaseRepository.getSettings();
 
@@ -210,7 +211,8 @@ class SettingsCubit extends Cubit<SettingsState> {
           } catch (_) {}
         }
 
-        if (_key == null) {
+        if (_key == null &&
+            (_blockLegacyMigration || !localDatabaseRepository.ignoresKeyMap)) {
           await _migrateFromKeyMap();
         }
 
@@ -485,6 +487,7 @@ class SettingsCubit extends Cubit<SettingsState> {
     BotToastUtils.showSuccess(t.loggingOut.capitalizeFirst());
 
     final c = BotToastUtils.showLoading();
+    final account = _currentPubkey;
     var removed = true;
 
     try {
@@ -496,12 +499,7 @@ class SettingsCubit extends Cubit<SettingsState> {
       nc.setSigner(currentSigner);
       nostrRepository.setCurrentSignerState(null);
 
-      try {
-        await localDatabaseRepository.removePhoneIdentity();
-      } catch (e) {
-        removed = false;
-        lg.i(e);
-      }
+      removed = await _removePhoneAccount(account);
       nostrRepository.remoteSigners = {};
 
       saveAndUpdate();
@@ -567,12 +565,31 @@ class SettingsCubit extends Cubit<SettingsState> {
     }
   }
 
-  Future<void> _bestEffort(Future<void> Function() step) async {
+  Future<bool> _bestEffort(Future<void> Function() step) async {
     try {
       await step();
+      return true;
     } catch (e) {
-      lg.i(e);
+      // Only the type: a JSON error quotes its input, which can hold a key.
+      lg.i('SettingsCubit: ${e.runtimeType}');
+      return false;
     }
+  }
+
+  /// Whether the account's key is gone from the phone.
+  Future<bool> _removePhoneAccount(String? account) async {
+    final isPlanned =
+        account == null ||
+        await _bestEffort(
+          () => localDatabaseRepository.planKeyMapRemoval(account),
+        );
+    final isRemoved = await _bestEffort(
+      localDatabaseRepository.removePhoneIdentity,
+    );
+    final isForgotten = await _bestEffort(
+      localDatabaseRepository.removeFromKeyMap,
+    );
+    return isPlanned && isRemoved && isForgotten;
   }
 
   Future<void> onAllLogout() => _blockLegacyMigration
@@ -633,13 +650,14 @@ class SettingsCubit extends Cubit<SettingsState> {
   Future<void> _mobileAllLogout() async {
     BotToastUtils.showWarning(t.disconnecting.capitalizeFirst());
     final c = BotToastUtils.showLoading();
+    final account = _currentPubkey;
 
     _key = null;
     _isExternalSigner = false;
     _externalKeyType = null;
     _pomegranateSetup = null;
 
-    await _bestEffort(localDatabaseRepository.removePhoneIdentity);
+    await _removePhoneAccount(account);
     nostrRepository.remoteSigners = {};
 
     await nostrRepository.clearData();

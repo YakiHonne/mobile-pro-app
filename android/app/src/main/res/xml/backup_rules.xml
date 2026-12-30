@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what is listed is backed up. The encrypted account keys and wallets
+     stay out: another phone cannot open them. Their file names change, so they
+     cannot be excluded by name. Keep in step with data_extraction_rules.xml. -->
+<full-backup-content>
+    <include domain="sharedpref" path="FlutterSharedPreferences.xml"/>
+    <include domain="file" path="."/>
+</full-backup-content>

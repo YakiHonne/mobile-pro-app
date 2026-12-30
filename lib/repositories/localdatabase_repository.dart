@@ -3,6 +3,7 @@
 import 'dart:convert';
 import 'dart:io' show Platform;
 
+import 'package:bip340/bip340.dart' show getPublicKey;
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -165,6 +166,8 @@ class LocalDatabaseRepository {
   static const String _storageProbe = 'storage_probe';
   static const String _secureStorageNamespace = 'secure_storage_namespace';
   static const String _identityRemovalPending = 'identity_removal_pending';
+  static const String _ignoresKeyMap = 'ignores_key_map';
+  static const String _keyMapRemovals = 'key_map_removals';
   static const String _remoteSigners = 'remote_signers_map';
   static const String _appWallets = 'global_app_wallets';
   static const String _yakiWalletNwc = 'yaki_wallet_nwc';
@@ -388,6 +391,7 @@ class LocalDatabaseRepository {
   /// a failure, so [resumePhoneIdentityRemoval] can finish on the next launch.
   Future<void> removePhoneIdentity() async {
     await prefs.setBool(_identityRemovalPending, true);
+    await prefs.setBool(_ignoresKeyMap, true);
     Object? failure;
     for (final key in [
       _nostrKey,
@@ -406,6 +410,57 @@ class LocalDatabaseRepository {
     // A flag left behind would delete the next account's key on launch.
     if (!await prefs.remove(_identityRemovalPending)) {
       throw StateError('Account removal could not be completed');
+    }
+  }
+
+  /// Phone only. The old key map can hold keys the user never saw here, so only
+  /// the account that signs out is taken out of it. What is left must not sign
+  /// anyone in again.
+  bool get ignoresKeyMap => prefs.getBool(_ignoresKeyMap) == true;
+
+  /// Remembers that [pubkey] has to leave the old key map, before anything is
+  /// deleted, so that [removeFromKeyMap] can finish on a later launch.
+  Future<void> planKeyMapRemoval(String pubkey) async {
+    final planned = {...?prefs.getStringList(_keyMapRemovals), pubkey};
+    if (!await prefs.setBool(_ignoresKeyMap, true) ||
+        !await prefs.setStringList(_keyMapRemovals, planned.toList())) {
+      throw StateError('Key removal could not be recorded');
+    }
+  }
+
+  /// Phone only. Throws if a planned key may still be stored.
+  Future<void> removeFromKeyMap() async {
+    final accounts = prefs.getStringList(_keyMapRemovals)?.toSet();
+    if (accounts == null || accounts.isEmpty) return;
+    final encoded = await getKeysMap();
+    if (encoded != null) {
+      final keys = jsonDecode(encoded) as Map<String, dynamic>;
+      // The names are positions in a list, so only the key tells the account.
+      final names = {
+        for (final entry in keys.entries)
+          if (_belongsToAny(accounts, entry.value)) entry.key,
+      };
+      if (names.isNotEmpty) {
+        keys.removeWhere((name, _) => names.contains(name));
+        await _mutateSecureData(
+          _keysMap,
+          keys.isEmpty ? null : jsonEncode(keys),
+        );
+      }
+    }
+    if (!await prefs.remove(_keyMapRemovals)) {
+      throw StateError('Key removal could not be completed');
+    }
+  }
+
+  /// An entry is a private key, or the public key of an external signer.
+  static bool _belongsToAny(Set<String> accounts, dynamic key) {
+    if (key is! String) return false;
+    if (accounts.contains(key)) return true;
+    try {
+      return accounts.contains(getPublicKey(key));
+    } catch (_) {
+      return false;
     }
   }
 

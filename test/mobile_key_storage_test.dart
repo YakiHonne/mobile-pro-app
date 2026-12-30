@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:bip340/bip340.dart' show getPublicKey;
 import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -367,6 +368,155 @@ void main() {
     storage.failingWrites.clear();
     expect((await start()).key, privateKey);
     expect(storage.values['nostr_key'], privateKey);
+  });
+
+  group('the old key map', () {
+    final other = '2' * 64;
+    late String map;
+
+    setUp(() {
+      map = jsonEncode({'first': privateKey, 'second': other});
+      storage.values['private_keys_map'] = map;
+    });
+
+    testWidgets('does not sign anyone in again after a logout', (tester) async {
+      await pumpApp(tester);
+      final cubit = await start();
+      expect(cubit.key, privateKey);
+
+      await cubit.onLogoutTap(onPop: () {});
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+      expect((await start()).key, isNull);
+      expect((await start()).key, isNull);
+      expect(storage.values, {
+        'private_keys_map': jsonEncode({'second': other}),
+      }, reason: 'other accounts can have their only key in it');
+    });
+
+    testWidgets('is ignored too when the logout could not finish', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      final cubit = await start();
+      storage.failingDeletes.add('nostr_key');
+      await cubit.onLogoutTap(onPop: () {});
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+      expect((await start()).key, isNull);
+
+      storage.failingDeletes.clear();
+      expect((await start()).key, isNull);
+      expect((await start()).key, isNull);
+    });
+
+    Future<void> signOut(WidgetTester tester, SettingsCubit cubit) async {
+      await cubit.onLogoutTap(onPop: () {});
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    }
+
+    testWidgets('goes away with its last account', (tester) async {
+      await pumpApp(tester);
+      storage.values['private_keys_map'] = jsonEncode({'0': privateKey});
+      await signOut(tester, await start());
+      expect(storage.values, isEmpty);
+      expect(prefs.getStringList('key_map_removals'), isNull);
+    });
+
+    testWidgets('loses every copy of the key and nothing else', (tester) async {
+      await pumpApp(tester);
+      storage.values
+        ..['private_keys_map'] = jsonEncode({
+          '0': other,
+          '1': privateKey,
+          '2': 7,
+          '3': 'not a key',
+          '4': privateKey,
+        })
+        ..['nostr_key'] = privateKey;
+      await signOut(tester, await start());
+      expect(
+        storage.values['private_keys_map'],
+        jsonEncode({'0': other, '2': 7, '3': 'not a key'}),
+      );
+    });
+
+    testWidgets('stays whole when another account signs out', (tester) async {
+      await pumpApp(tester);
+      storage.values['nostr_key'] = '3' * 64;
+      await signOut(tester, await start());
+      expect(storage.values, {'private_keys_map': map});
+    });
+
+    testWidgets('an external signer leaves by its public key', (tester) async {
+      await pumpApp(tester);
+      storage.values
+        ..['private_keys_map'] = jsonEncode({'0': 'a' * 64, '1': other})
+        ..['keys_is_external_map'] = jsonEncode({'0': true});
+      final cubit = await start();
+      expect(cubit.isExternalSignerKey, isTrue);
+      await signOut(tester, cubit);
+      expect(storage.values['private_keys_map'], jsonEncode({'1': other}));
+    });
+
+    testWidgets('disconnecting removes the key too', (tester) async {
+      await pumpApp(tester);
+      final cubit = await start();
+      await cubit.onAllLogout();
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+      expect(storage.values['private_keys_map'], jsonEncode({'second': other}));
+    });
+
+    testWidgets('a refused removal is finished on a later launch', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      final cubit = await start();
+      storage.failingWrites.add('private_keys_map');
+      await signOut(tester, cubit);
+      expect(storage.values, {'private_keys_map': map});
+      expect((await start()).key, isNull);
+      expect(storage.values, {'private_keys_map': map});
+
+      storage.failingWrites.clear();
+      await (await start()).addAndChangeKey('3' * 64, false);
+      expect((await start()).key, '3' * 64);
+      expect(storage.values['private_keys_map'], jsonEncode({'second': other}));
+    });
+
+    testWidgets('damaged, it neither blocks a logout nor is deleted', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      storage.values
+        ..['private_keys_map'] = '{broken'
+        ..['nostr_key'] = privateKey;
+      await signOut(tester, await start());
+      expect(storage.values, {'private_keys_map': '{broken'});
+      expect((await start()).key, isNull);
+      await (await start()).addAndChangeKey(other, false);
+      expect((await start()).key, other);
+    });
+
+    test('the app closed in the middle of a logout signs nobody in', () async {
+      await localDatabaseRepository.planKeyMapRemoval(getPublicKey(privateKey));
+      expect((await start()).key, isNull);
+      expect(storage.values, {
+        'private_keys_map': jsonEncode({'second': other}),
+      });
+    });
+
+    test('a new login after a logout is kept', () async {
+      await start();
+      await localDatabaseRepository.removePhoneIdentity();
+      final third = '3' * 64;
+      await (await start()).addAndChangeKey(third, false);
+      expect((await start()).key, third);
+    });
+
+    test('still opens an account that never signed out', () async {
+      expect(localDatabaseRepository.ignoresKeyMap, isFalse);
+      expect((await start()).key, privateKey);
+      expect((await start()).key, privateKey);
+    });
   });
 
   test('removing an account also removes its remote signer secret', () async {
