@@ -347,6 +347,7 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
       return;
     }
     _isPublishing = true;
+    final wasOffline = !_isDesktop && !connectivityService.isConnected;
 
     final cancel = BotToastUtils.showLoading();
     var loadingClosed = false;
@@ -451,7 +452,7 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
                 event: event,
                 relays: publishRelays,
                 setProgress: true,
-                relyOnUnsentEvents: !_isDesktop && !changeGoal,
+                relyOnUnsentEvents: false,
               ));
 
       if (!_canPublishFor(signer)) return;
@@ -512,28 +513,26 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
         );
         if (!isClosed) onSuccess(!isDraft ? Article.fromEvent(event) : null);
       } else {
-        BotToastUtils.showError(
-          _isDesktop
-              ? t.desktopSendUnconfirmed
-              : changeGoal
-              ? t.relaysNotReached
-              : t.article_editor_error_sending,
-        );
+        _showNotSent(wasOffline);
       }
     } catch (e) {
       closeLoading();
       if (_canPublishFor(signer)) {
-        BotToastUtils.showError(
-          _isDesktop
-              ? t.desktopSendUnconfirmed
-              : t.article_editor_error_sending,
-        );
+        _showNotSent(wasOffline);
       }
     } finally {
       closeLoading();
       _isPublishing = false;
     }
   }
+
+  void _showNotSent(bool wasOffline) => BotToastUtils.showError(
+    _isDesktop
+        ? t.desktopSendUnconfirmed
+        : wasOffline
+        ? t.send_offline
+        : t.send_unconfirmed,
+  );
 
   Future<({List<List<String>> tags, int timestamp})> articleVersionForEdit(
     EventSigner signer, {

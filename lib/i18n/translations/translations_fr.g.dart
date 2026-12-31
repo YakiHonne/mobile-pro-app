@@ -788,7 +788,8 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get article_editor_add_cover => 'Ajouter une image de couverture';
 	@override String get article_editor_empty_error => 'Le titre et le contenu sont obligatoires';
 	@override String get article_editor_error_generating => 'Erreur lors de la génération de l\'événement';
-	@override String get article_editor_error_sending => 'Échec de la publication de l\'article';
+	@override String get send_unconfirmed => 'Nous n\'avons pas pu confirmer l\'envoi. Votre texte est enregistré. Vérifiez avant de réessayer.';
+	@override String get send_offline => 'Pas de connexion internet. Votre texte est enregistré. Vérifiez avant de réessayer.';
 	@override String get article_editor_published => 'Article publié';
 	@override String get article_editor_math => 'Équation mathématique';
 	@override String get article_editor_math_preview => 'Aperçu';
@@ -2097,7 +2098,8 @@ extension on TranslationsFr {
 			'article_editor_add_cover' => 'Ajouter une image de couverture',
 			'article_editor_empty_error' => 'Le titre et le contenu sont obligatoires',
 			'article_editor_error_generating' => 'Erreur lors de la génération de l\'événement',
-			'article_editor_error_sending' => 'Échec de la publication de l\'article',
+			'send_unconfirmed' => 'Nous n\'avons pas pu confirmer l\'envoi. Votre texte est enregistré. Vérifiez avant de réessayer.',
+			'send_offline' => 'Pas de connexion internet. Votre texte est enregistré. Vérifiez avant de réessayer.',
 			'article_editor_published' => 'Article publié',
 			'article_editor_math' => 'Équation mathématique',
 			'article_editor_math_preview' => 'Aperçu',
@@ -2371,9 +2373,9 @@ extension on TranslationsFr {
 			'onboarding_override_both' => 'Remplacer les adresses NIP-05 et Lightning de mon profil Nostr',
 			'onboarding_override_desc' => ({required Object current}) => 'Votre profil utilise actuellement ${current}. Si vous décochez, votre profil reste inchangé — le nom est tout de même réservé sur votre compte.',
 			'onboarding_wallet_taken' => 'Ce nom est déjà pris pour un portefeuille. Essayez-en un autre.',
-			'onboarding_claim_failed' => 'Cela n\'a pas fonctionné. Réessayez.',
 			_ => null,
 		} ?? switch (path) {
+			'onboarding_claim_failed' => 'Cela n\'a pas fonctionné. Réessayez.',
 			'onboarding_wallet_uncertain' => 'Le portefeuille a peut-être déjà été créé, vous ne pouvez donc pas réessayer ici. Effacez l\'adresse Lightning pour continuer sans.',
 			'onboarding_wallet_unreadable' => 'Le portefeuille a été créé mais la réponse n\'a pas pu être lue. Réessayez.',
 			'onboarding_validate' => 'Valider',

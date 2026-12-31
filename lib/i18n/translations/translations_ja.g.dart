@@ -788,7 +788,8 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get article_editor_add_cover => 'カバー画像を追加';
 	@override String get article_editor_empty_error => 'タイトルと本文は必須です';
 	@override String get article_editor_error_generating => 'イベントの生成に失敗しました';
-	@override String get article_editor_error_sending => '記事の公開に失敗しました';
+	@override String get send_unconfirmed => '送信を確認できませんでした。文章は保存されています。再試行する前に確認してください。';
+	@override String get send_offline => 'インターネットに接続されていません。文章は保存されています。再試行する前に確認してください。';
 	@override String get article_editor_published => '記事を公開しました';
 	@override String get article_editor_math => '数式';
 	@override String get article_editor_math_preview => 'プレビュー';
@@ -2097,7 +2098,8 @@ extension on TranslationsJa {
 			'article_editor_add_cover' => 'カバー画像を追加',
 			'article_editor_empty_error' => 'タイトルと本文は必須です',
 			'article_editor_error_generating' => 'イベントの生成に失敗しました',
-			'article_editor_error_sending' => '記事の公開に失敗しました',
+			'send_unconfirmed' => '送信を確認できませんでした。文章は保存されています。再試行する前に確認してください。',
+			'send_offline' => 'インターネットに接続されていません。文章は保存されています。再試行する前に確認してください。',
 			'article_editor_published' => '記事を公開しました',
 			'article_editor_math' => '数式',
 			'article_editor_math_preview' => 'プレビュー',
@@ -2371,9 +2373,9 @@ extension on TranslationsJa {
 			'onboarding_override_both' => 'Nostr プロフィールの NIP-05 とライトニングアドレスを置き換える',
 			'onboarding_override_desc' => ({required Object current}) => '現在プロフィールでは ${current} を使用しています。チェックを外すとプロフィールはそのままですが、名前はアカウントに取得されます。',
 			'onboarding_wallet_taken' => 'その名前はウォレットで既に使われています。別の名前をお試しください。',
-			'onboarding_claim_failed' => 'うまくいきませんでした。もう一度お試しください。',
 			_ => null,
 		} ?? switch (path) {
+			'onboarding_claim_failed' => 'うまくいきませんでした。もう一度お試しください。',
 			'onboarding_wallet_uncertain' => 'ウォレットは既に作成されている可能性があるため、ここでは再試行できません。ウォレットなしで続けるには、ライトニングアドレスを消去してください。',
 			'onboarding_wallet_unreadable' => 'ウォレットは作成されましたが、応答を読み取れませんでした。もう一度お試しください。',
 			'onboarding_validate' => '確認',

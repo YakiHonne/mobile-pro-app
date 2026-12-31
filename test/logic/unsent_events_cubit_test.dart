@@ -11,13 +11,15 @@ Event _event(String seed) => Event.partial(
 void main() {
   late List<String> persistedIds;
   late Map<String, String> persistedPubkeys;
+  late Map<String, List<String>> persistedRelays;
 
   UnsentEventsCubit build(Future<bool> Function(Event, List<String>) sender) =>
       UnsentEventsCubit(
         sender: sender,
-        persister: (ids, pubkeys) {
+        persister: (ids, pubkeys, relays) {
           persistedIds = ids;
           persistedPubkeys = pubkeys;
+          persistedRelays = relays;
         },
         relaysForPubkey: (_) async => ['wss://relay.example'],
         initialHasConnection: false,
@@ -28,12 +30,17 @@ void main() {
   setUp(() {
     persistedIds = [];
     persistedPubkeys = {};
+    persistedRelays = {};
   });
 
   test('keeps events whose send reports failure', () async {
     final cubit = build((_, _) async => false);
     final event = _event('a');
-    cubit.addUnsentEvent(event, pubkey: 'dest');
+    cubit.addUnsentEvent(
+      event,
+      pubkey: 'dest',
+      relays: ['wss://relay.example'],
+    );
     cubit.hasConnection = true;
 
     await cubit.processUnsentEvents();
@@ -47,7 +54,7 @@ void main() {
   test('keeps events whose send throws', () async {
     final cubit = build((_, _) async => throw StateError('boom'));
     final event = _event('a');
-    cubit.addUnsentEvent(event);
+    cubit.addUnsentEvent(event, relays: []);
     cubit.hasConnection = true;
 
     await cubit.processUnsentEvents();
@@ -66,8 +73,8 @@ void main() {
     });
     final ok = _event('ok');
     final bad = _event('bad');
-    cubit.addUnsentEvent(ok, pubkey: 'dest');
-    cubit.addUnsentEvent(bad, pubkey: 'dest');
+    cubit.addUnsentEvent(ok, pubkey: 'dest', relays: ['wss://relay.example']);
+    cubit.addUnsentEvent(bad, pubkey: 'dest', relays: ['wss://relay.example']);
     cubit.hasConnection = true;
 
     await cubit.processUnsentEvents();
@@ -80,23 +87,30 @@ void main() {
     await cubit.close();
   });
 
-  test('removeUnsentEvent and clearUnsentEvents drop pubkey entries', () async {
-    final cubit = build((_, _) async => false);
-    final a = _event('a');
-    final b = _event('b');
-    cubit.addUnsentEvent(a, pubkey: 'pa');
-    cubit.addUnsentEvent(b, pubkey: 'pb');
+  test(
+    'removeUnsentEvent and clearUnsentEvents drop pubkey and relay entries',
+    () async {
+      final cubit = build((_, _) async => false);
+      final a = _event('a');
+      final b = _event('b');
+      cubit.addUnsentEvent(a, pubkey: 'pa', relays: ['wss://a.example']);
+      cubit.addUnsentEvent(b, pubkey: 'pb', relays: ['wss://b.example']);
 
-    cubit.removeUnsentEvent(a.id);
-    expect(cubit.state.pubkeys, {b.id: 'pb'});
-    expect(persistedPubkeys, {b.id: 'pb'});
+      cubit.removeUnsentEvent(a.id);
+      expect(cubit.state.pubkeys, {b.id: 'pb'});
+      expect(persistedPubkeys, {b.id: 'pb'});
+      expect(persistedRelays, {
+        b.id: ['wss://b.example'],
+      });
 
-    cubit.clearUnsentEvents();
-    expect(cubit.state.events, isEmpty);
-    expect(cubit.state.pubkeys, isEmpty);
-    expect(persistedPubkeys, isEmpty);
-    await cubit.close();
-  });
+      cubit.clearUnsentEvents();
+      expect(cubit.state.events, isEmpty);
+      expect(cubit.state.pubkeys, isEmpty);
+      expect(persistedPubkeys, isEmpty);
+      expect(persistedRelays, isEmpty);
+      await cubit.close();
+    },
+  );
 
   test('close does not throw when init never ran', () async {
     final cubit = build((_, _) async => true);

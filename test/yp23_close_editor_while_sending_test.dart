@@ -19,6 +19,7 @@ import 'package:yaki_pro/routes/navigator.dart';
 
 import 'desktop_article_editor_integration_test.dart' show FixtureSigner;
 import 'desktop_note_draft_workflow_test.dart' show NoteDraftFixture;
+import 'yp44_fakes.dart';
 
 final _owner = 'a' * 64;
 final _other = 'b' * 64;
@@ -49,6 +50,7 @@ late _Signer _signer;
 late _Drafts _drafts;
 
 Future<void> _start(WidgetTester tester, {Completer<void>? hold}) async {
+  connectivityService = FakeConnectivity();
   botUtilsLoadingProgressCubit = BotUtilsLoadingProgressCubit();
   addTearDown(botUtilsLoadingProgressCubit.close);
   _signer = _Signer(_owner, hold: hold);
@@ -132,15 +134,13 @@ void main() {
     final noteSent = desktop
         ? t.desktopRelayAccepted
         : t.note_editor_publish_success;
-    final noteFailed = desktop
-        ? t.desktopSendUnconfirmed
-        : t.note_editor_error_sending;
+    final noteFailed = desktop ? t.desktopSendUnconfirmed : t.send_unconfirmed;
     final articleSent = desktop
         ? t.desktopRelayAccepted
         : t.article_editor_published;
     final articleFailed = desktop
         ? t.desktopSendUnconfirmed
-        : t.article_editor_error_sending;
+        : t.send_unconfirmed;
 
     group('note on $where', () {
       late Completer<bool> result;

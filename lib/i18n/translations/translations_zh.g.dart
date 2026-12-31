@@ -788,7 +788,8 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get article_editor_add_cover => '添加封面图';
 	@override String get article_editor_empty_error => '标题和内容均为必填项';
 	@override String get article_editor_error_generating => '生成事件失败';
-	@override String get article_editor_error_sending => '发布文章失败';
+	@override String get send_unconfirmed => '无法确认是否已发送。你的内容已保存。重试前请先检查。';
+	@override String get send_offline => '没有网络连接。你的内容已保存。重试前请先检查。';
 	@override String get article_editor_published => '文章已发布';
 	@override String get article_editor_math => '数学公式';
 	@override String get article_editor_math_preview => '预览';
@@ -2097,7 +2098,8 @@ extension on TranslationsZh {
 			'article_editor_add_cover' => '添加封面图',
 			'article_editor_empty_error' => '标题和内容均为必填项',
 			'article_editor_error_generating' => '生成事件失败',
-			'article_editor_error_sending' => '发布文章失败',
+			'send_unconfirmed' => '无法确认是否已发送。你的内容已保存。重试前请先检查。',
+			'send_offline' => '没有网络连接。你的内容已保存。重试前请先检查。',
 			'article_editor_published' => '文章已发布',
 			'article_editor_math' => '数学公式',
 			'article_editor_math_preview' => '预览',
@@ -2371,9 +2373,9 @@ extension on TranslationsZh {
 			'onboarding_override_both' => '替换我 Nostr 资料中的 NIP-05 和闪电地址',
 			'onboarding_override_desc' => ({required Object current}) => '你的资料当前使用 ${current}。取消勾选将保持资料不变——该名称仍会认领到你的账户。',
 			'onboarding_wallet_taken' => '该名称的钱包已被占用，请换一个。',
-			'onboarding_claim_failed' => '操作未成功，请重试。',
 			_ => null,
 		} ?? switch (path) {
+			'onboarding_claim_failed' => '操作未成功，请重试。',
 			'onboarding_wallet_uncertain' => '钱包可能已经创建，因此无法在此重试。清空闪电地址即可在没有钱包的情况下继续。',
 			'onboarding_wallet_unreadable' => '钱包已创建，但无法读取返回结果，请重试。',
 			'onboarding_validate' => '验证',

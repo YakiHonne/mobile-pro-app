@@ -206,6 +206,7 @@ class LocalDatabaseRepository {
   static const String _dmHistoryOldestUntil = 'dm_history_older_until';
   static const String _unsentEvents = 'unsent_events';
   static const String _unsentEventsPubkeys = 'unsent_events_pubkeys';
+  static const String _unsentEventsRelays = 'unsent_events_relays';
   static const String _appViewConfig = 'app_view_config';
   static const String _pendingPlans = 'pending_plans';
   static const String _sharedInviteCodes = 'shared_invite_codes';
@@ -1259,6 +1260,23 @@ class LocalDatabaseRepository {
         return Map<String, String>.from(jsonDecode(data));
       }
       return <String, String>{};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  /// Relays each unsent event may be retried on
+  Future<void> setUnsentEventsRelays(Map<String, List<String>> relays) async {
+    await _setPrefsData(_unsentEventsRelays, jsonEncode(relays));
+  }
+
+  Future<Map<String, List<String>>> getUnsentEventsRelays() async {
+    try {
+      final data = _getPrefsData<String>(_unsentEventsRelays) ?? '';
+      if (data.isEmpty) return {};
+      return (jsonDecode(data) as Map<String, dynamic>).map(
+        (id, urls) => MapEntry(id, List<String>.from(urls as List)),
+      );
     } catch (e) {
       return {};
     }

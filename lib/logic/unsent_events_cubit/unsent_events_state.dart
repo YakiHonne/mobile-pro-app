@@ -5,18 +5,27 @@ class UnsentEventsState extends Equatable {
   final Map<String, Event> events;
   final Map<String, String> pubkeys;
 
-  const UnsentEventsState({this.events = const {}, this.pubkeys = const {}});
+  /// Where the first attempt was allowed to go, by event id.
+  final Map<String, List<String>> relays;
+
+  const UnsentEventsState({
+    this.events = const {},
+    this.pubkeys = const {},
+    this.relays = const {},
+  });
 
   @override
-  List<Object> get props => [events, pubkeys];
+  List<Object> get props => [events, pubkeys, relays];
 
   UnsentEventsState copyWith({
     Map<String, Event>? events,
     Map<String, String>? pubkeys,
+    Map<String, List<String>>? relays,
   }) {
     return UnsentEventsState(
       events: events ?? this.events,
       pubkeys: pubkeys ?? this.pubkeys,
+      relays: relays ?? this.relays,
     );
   }
 }

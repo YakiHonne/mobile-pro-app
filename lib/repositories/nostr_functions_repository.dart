@@ -26,7 +26,6 @@ import '../models/poll_model.dart';
 import '../models/smart_widgets_components.dart';
 import '../models/video_model.dart';
 import '../utils/bot_toast_util.dart';
-import '../utils/desktop_platform.dart';
 import '../utils/utils.dart';
 
 // =============================================================================
@@ -1790,7 +1789,11 @@ class NostrFunctionsRepository {
         }
 
         timer.cancel();
-        unsentEventsCubit.addUnsentEvent(event, pubkey: destinationPubkey);
+        unsentEventsCubit.addUnsentEvent(
+          event,
+          pubkey: destinationPubkey,
+          relays: relays,
+        );
         nc.db.saveEvent(event);
         completer.complete(true);
         return;
@@ -1813,7 +1816,11 @@ class NostrFunctionsRepository {
           nc.db.saveEvent(event);
           onComplete(true);
         } else if (relyOnUnsentEvents) {
-          unsentEventsCubit.addUnsentEvent(event);
+          unsentEventsCubit.addUnsentEvent(
+            event,
+            pubkey: destinationPubkey,
+            relays: relays,
+          );
           nc.db.saveEvent(event);
         }
 
@@ -1936,7 +1943,11 @@ class NostrFunctionsRepository {
         }
 
         timer.cancel();
-        unsentEventsCubit.addUnsentEvent(event, pubkey: destinationPubkey);
+        unsentEventsCubit.addUnsentEvent(
+          event,
+          pubkey: destinationPubkey,
+          relays: relays,
+        );
 
         nc.db.saveEvent(event);
         completer.complete(true);
@@ -1958,7 +1969,11 @@ class NostrFunctionsRepository {
 
           nc.db.saveEvent(event);
         } else if (relyOnUnsentEvents) {
-          unsentEventsCubit.addUnsentEvent(event, pubkey: destinationPubkey);
+          unsentEventsCubit.addUnsentEvent(
+            event,
+            pubkey: destinationPubkey,
+            relays: relays,
+          );
           nc.db.saveEvent(event);
         }
 
@@ -2181,7 +2196,7 @@ class NostrFunctionsRepository {
       event: event,
       relays: relays,
       setProgress: !background,
-      relyOnUnsentEvents: background || !isDesktopPlatform,
+      relyOnUnsentEvents: background,
     ),
   );
 

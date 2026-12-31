@@ -34,6 +34,7 @@ import 'package:yaki_pro/views/write_note/widgets/note_toolbar.dart';
 import 'package:yaki_pro/views/write_note/widgets/scheduled_chip.dart';
 
 import 'desktop_article_editor_integration_test.dart' show FixtureSigner;
+import 'yp44_fakes.dart';
 
 final _me = 'a' * 64;
 final _other = 'b' * 64;
@@ -128,6 +129,7 @@ void main() {
         SharedPreferences.setMockInitialValues({});
         prefs = await SharedPreferences.getInstance();
         localDatabaseRepository = LocalDatabaseRepository();
+        connectivityService = FakeConnectivity();
         botUtilsLoadingProgressCubit = BotUtilsLoadingProgressCubit();
         subscriptionCubit = SubscriptionCubit();
         themeCubit = ThemeCubit();

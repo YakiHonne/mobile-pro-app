@@ -2669,8 +2669,11 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// en: 'Error generating event'
 	String get article_editor_error_generating => 'Error generating event';
 
-	/// en: 'Failed to publish article'
-	String get article_editor_error_sending => 'Failed to publish article';
+	/// en: 'We couldn't confirm it was sent. Your text is saved. Check before trying again.'
+	String get send_unconfirmed => 'We couldn\'t confirm it was sent. Your text is saved. Check before trying again.';
+
+	/// en: 'No internet connection. Your text is saved. Check before trying again.'
+	String get send_offline => 'No internet connection. Your text is saved. Check before trying again.';
 
 	/// en: 'Article published'
 	String get article_editor_published => 'Article published';
@@ -4819,7 +4822,8 @@ extension on Translations {
 			'article_editor_add_cover' => 'Add cover image',
 			'article_editor_empty_error' => 'Title and content are required',
 			'article_editor_error_generating' => 'Error generating event',
-			'article_editor_error_sending' => 'Failed to publish article',
+			'send_unconfirmed' => 'We couldn\'t confirm it was sent. Your text is saved. Check before trying again.',
+			'send_offline' => 'No internet connection. Your text is saved. Check before trying again.',
 			'article_editor_published' => 'Article published',
 			'article_editor_math' => 'Math equation',
 			'article_editor_math_preview' => 'Preview',
@@ -4966,9 +4970,9 @@ extension on Translations {
 			'updatedSuccesfuly' => 'Updated successfully',
 			'errorUpdatingData' => 'Error updating data',
 			'submitValidLud' => 'Submit a valid lightning address',
-			'textSuccesfulyCopied' => 'Text was copied successfully',
 			_ => null,
 		} ?? switch (path) {
+			'textSuccesfulyCopied' => 'Text was copied successfully',
 			'yakiUsername' => 'Yaki username',
 			'yakiNip05' => 'Yaki NIP-05',
 			'yakiNip05AlreadySet' => 'This address is already set on your Nostr profile.',

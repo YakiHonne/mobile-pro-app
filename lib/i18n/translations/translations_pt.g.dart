@@ -907,7 +907,8 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get article_editor_add_cover => 'Adicionar imagem de capa';
 	@override String get article_editor_empty_error => 'Título e conteúdo são obrigatórios';
 	@override String get article_editor_error_generating => 'Erro ao gerar evento';
-	@override String get article_editor_error_sending => 'Falha ao publicar artigo';
+	@override String get send_unconfirmed => 'Não foi possível confirmar o envio. Seu texto está salvo. Verifique antes de tentar de novo.';
+	@override String get send_offline => 'Sem conexão com a internet. Seu texto está salvo. Verifique antes de tentar de novo.';
 	@override String get article_editor_published => 'Artigo publicado';
 	@override String get article_editor_math => 'Equação matemática';
 	@override String get article_editor_math_preview => 'Prévia';
@@ -2216,7 +2217,8 @@ extension on TranslationsPt {
 			'article_editor_add_cover' => 'Adicionar imagem de capa',
 			'article_editor_empty_error' => 'Título e conteúdo são obrigatórios',
 			'article_editor_error_generating' => 'Erro ao gerar evento',
-			'article_editor_error_sending' => 'Falha ao publicar artigo',
+			'send_unconfirmed' => 'Não foi possível confirmar o envio. Seu texto está salvo. Verifique antes de tentar de novo.',
+			'send_offline' => 'Sem conexão com a internet. Seu texto está salvo. Verifique antes de tentar de novo.',
 			'article_editor_published' => 'Artigo publicado',
 			'article_editor_math' => 'Equação matemática',
 			'article_editor_math_preview' => 'Prévia',
@@ -2371,9 +2373,9 @@ extension on TranslationsPt {
 			'yakiNip05ClaimAndUse' => 'Reivindicar e usar',
 			'yakiNip05Revert' => 'Reverter alterações',
 			'linkWallet' => 'Vincular carteira',
-			'addWallet' => 'Adicionar carteira',
 			_ => null,
 		} ?? switch (path) {
+			'addWallet' => 'Adicionar carteira',
 			'createWallet' => 'Criar carteira',
 			'noWalletsLinked' => 'Nenhuma carteira vinculada ainda.',
 			'wallets' => 'Carteiras',

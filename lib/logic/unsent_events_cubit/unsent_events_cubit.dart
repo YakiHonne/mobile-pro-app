@@ -15,7 +15,11 @@ part 'unsent_events_state.dart';
 typedef UnsentEventSender =
     Future<bool> Function(Event event, List<String> relays);
 typedef UnsentEventsPersister =
-    void Function(List<String> ids, Map<String, String> pubkeys);
+    void Function(
+      List<String> ids,
+      Map<String, String> pubkeys,
+      Map<String, List<String>> relays,
+    );
 
 class UnsentEventsCubit extends Cubit<UnsentEventsState> {
   @override
@@ -27,6 +31,7 @@ class UnsentEventsCubit extends Cubit<UnsentEventsState> {
     UnsentEventSender? sender,
     UnsentEventsPersister? persister,
     Future<List<String>> Function(String pubkey)? relaysForPubkey,
+    List<String> Function(String author)? paidRelays,
     bool? initialHasConnection,
     bool? replayEnabled,
     Duration sendInterval = const Duration(milliseconds: 500),
@@ -35,6 +40,7 @@ class UnsentEventsCubit extends Cubit<UnsentEventsState> {
        _persister = persister ?? _persistToLocalDatabase,
        _relaysForPubkey =
            relaysForPubkey ?? ((p) => broadcastRelays(p, showMessage: false)),
+       _paidRelays = paidRelays ?? _ownPaidRelays,
        _sendInterval = sendInterval,
        hasConnection = initialHasConnection ?? connectivityService.isConnected,
        super(const UnsentEventsState());
@@ -42,6 +48,7 @@ class UnsentEventsCubit extends Cubit<UnsentEventsState> {
   final UnsentEventSender _sender;
   final UnsentEventsPersister _persister;
   final Future<List<String>> Function(String pubkey) _relaysForPubkey;
+  final List<String> Function(String author) _paidRelays;
   final Duration _sendInterval;
   final bool _replayEnabled;
 
@@ -61,9 +68,39 @@ class UnsentEventsCubit extends Cubit<UnsentEventsState> {
   static void _persistToLocalDatabase(
     List<String> ids,
     Map<String, String> pubkeys,
+    Map<String, List<String>> relays,
   ) {
+    localDatabaseRepository.setUnsentEventsRelays(relays);
     localDatabaseRepository.setUnsentEvents(ids);
     localDatabaseRepository.setUnsentEventsPubkeys(pubkeys);
+  }
+
+  static List<String> _ownPaidRelays(String author) {
+    if (currentUserRelayList.pubkey != author) return [];
+    final infos = relayInfoCubit.state.relayInfos;
+    return currentUserRelayList.urls
+        .where((url) => infos[url]?.nips.contains('63') == true)
+        .toList();
+  }
+
+  static bool _isPaid(Event event) =>
+      event.tags.any((tag) => tag.isNotEmpty && tag.first == kNip63Tag);
+
+  /// Null when the event must wait: an empty list means every connected relay,
+  /// which a paid text must never reach.
+  Future<List<String>?> _retryRelays(Event event) async {
+    final allowed = state.relays[event.id];
+    if (_isPaid(event)) {
+      // Events queued by older versions have no saved relays.
+      final relays = allowed ?? _paidRelays(event.pubkey);
+      return relays.isEmpty ? null : relays;
+    }
+    if (allowed != null) return allowed;
+
+    final p = state.pubkeys[event.id];
+    if (p == null) return [];
+    final relays = await _relaysForPubkey(p);
+    return relays.isNotEmpty ? relays : event.seenOn;
   }
 
   Future<void> init() async {
@@ -88,10 +125,15 @@ class UnsentEventsCubit extends Cubit<UnsentEventsState> {
   Future<void> loadUnsentEvents() async {
     final ids = (await localDatabaseRepository.getUnsentEvents()).toSet();
     final pubkeys = await localDatabaseRepository.getUnsentEventsPubkeys();
+    final relays = await localDatabaseRepository.getUnsentEventsRelays();
 
     final events = await nc.db.loadEvents(f: Filter(ids: ids.toList()));
 
-    _emitNewState(events: {for (final e in events) e.id: e}, pubkeys: pubkeys);
+    _emitNewState(
+      events: {for (final e in events) e.id: e},
+      pubkeys: pubkeys,
+      relays: relays,
+    );
   }
 
   Future<void> processUnsentEvents({bool checkRelays = false}) async {
@@ -118,19 +160,11 @@ class UnsentEventsCubit extends Cubit<UnsentEventsState> {
           }
 
           final id = event.id;
-          List<String> relays = [];
+          // Sent or cleared by a logout since the loop started.
+          if (!state.events.containsKey(id)) continue;
 
-          final p = state.pubkeys[event.id];
-
-          if (p != null) {
-            final rs = await _relaysForPubkey(p);
-
-            relays = rs.isNotEmpty
-                ? rs
-                : event.seenOn.isNotEmpty
-                ? event.seenOn
-                : [];
-          }
+          final relays = await _retryRelays(event);
+          if (relays == null) continue;
 
           try {
             final sent = await _sender(event, relays);
@@ -155,7 +189,11 @@ class UnsentEventsCubit extends Cubit<UnsentEventsState> {
     }
   }
 
-  void addUnsentEvent(Event event, {String? pubkey}) {
+  void addUnsentEvent(
+    Event event, {
+    String? pubkey,
+    required List<String> relays,
+  }) {
     final events = Map<String, Event>.from(state.events);
     events[event.id] = event;
     final pubkeys = Map<String, String>.from(state.pubkeys);
@@ -163,7 +201,11 @@ class UnsentEventsCubit extends Cubit<UnsentEventsState> {
       pubkeys[event.id] = pubkey;
     }
 
-    _emitNewState(events: events, pubkeys: pubkeys);
+    _emitNewState(
+      events: events,
+      pubkeys: pubkeys,
+      relays: {...state.relays, event.id: List.of(relays)},
+    );
     updateUnsentEvents();
 
     // Trigger processing immediately if we have connection
@@ -180,13 +222,14 @@ class UnsentEventsCubit extends Cubit<UnsentEventsState> {
     final events = Map<String, Event>.from(state.events);
     events.remove(eventId);
     final pubkeys = Map<String, String>.from(state.pubkeys)..remove(eventId);
+    final relays = {...state.relays}..remove(eventId);
 
-    _emitNewState(events: events, pubkeys: pubkeys);
+    _emitNewState(events: events, pubkeys: pubkeys, relays: relays);
     updateUnsentEvents();
   }
 
   void clearUnsentEvents() {
-    _emitNewState(events: {}, pubkeys: {});
+    _emitNewState(events: {}, pubkeys: {}, relays: {});
     updateUnsentEvents();
   }
 
@@ -206,14 +249,15 @@ class UnsentEventsCubit extends Cubit<UnsentEventsState> {
   void _emitNewState({
     Map<String, Event>? events,
     Map<String, String>? pubkeys,
+    Map<String, List<String>>? relays,
   }) {
     if (!isClosed) {
-      emit(state.copyWith(events: events, pubkeys: pubkeys));
+      emit(state.copyWith(events: events, pubkeys: pubkeys, relays: relays));
     }
   }
 
   void updateUnsentEvents() {
-    _persister(state.events.keys.toList(), state.pubkeys);
+    _persister(state.events.keys.toList(), state.pubkeys, state.relays);
   }
 
   @override

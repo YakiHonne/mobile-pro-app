@@ -23,6 +23,7 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
     required bool isQuote,
     this.sendEvent,
     this.scheduleEvent,
+    this.scheduler,
     this.resolveRelays,
     @visibleForTesting bool? isDesktop,
   }) : _isDesktop = isDesktop ?? isDesktopPlatform,
@@ -40,6 +41,8 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
   // Injectable transports keep workflow tests offline.
   final Future<bool> Function(Event, List<String>)? sendEvent;
   final Future<bool> Function(Event, List<String>, EventSigner)? scheduleEvent;
+  final Future<ScheduleDvmResult> Function(Event, List<String>, EventSigner)?
+  scheduler;
   final Future<List<String>> Function(String)? resolveRelays;
   final bool _isDesktop;
 
@@ -260,7 +263,8 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
       return;
     }
 
-    final bool isSuccessful;
+    final wasOffline = !_isDesktop && !connectivityService.isConnected;
+    final bool? isSuccessful;
 
     try {
       if (scheduled != null) {
@@ -279,15 +283,12 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
                   event: event,
                   relays: relays,
                   setProgress: true,
-                  relyOnUnsentEvents: !_isDesktop,
-                  destinationPubkey: pubkey,
+                  relyOnUnsentEvents: false,
                 ));
       }
     } catch (_) {
       if (isCurrent()) {
-        BotToastUtils.showError(
-          _isDesktop ? t.desktopSendUnconfirmed : t.note_editor_error_sending,
-        );
+        _showNotSent(wasOffline);
       }
       if (!_isDesktop) rethrow;
       return;
@@ -295,6 +296,10 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
 
     if (!isCurrent()) return;
     lg.i(isSuccessful);
+    if (isSuccessful == null) {
+      BotToastUtils.showError(t.note_editor_error_sending);
+      return;
+    }
     if (isSuccessful) {
       BotToastUtils.showSuccess(
         _isDesktop
@@ -307,13 +312,20 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
       if (_isDesktop && scheduled != null) return;
       onSuccess?.call(event);
     } else {
-      BotToastUtils.showError(
-        _isDesktop ? t.desktopSendUnconfirmed : t.note_editor_error_sending,
-      );
+      _showNotSent(wasOffline);
     }
   }
 
-  Future<bool> submitEventScheduled({
+  void _showNotSent(bool wasOffline) => BotToastUtils.showError(
+    _isDesktop
+        ? t.desktopSendUnconfirmed
+        : wasOffline
+        ? t.send_offline
+        : t.send_unconfirmed,
+  );
+
+  /// Null when nothing was sent.
+  Future<bool?> submitEventScheduled({
     required Event event,
     required List<String> relays,
     required EventSigner signer,
@@ -321,17 +333,19 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
   }) async {
     if (!isCurrent()) return false;
 
-    final result = await NostrFunctionsRepository.scheduleDvm.schedule(
-      signer: signer,
-      event: event,
-      relays: relays,
-    );
+    final result =
+        await (scheduler?.call(event, relays, signer) ??
+            NostrFunctionsRepository.scheduleDvm.schedule(
+              signer: signer,
+              event: event,
+              relays: relays,
+            ));
 
     if (!isCurrent()) return false;
 
     if (result.status == ScheduleDvmStatus.unavailable ||
         result.status == ScheduleDvmStatus.signingFailed) {
-      BotToastUtils.showError(t.note_editor_error_sending);
+      return null;
     }
 
     return result.isSuccess;

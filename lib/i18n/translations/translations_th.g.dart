@@ -907,7 +907,8 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get article_editor_add_cover => 'เพิ่มรูปภาพหน้าปก';
 	@override String get article_editor_empty_error => 'ต้องระบุชื่อเรื่องและเนื้อหา';
 	@override String get article_editor_error_generating => 'เกิดข้อผิดพลาดในการสร้างเหตุการณ์';
-	@override String get article_editor_error_sending => 'ไม่สามารถเผยแพร่บทความได้';
+	@override String get send_unconfirmed => 'ยืนยันการส่งไม่ได้ ข้อความของคุณถูกบันทึกไว้แล้ว โปรดตรวจสอบก่อนลองอีกครั้ง';
+	@override String get send_offline => 'ไม่มีการเชื่อมต่ออินเทอร์เน็ต ข้อความของคุณถูกบันทึกไว้แล้ว โปรดตรวจสอบก่อนลองอีกครั้ง';
 	@override String get article_editor_published => 'เผยแพร่บทความแล้ว';
 	@override String get article_editor_math => 'สมการคณิตศาสตร์';
 	@override String get article_editor_math_preview => 'ตัวอย่าง';
@@ -2216,7 +2217,8 @@ extension on TranslationsTh {
 			'article_editor_add_cover' => 'เพิ่มรูปภาพหน้าปก',
 			'article_editor_empty_error' => 'ต้องระบุชื่อเรื่องและเนื้อหา',
 			'article_editor_error_generating' => 'เกิดข้อผิดพลาดในการสร้างเหตุการณ์',
-			'article_editor_error_sending' => 'ไม่สามารถเผยแพร่บทความได้',
+			'send_unconfirmed' => 'ยืนยันการส่งไม่ได้ ข้อความของคุณถูกบันทึกไว้แล้ว โปรดตรวจสอบก่อนลองอีกครั้ง',
+			'send_offline' => 'ไม่มีการเชื่อมต่ออินเทอร์เน็ต ข้อความของคุณถูกบันทึกไว้แล้ว โปรดตรวจสอบก่อนลองอีกครั้ง',
 			'article_editor_published' => 'เผยแพร่บทความแล้ว',
 			'article_editor_math' => 'สมการคณิตศาสตร์',
 			'article_editor_math_preview' => 'ตัวอย่าง',
@@ -2371,9 +2373,9 @@ extension on TranslationsTh {
 			'yakiNip05ClaimAndUse' => 'จองและใช้งาน',
 			'yakiNip05Revert' => 'ย้อนกลับการเปลี่ยนแปลง',
 			'linkWallet' => 'เชื่อมโยงกระเป๋าเงิน',
-			'addWallet' => 'เพิ่มกระเป๋าเงิน',
 			_ => null,
 		} ?? switch (path) {
+			'addWallet' => 'เพิ่มกระเป๋าเงิน',
 			'createWallet' => 'สร้างกระเป๋าเงิน',
 			'noWalletsLinked' => 'ยังไม่มีกระเป๋าเงินที่เชื่อมโยง',
 			'wallets' => 'กระเป๋าเงิน',

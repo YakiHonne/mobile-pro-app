@@ -788,7 +788,8 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get article_editor_add_cover => 'Añadir imagen de portada';
 	@override String get article_editor_empty_error => 'El título y el contenido son obligatorios';
 	@override String get article_editor_error_generating => 'Error al generar el evento';
-	@override String get article_editor_error_sending => 'No se pudo publicar el artículo';
+	@override String get send_unconfirmed => 'No pudimos confirmar el envío. Tu texto está guardado. Compruébalo antes de volver a intentarlo.';
+	@override String get send_offline => 'Sin conexión a internet. Tu texto está guardado. Compruébalo antes de volver a intentarlo.';
 	@override String get article_editor_published => 'Artículo publicado';
 	@override String get article_editor_math => 'Ecuación matemática';
 	@override String get article_editor_math_preview => 'Vista previa';
@@ -2097,7 +2098,8 @@ extension on TranslationsEs {
 			'article_editor_add_cover' => 'Añadir imagen de portada',
 			'article_editor_empty_error' => 'El título y el contenido son obligatorios',
 			'article_editor_error_generating' => 'Error al generar el evento',
-			'article_editor_error_sending' => 'No se pudo publicar el artículo',
+			'send_unconfirmed' => 'No pudimos confirmar el envío. Tu texto está guardado. Compruébalo antes de volver a intentarlo.',
+			'send_offline' => 'Sin conexión a internet. Tu texto está guardado. Compruébalo antes de volver a intentarlo.',
 			'article_editor_published' => 'Artículo publicado',
 			'article_editor_math' => 'Ecuación matemática',
 			'article_editor_math_preview' => 'Vista previa',
@@ -2371,9 +2373,9 @@ extension on TranslationsEs {
 			'onboarding_override_both' => 'Reemplazar las direcciones NIP-05 y Lightning de mi perfil de Nostr',
 			'onboarding_override_desc' => ({required Object current}) => 'Tu perfil usa actualmente ${current}. Si lo desmarcas, tu perfil se mantiene como está: el nombre sigue reclamado en tu cuenta.',
 			'onboarding_wallet_taken' => 'Ese nombre ya está ocupado para una cartera. Prueba con otro.',
-			'onboarding_claim_failed' => 'No se ha podido completar. Inténtalo de nuevo.',
 			_ => null,
 		} ?? switch (path) {
+			'onboarding_claim_failed' => 'No se ha podido completar. Inténtalo de nuevo.',
 			'onboarding_wallet_uncertain' => 'Es posible que la cartera ya se haya creado, así que no se puede volver a intentar aquí. Borra la dirección Lightning para continuar sin ella.',
 			'onboarding_wallet_unreadable' => 'La cartera se configuró, pero no se pudo leer la respuesta. Inténtalo de nuevo.',
 			'onboarding_validate' => 'Validar',

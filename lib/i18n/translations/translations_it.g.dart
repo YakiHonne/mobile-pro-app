@@ -907,7 +907,8 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get article_editor_add_cover => 'Aggiungi immagine di copertina';
 	@override String get article_editor_empty_error => 'Titolo e contenuto sono obbligatori';
 	@override String get article_editor_error_generating => 'Errore nella generazione dell\'evento';
-	@override String get article_editor_error_sending => 'Impossibile pubblicare l\'articolo';
+	@override String get send_unconfirmed => 'Non siamo riusciti a confermare l\'invio. Il tuo testo è salvato. Controlla prima di riprovare.';
+	@override String get send_offline => 'Nessuna connessione a internet. Il tuo testo è salvato. Controlla prima di riprovare.';
 	@override String get article_editor_published => 'Articolo pubblicato';
 	@override String get article_editor_math => 'Equazione matematica';
 	@override String get article_editor_math_preview => 'Anteprima';
@@ -2216,7 +2217,8 @@ extension on TranslationsIt {
 			'article_editor_add_cover' => 'Aggiungi immagine di copertina',
 			'article_editor_empty_error' => 'Titolo e contenuto sono obbligatori',
 			'article_editor_error_generating' => 'Errore nella generazione dell\'evento',
-			'article_editor_error_sending' => 'Impossibile pubblicare l\'articolo',
+			'send_unconfirmed' => 'Non siamo riusciti a confermare l\'invio. Il tuo testo è salvato. Controlla prima di riprovare.',
+			'send_offline' => 'Nessuna connessione a internet. Il tuo testo è salvato. Controlla prima di riprovare.',
 			'article_editor_published' => 'Articolo pubblicato',
 			'article_editor_math' => 'Equazione matematica',
 			'article_editor_math_preview' => 'Anteprima',
@@ -2371,9 +2373,9 @@ extension on TranslationsIt {
 			'yakiNip05ClaimAndUse' => 'Rivendica e usa',
 			'yakiNip05Revert' => 'Annulla le modifiche',
 			'linkWallet' => 'Collega portafoglio',
-			'addWallet' => 'Aggiungi portafoglio',
 			_ => null,
 		} ?? switch (path) {
+			'addWallet' => 'Aggiungi portafoglio',
 			'createWallet' => 'Crea portafoglio',
 			'noWalletsLinked' => 'Ancora nessun portafoglio collegato.',
 			'wallets' => 'Portafogli',

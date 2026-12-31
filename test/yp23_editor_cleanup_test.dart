@@ -18,6 +18,7 @@ import 'package:yaki_pro/routes/navigator.dart';
 
 import 'desktop_note_draft_workflow_test.dart'
     show FixtureNoteSigner, NoteDraftFixture;
+import 'yp44_fakes.dart';
 
 class _Drafts extends NoteDraftFixture {
   _Drafts(super.owner);
@@ -44,6 +45,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
     localDatabaseRepository = LocalDatabaseRepository();
+    connectivityService = FakeConnectivity();
     botUtilsLoadingProgressCubit = BotUtilsLoadingProgressCubit();
     themeCubit = ThemeCubit();
     addTearDown(() => currentSigner = null);
@@ -131,7 +133,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(error, isStateError);
-    expect(find.text(t.note_editor_error_sending), findsOneWidget);
+    expect(find.text(t.send_unconfirmed), findsOneWidget);
     await finish(tester);
   });
 }
