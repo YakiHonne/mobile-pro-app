@@ -391,6 +391,7 @@
   "content_delete_article_desc": "Questo pubblicherà un evento di eliminazione. L'articolo potrebbe comunque apparire su alcuni relay.",
   "content_delete_draft_desc": "Questo pubblicherà un evento di eliminazione. La bozza potrebbe comunque apparire su alcuni relay.",
   "article_editor_delete_draft_desc": "Questo pubblicherà un evento di eliminazione e cancellerà il contenuto dell'articolo, la discussione con l'IA e il feedback del Secondo Lettore per questa bozza. La bozza potrebbe comunque apparire su alcuni relay.",
+  "article_editor_discard_changes_desc": "Le modifiche non salvate, la discussione con l'IA e il feedback del Secondo Lettore verranno cancellati. L'articolo tornerà all'ultima versione salvata.",
   "content_note_deleted": "Nota eliminata",
   "content_article_deleted": "Articolo eliminato",
   "content_draft_deleted": "Bozza eliminata",

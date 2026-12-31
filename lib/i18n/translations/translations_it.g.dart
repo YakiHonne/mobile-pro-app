@@ -431,6 +431,7 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get content_delete_article_desc => 'Questo pubblicherà un evento di eliminazione. L\'articolo potrebbe comunque apparire su alcuni relay.';
 	@override String get content_delete_draft_desc => 'Questo pubblicherà un evento di eliminazione. La bozza potrebbe comunque apparire su alcuni relay.';
 	@override String get article_editor_delete_draft_desc => 'Questo pubblicherà un evento di eliminazione e cancellerà il contenuto dell\'articolo, la discussione con l\'IA e il feedback del Secondo Lettore per questa bozza. La bozza potrebbe comunque apparire su alcuni relay.';
+	@override String get article_editor_discard_changes_desc => 'Le modifiche non salvate, la discussione con l\'IA e il feedback del Secondo Lettore verranno cancellati. L\'articolo tornerà all\'ultima versione salvata.';
 	@override String get content_note_deleted => 'Nota eliminata';
 	@override String get content_article_deleted => 'Articolo eliminato';
 	@override String get content_draft_deleted => 'Bozza eliminata';
@@ -1737,6 +1738,7 @@ extension on TranslationsIt {
 			'content_delete_article_desc' => 'Questo pubblicherà un evento di eliminazione. L\'articolo potrebbe comunque apparire su alcuni relay.',
 			'content_delete_draft_desc' => 'Questo pubblicherà un evento di eliminazione. La bozza potrebbe comunque apparire su alcuni relay.',
 			'article_editor_delete_draft_desc' => 'Questo pubblicherà un evento di eliminazione e cancellerà il contenuto dell\'articolo, la discussione con l\'IA e il feedback del Secondo Lettore per questa bozza. La bozza potrebbe comunque apparire su alcuni relay.',
+			'article_editor_discard_changes_desc' => 'Le modifiche non salvate, la discussione con l\'IA e il feedback del Secondo Lettore verranno cancellati. L\'articolo tornerà all\'ultima versione salvata.',
 			'content_note_deleted' => 'Nota eliminata',
 			'content_article_deleted' => 'Articolo eliminato',
 			'content_draft_deleted' => 'Bozza eliminata',
@@ -1856,9 +1858,9 @@ extension on TranslationsIt {
 			'media_hash_copied' => 'Hash copiato',
 			'media_download_success' => 'Salvato nella galleria',
 			'media_download_failed' => 'Download non riuscito',
-			'media_encryption_failed' => 'Impossibile firmare la richiesta',
 			_ => null,
 		} ?? switch (path) {
+			'media_encryption_failed' => 'Impossibile firmare la richiesta',
 			'media_meta_type' => 'Tipo',
 			'media_meta_hash' => 'Hash',
 			'media_meta_date' => 'Data',
@@ -2370,9 +2372,9 @@ extension on TranslationsIt {
 			'yakiNip05Revert' => 'Annulla le modifiche',
 			'linkWallet' => 'Collega portafoglio',
 			'addWallet' => 'Aggiungi portafoglio',
-			'createWallet' => 'Crea portafoglio',
 			_ => null,
 		} ?? switch (path) {
+			'createWallet' => 'Crea portafoglio',
 			'noWalletsLinked' => 'Ancora nessun portafoglio collegato.',
 			'wallets' => 'Portafogli',
 			'walletLinked' => 'Indirizzo Lightning aggiornato sul tuo profilo',

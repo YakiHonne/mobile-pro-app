@@ -369,6 +369,7 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get content_delete_article_desc => 'Un événement de suppression sera publié. L\'article peut rester visible sur certains relais.';
 	@override String get content_delete_draft_desc => 'Un événement de suppression sera publié. Le brouillon peut rester visible sur certains relais.';
 	@override String get article_editor_delete_draft_desc => 'Un événement de suppression sera publié, et le contenu de l\'article, la discussion avec l\'IA et les retours de Second Reader pour ce brouillon seront effacés. Le brouillon peut rester visible sur certains relais.';
+	@override String get article_editor_discard_changes_desc => 'Vos modifications non enregistrées, la discussion avec l\'IA et les retours de Second Reader seront effacés. L\'article reviendra à sa dernière version enregistrée.';
 	@override String get content_note_deleted => 'Note supprimée';
 	@override String get content_article_deleted => 'Article supprimé';
 	@override String get content_draft_deleted => 'Brouillon supprimé';
@@ -1675,6 +1676,7 @@ extension on TranslationsFr {
 			'content_delete_article_desc' => 'Un événement de suppression sera publié. L\'article peut rester visible sur certains relais.',
 			'content_delete_draft_desc' => 'Un événement de suppression sera publié. Le brouillon peut rester visible sur certains relais.',
 			'article_editor_delete_draft_desc' => 'Un événement de suppression sera publié, et le contenu de l\'article, la discussion avec l\'IA et les retours de Second Reader pour ce brouillon seront effacés. Le brouillon peut rester visible sur certains relais.',
+			'article_editor_discard_changes_desc' => 'Vos modifications non enregistrées, la discussion avec l\'IA et les retours de Second Reader seront effacés. L\'article reviendra à sa dernière version enregistrée.',
 			'content_note_deleted' => 'Note supprimée',
 			'content_article_deleted' => 'Article supprimé',
 			'content_draft_deleted' => 'Brouillon supprimé',
@@ -1856,9 +1858,9 @@ extension on TranslationsFr {
 			'sub_change_label' => 'Modifier',
 			'sub_takes_effect' => 'Prend effet le',
 			'sub_scheduled_on' => 'Programmé le',
-			'sub_cancel_change' => 'Annuler ce changement',
 			_ => null,
 		} ?? switch (path) {
+			'sub_cancel_change' => 'Annuler ce changement',
 			'sub_cancel_change_success' => 'Changement d\'offre en attente annulé.',
 			'sub_change_success' => 'Changement d\'offre programmé pour le prochain cycle.',
 			'sub_manage_plans' => 'Gérer les offres',
@@ -2370,9 +2372,9 @@ extension on TranslationsFr {
 			'onboarding_override_desc' => ({required Object current}) => 'Votre profil utilise actuellement ${current}. Si vous décochez, votre profil reste inchangé — le nom est tout de même réservé sur votre compte.',
 			'onboarding_wallet_taken' => 'Ce nom est déjà pris pour un portefeuille. Essayez-en un autre.',
 			'onboarding_claim_failed' => 'Cela n\'a pas fonctionné. Réessayez.',
-			'onboarding_wallet_uncertain' => 'Le portefeuille a peut-être déjà été créé, vous ne pouvez donc pas réessayer ici. Effacez l\'adresse Lightning pour continuer sans.',
 			_ => null,
 		} ?? switch (path) {
+			'onboarding_wallet_uncertain' => 'Le portefeuille a peut-être déjà été créé, vous ne pouvez donc pas réessayer ici. Effacez l\'adresse Lightning pour continuer sans.',
 			'onboarding_wallet_unreadable' => 'Le portefeuille a été créé mais la réponse n\'a pas pu être lue. Réessayez.',
 			'onboarding_validate' => 'Valider',
 			'onboarding_status_available' => 'Disponible',

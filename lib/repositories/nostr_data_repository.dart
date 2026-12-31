@@ -55,7 +55,6 @@ class NostrDataRepository {
   // Current state
   Metadata currentMetadata = Metadata.empty();
   UserDrafts? userDrafts;
-  Timer? draftTimer;
   late final AccountDraftCoordinator _desktopDrafts =
       _desktopDraftCoordinator ??
       AccountDraftCoordinator(
@@ -84,6 +83,12 @@ class NostrDataRepository {
   final currentSignerController = StreamController<EventSigner?>.broadcast();
 
   final userDraftChangesController = StreamController<bool?>.broadcast();
+
+  /// A saved draft that was just published, so an editor reopened on the same
+  /// text while it was sending can drop it instead of offering it again.
+  /// Sync: the editor that published must hear it while still marked as sending.
+  final publishedDraftController =
+      StreamController<({String key, String draft})>.broadcast(sync: true);
   final interestsController = StreamController<List<String>>.broadcast();
   final refreshSelfArticlesController = StreamController<bool>.broadcast();
   final homeViewController = StreamController<bool>.broadcast();
@@ -302,57 +307,27 @@ class NostrDataRepository {
   // =============================================================================
 
   Future<void> setCurrentUserDraft() async {
-    if (isDesktopPlatform) {
-      final pubkey = canSign() ? currentSigner!.getPublicKey() : null;
-      if (pubkey == _desktopDrafts.account && pubkey != null) return;
-      userDrafts = null;
-      final result = await _desktopDrafts.select(pubkey);
-      if (result != null &&
-          _desktopDrafts.account == pubkey &&
-          currentSigner?.getPublicKey() == pubkey) {
-        userDrafts = result;
-      }
-      return;
-    }
-    if (canSign()) {
-      final pubkey = currentSigner!.getPublicKey();
-      final ud = await nc.db.loadUserDrafts(pubkey);
-
-      if (ud != null) {
-        userDrafts = ud;
-      } else {
-        userDrafts = UserDrafts(
-          pubkey: pubkey,
-          articleDraft: '',
-          noteDraft: '',
-          replies: {},
-          smartWidgetsDraft: {},
-        );
-
-        nc.db.saveUserDrafts(userDrafts!);
-      }
-    } else {
-      userDrafts = null;
+    final pubkey = canSign() ? currentSigner!.getPublicKey() : null;
+    if (pubkey == _desktopDrafts.account && pubkey != null) return;
+    userDrafts = null;
+    final result = await _desktopDrafts.select(pubkey);
+    if (result != null &&
+        _desktopDrafts.account == pubkey &&
+        currentSigner?.getPublicKey() == pubkey) {
+      userDrafts = result;
     }
   }
 
   void saveUserDraft() {
-    if (isDesktopPlatform) {
-      final draft = userDrafts;
-      if (draft == null || currentSigner?.getPublicKey() != draft.pubkey) {
-        throw StateError('Draft account is unavailable');
-      }
-      _desktopDrafts.schedule(draft);
-      return;
+    final draft = userDrafts;
+    if (draft == null || currentSigner?.getPublicKey() != draft.pubkey) {
+      throw StateError('Draft account is unavailable');
     }
-    if (draftTimer != null) {
-      draftTimer!.cancel();
-    }
-
-    draftTimer = Timer(const Duration(milliseconds: 500), () async {
-      nc.db.saveUserDrafts(userDrafts!);
-    });
+    _desktopDrafts.schedule(draft);
   }
+
+  /// Writes a waiting draft change now, before the app can be closed.
+  void flushUserDraft() => _desktopDrafts.flushPending();
 
   // Smart widget draft methods
   void saveSmartWidgetDraft({required SWAutoSaveModel swsm}) {
@@ -370,11 +345,6 @@ class NostrDataRepository {
   void saveArticleDraft({required String article}) {
     userDrafts!.articleDraft = article;
     userDraftChangesController.sink.add(true);
-    saveUserDraft();
-  }
-
-  void deleteArticleDraft() {
-    userDrafts!.articleDraft = '';
     saveUserDraft();
   }
 

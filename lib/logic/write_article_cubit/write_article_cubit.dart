@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -42,6 +44,9 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
     _editorSigner = currentSigner;
     _draftRepository = nostrRepository;
     _initAutoSave();
+    _publishedSub = nostrRepository.publishedDraftController.stream.listen(
+      _dropPublished,
+    );
   }
 
   final Article? article;
@@ -51,6 +56,11 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
   final Future<bool> Function(String eventId)? deleteDraftEvent;
   final bool _isDesktop;
   String? _draftAtClose;
+  int _publishedAt = 0;
+
+  /// The editor holds typing it has not passed to [setContent] yet.
+  bool hasUnsavedTyping = false;
+  late final StreamSubscription<({String key, String draft})> _publishedSub;
   late ArticleAutoSaveModel _autoSave;
   late final int _draftGeneration;
   late final String? _draftOwner;
@@ -83,27 +93,79 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
 
   @override
   Future<void> close() {
-    if (!isClosed) _draftAtClose = nostrRepository.userDrafts?.articleDraft;
+    if (!isClosed) _draftAtClose = _savedDraft;
+    _publishedSub.cancel();
     return super.close();
   }
 
-  void _initAutoSave() {
+  // Unfinished changes to an existing article are kept beside the note drafts,
+  // so the one draft of a new article is left alone.
+  late final String? _editKey = article == null
+      ? null
+      : 'yaki.article.edit.v1:${article!.isDraft ? EventKind.LONG_FORM_DRAFT : EventKind.LONG_FORM}:${article!.identifier}';
+
+  String? get _savedDraft {
     final drafts = nostrRepository.userDrafts;
-    if (article == null && drafts != null && drafts.articleDraft.isNotEmpty) {
-      _loadDraft(drafts.articleDraft);
-    } else {
-      _autoSave = ArticleAutoSaveModel(
-        content: article?.content ?? '',
-        title: article?.title ?? '',
-        description: article?.summary ?? '',
-        isSensitive: article?.isSensitive ?? false,
-        tags: article?.hashTags ?? [],
+    return _editKey == null ? drafts?.articleDraft : drafts?.replies[_editKey];
+  }
+
+  void _writeDraft(String draft) {
+    final key = _editKey;
+    if (key == null) {
+      nostrRepository.saveArticleDraft(article: draft);
+    } else if (draft.isNotEmpty) {
+      nostrRepository.saveNoteReply(
+        note: jsonEncode({
+          // At least as new as the version it changes, also with a slow clock.
+          'savedAt': [
+            currentUnixTimestampSeconds(),
+            article!.createdAt.toSecondsSinceEpoch(),
+            _publishedAt,
+          ].reduce(max),
+          'article': draft,
+        }),
+        replyId: key,
       );
+    } else if (_savedDraft != null) {
+      nostrRepository.deleteNoteReplyDraft(id: key);
+    }
+  }
+
+  ArticleAutoSaveModel get _original => ArticleAutoSaveModel(
+    content: article?.content ?? '',
+    title: article?.title ?? '',
+    description: article?.summary ?? '',
+    isSensitive: article?.isSensitive ?? false,
+    isPremium: article?.isPremium ?? false,
+    tags: article?.hashTags ?? [],
+  );
+
+  void _initAutoSave() {
+    _autoSave = _original;
+    final saved = _savedDraft;
+    if (saved == null || saved.isEmpty) return;
+    if (article == null) {
+      _loadDraft(saved);
+      return;
+    }
+    try {
+      final edit = jsonDecode(saved) as Map<String, dynamic>;
+      // A version saved elsewhere since then is newer than these changes.
+      if (article!.createdAt.toSecondsSinceEpoch() <=
+          (edit['savedAt'] as int)) {
+        _loadDraft(edit['article'] as String);
+      }
+    } catch (_) {
+      lg.w('Unreadable article changes were ignored');
     }
   }
 
   void _loadDraft(String json) {
-    _autoSave = ArticleAutoSaveModel.fromJson(json);
+    final saved = ArticleAutoSaveModel.fromJson(json);
+    // An article made paid elsewhere must not turn public again by itself.
+    _autoSave = saved.copyWith(
+      isPremium: saved.isPremium || (article?.isPremium ?? false),
+    );
     if (!isClosed) {
       emit(
         state.copyWith(
@@ -111,6 +173,7 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
           content: _autoSave.content,
           excerpt: _autoSave.description,
           isSensitive: _autoSave.isSensitive,
+          isPremium: _autoSave.isPremium,
           keywords: _autoSave.tags.toSet(),
         ),
       );
@@ -121,14 +184,15 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
     if (!_canChangeDraft) return;
     final isEmpty =
         _autoSave.title.trim().isEmpty && _autoSave.content.trim().isEmpty;
-    final draft = isEmpty ? '' : _autoSave.toJson();
+    final json = _autoSave.toJson();
+    final isUnchanged = article != null && json == _original.toJson();
+    final draft = isEmpty || isUnchanged ? '' : json;
     // The editor writes its text once more while closing; what was already
     // published must not come back as a draft.
-    if (draft == _publishedAutoSave &&
-        (nostrRepository.userDrafts?.articleDraft ?? '').isEmpty) {
+    if (draft == _publishedAutoSave && (_savedDraft ?? '').isEmpty) {
       return;
     }
-    nostrRepository.saveArticleDraft(article: draft);
+    _writeDraft(draft);
   }
 
   // ── State mutations ──────────────────────────────────────────────────────
@@ -141,6 +205,7 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
   }
 
   void setContent(String content) {
+    hasUnsavedTyping = false;
     if (isClosed) return;
     emit(state.copyWith(content: content));
     _autoSave = _autoSave.copyWith(content: content);
@@ -169,10 +234,11 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
     _persistAutoSave();
   }
 
-  // ponytail: not autosaved, unlike isSensitive; persist it if users lose the
-  // toggle across drafts often enough to complain.
   void togglePremium() {
-    if (!isClosed) emit(state.copyWith(isPremium: !state.isPremium));
+    if (isClosed) return;
+    emit(state.copyWith(isPremium: !state.isPremium));
+    _autoSave = _autoSave.copyWith(isPremium: state.isPremium);
+    _persistAutoSave();
   }
 
   void addKeyword(String keyword) {
@@ -200,27 +266,42 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
 
   void deleteDraft() {
     if (!_canChangeDraft) return;
-    nostrRepository.deleteArticleDraft();
-    _autoSave = ArticleAutoSaveModel(
-      content: '',
-      title: '',
-      description: '',
-      isSensitive: false,
-      tags: [],
-    );
-    if (!isClosed) {
-      emit(
-        state.copyWith(
-          title: '',
-          content: '',
-          excerpt: '',
-          isSensitive: false,
-          keywords: {},
-        ),
-      );
-    }
+    _writeDraft('');
+    nostrRepository.flushUserDraft();
+    _resetToOriginal();
     BotToastUtils.showSuccess(t.article_editor_draft_deleted);
   }
+
+  void _resetToOriginal() {
+    _autoSave = _original;
+    if (isClosed) return;
+    emit(
+      state.copyWith(
+        title: _autoSave.title,
+        content: _autoSave.content,
+        imageLink: article?.image ?? '',
+        excerpt: _autoSave.description,
+        isSensitive: _autoSave.isSensitive,
+        isPremium: _autoSave.isPremium,
+        keywords: _autoSave.tags.toSet(),
+      ),
+    );
+  }
+
+  // An existing article stays: publishing it again replaces it.
+  void _dropPublished(({String key, String draft}) published) {
+    if (article != null ||
+        _isPublishing ||
+        hasUnsavedTyping ||
+        !_canChangeDraft ||
+        published.key != _newArticleKey ||
+        published.draft != _autoSave.toJson()) {
+      return;
+    }
+    _resetToOriginal();
+  }
+
+  static const _newArticleKey = 'article';
 
   // ── Publish ──────────────────────────────────────────────────────────────
 
@@ -297,9 +378,7 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
 
       final content = state.content;
       // Once closed, the saved draft may already belong to a reopened editor.
-      final sentDraft = isClosed
-          ? _draftAtClose
-          : nostrRepository.userDrafts?.articleDraft;
+      final sentDraft = isClosed ? _draftAtClose : _savedDraft;
       final sentAutoSave = _autoSave.toJson();
 
       final tags = <List<String>>[
@@ -397,12 +476,27 @@ class WriteArticleCubit extends Cubit<WriteArticleState> {
         nostrRepository.refreshSelfArticlesController.add(true);
         // Keep edits made while the transport was in flight, including the
         // editor itself, so a success callback cannot navigate them away.
-        final draftChanged =
-            nostrRepository.userDrafts?.articleDraft != sentDraft;
+        final draftChanged = _savedDraft != sentDraft;
+        _publishedAt = event.createdAt;
+        final kept = _savedDraft ?? '';
+        if (article != null &&
+            draftChanged &&
+            kept.isNotEmpty &&
+            _canChangeDraft) {
+          // Words typed while sending count as newer than what was sent.
+          _writeDraft((jsonDecode(kept) as Map)['article'] as String);
+        }
         if (_isDesktop && !isClosed && draftChanged) return;
         if (!draftChanged && _canChangeDraft) {
           _publishedAutoSave = sentAutoSave;
-          nostrRepository.saveArticleDraft(article: '');
+          _writeDraft('');
+          nostrRepository.flushUserDraft();
+          if (article == null) {
+            nostrRepository.publishedDraftController.add((
+              key: _newArticleKey,
+              draft: sentAutoSave,
+            ));
+          }
         }
         if (!_isDesktop && !isDraft && article != null && article!.isDraft) {
           await (deleteDraftEvent?.call(article!.id) ??

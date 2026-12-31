@@ -329,6 +329,7 @@
   "content_delete_article_desc": "Se publicará un evento de eliminación. El artículo puede seguir apareciendo en algunos relés.",
   "content_delete_draft_desc": "Se publicará un evento de eliminación. El borrador puede seguir apareciendo en algunos relés.",
   "article_editor_delete_draft_desc": "Se publicará un evento de eliminación y se borrarán el contenido del artículo, la conversación con la IA y los comentarios de Second Reader de este borrador. El borrador puede seguir apareciendo en algunos relés.",
+  "article_editor_discard_changes_desc": "Se borrarán tus cambios sin guardar, la conversación con la IA y los comentarios de Second Reader. El artículo volverá a su última versión guardada.",
   "content_note_deleted": "Nota eliminada",
   "content_article_deleted": "Artículo eliminado",
   "content_draft_deleted": "Borrador eliminado",

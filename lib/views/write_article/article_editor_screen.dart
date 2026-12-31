@@ -80,7 +80,10 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
   final _focusNode = FocusNode();
   final _scrollController = ScrollController();
   StreamSubscription<DocChange>? _docSub;
+  late final StreamSubscription<WriteArticleState> _cubitSub;
+  late String _lastMarkdown;
   Timer? _debounce;
+  late final AppLifecycleListener _lifecycle;
   int _pasteRequest = 0;
   bool _showArticleTools = false;
 
@@ -103,7 +106,16 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
         ),
       ),
     );
+    _lastMarkdown = quillDocumentToMarkdown(_controller.document);
     _docSub = _controller.changes.listen((_) => _onDocumentChanged());
+    // The cubit empties itself when this text was published elsewhere.
+    _cubitSub = _cubit.stream.listen((state) {
+      if (state.content.isEmpty && _lastMarkdown.trim().isNotEmpty) {
+        _setMarkdown('');
+        _titleController.text = state.title;
+      }
+    });
+    _lifecycle = AppLifecycleListener(onStateChange: (_) => _saveNow());
 
     String readMarkdown() => quillDocumentToMarkdown(_controller.document);
     bool isEditorActive() => mounted && _cubit.canApplyEditorResult;
@@ -130,14 +142,16 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
   void deactivate() {
     // Leaving the editor (Next, back, or a sheet) must not lose the last 400ms
     // of typing: the publish flow reads cubit state, not the document.
-    _flushToCubit();
+    _saveNow();
     super.deactivate();
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _debounce?.cancel();
     _docSub?.cancel();
+    _cubitSub.cancel();
     _controller.dispose();
     _scrollController.dispose();
     _focusNode.dispose();
@@ -154,13 +168,27 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
     if (isDesktopPlatform) {
       _flushToCubit();
     } else {
+      _cubit.hasUnsavedTyping = true;
       _debounce = Timer(const Duration(milliseconds: 400), _flushToCubit);
     }
   }
 
   void _flushToCubit() {
     _debounce?.cancel();
-    _cubit.setContent(quillDocumentToMarkdown(_controller.document));
+    // Reading an untouched document back can differ from the original text and
+    // would count as an edit.
+    final markdown = quillDocumentToMarkdown(_controller.document);
+    if (markdown == _lastMarkdown) {
+      _cubit.hasUnsavedTyping = false;
+      return;
+    }
+    _lastMarkdown = markdown;
+    _cubit.setContent(markdown);
+  }
+
+  void _saveNow() {
+    _flushToCubit();
+    nostrRepository.flushUserDraft();
   }
 
   // Replaces the whole document. Collapsing the selection first matters: Quill
@@ -174,6 +202,10 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
         const TextSelection.collapsed(offset: 0),
         ChangeSource.local,
       );
+    _lastMarkdown = quillDocumentToMarkdown(_controller.document);
+    // `changes` belongs to the replaced document.
+    _docSub?.cancel();
+    _docSub = _controller.changes.listen((_) => _onDocumentChanged());
   }
 
   /// Pastes markdown from the clipboard as formatted content.
@@ -579,14 +611,17 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
       context: context,
       useRootNavigator: !isDesktopPlatform,
       title: t.content_delete_draft_title,
-      description: t.article_editor_delete_draft_desc,
+      description: widget.article == null
+          ? t.article_editor_delete_draft_desc
+          : t.article_editor_discard_changes_desc,
+      setDescriptionMaxLine: true,
       buttonText: t.content_delete_draft,
       buttonTextColor: Colors.red,
       onClicked: () {
-        // _setMarkdown cancels the pending debounce, so no stale setContent
-        // lands after the draft is deleted.
-        _setMarkdown('');
+        _debounce?.cancel();
         _cubit.deleteDraft();
+        _setMarkdown(_cubit.state.content);
+        _titleController.text = _cubit.state.title;
         _askAiCubit.clear();
         SecondReaderCubit.clearAllReactions();
         Navigator.of(context, rootNavigator: !isDesktopPlatform).pop();

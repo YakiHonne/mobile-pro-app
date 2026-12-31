@@ -422,6 +422,7 @@ class ArticleAutoSaveModel {
   final String title;
   final String description;
   final bool isSensitive;
+  final bool isPremium;
   final List<String> tags;
 
   ArticleAutoSaveModel({
@@ -429,6 +430,7 @@ class ArticleAutoSaveModel {
     required this.title,
     required this.description,
     required this.isSensitive,
+    this.isPremium = false,
     required this.tags,
   });
 
@@ -438,6 +440,7 @@ class ArticleAutoSaveModel {
       'title': title,
       'description': description,
       'isSensitive': isSensitive,
+      'isPremium': isPremium,
       'tags': tags,
     };
   }
@@ -448,6 +451,7 @@ class ArticleAutoSaveModel {
       title: map['title'] as String,
       description: map['description'] as String,
       isSensitive: map['isSensitive'] as bool,
+      isPremium: map['isPremium'] == true,
       tags: List<String>.from(map['tags'] as List),
     );
   }
@@ -462,6 +466,7 @@ class ArticleAutoSaveModel {
     String? title,
     String? description,
     bool? isSensitive,
+    bool? isPremium,
     List<String>? tags,
   }) {
     return ArticleAutoSaveModel(
@@ -469,6 +474,7 @@ class ArticleAutoSaveModel {
       title: title ?? this.title,
       description: description ?? this.description,
       isSensitive: isSensitive ?? this.isSensitive,
+      isPremium: isPremium ?? this.isPremium,
       tags: tags ?? this.tags,
     );
   }

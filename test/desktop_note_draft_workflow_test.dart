@@ -809,7 +809,6 @@ void main() {
       signer: signer,
       scheduled: when,
       isPremium: true,
-      resetDraft: false,
       onSuccess: (_) => successes++,
     );
     await send();

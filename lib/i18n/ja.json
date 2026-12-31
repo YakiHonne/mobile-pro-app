@@ -329,6 +329,7 @@
   "content_delete_article_desc": "削除イベントが公開されます。一部のリレーでは記事が表示され続ける場合があります。",
   "content_delete_draft_desc": "削除イベントが公開されます。一部のリレーでは下書きが表示され続ける場合があります。",
   "article_editor_delete_draft_desc": "削除イベントが公開され、この下書きの記事内容、AI との会話、Second Reader のフィードバックが消去されます。一部のリレーでは下書きが表示され続ける場合があります。",
+  "article_editor_discard_changes_desc": "保存されていない変更、AI との会話、Second Reader のフィードバックが消去されます。記事は最後に保存されたバージョンに戻ります。",
   "content_note_deleted": "ノートを削除しました",
   "content_article_deleted": "記事を削除しました",
   "content_draft_deleted": "下書きを削除しました",

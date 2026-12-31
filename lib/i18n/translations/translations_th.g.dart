@@ -431,6 +431,7 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get content_delete_article_desc => 'การดำเนินการนี้จะเผยแพร่เหตุการณ์การลบ บทความอาจยังปรากฏบนรีเลย์บางแห่ง';
 	@override String get content_delete_draft_desc => 'การดำเนินการนี้จะเผยแพร่เหตุการณ์การลบ ฉบับร่างอาจยังปรากฏบนรีเลย์บางแห่ง';
 	@override String get article_editor_delete_draft_desc => 'การดำเนินการนี้จะเผยแพร่เหตุการณ์การลบ และลบเนื้อหาบทความ การสนทนากับ AI และความคิดเห็นจาก Second Reader ของฉบับร่างนี้ ฉบับร่างอาจยังปรากฏบนรีเลย์บางแห่ง';
+	@override String get article_editor_discard_changes_desc => 'การเปลี่ยนแปลงที่ยังไม่ได้บันทึก การสนทนากับ AI และความคิดเห็นจาก Second Reader จะถูกลบ บทความจะกลับไปเป็นเวอร์ชันที่บันทึกล่าสุด';
 	@override String get content_note_deleted => 'ลบโน้ตแล้ว';
 	@override String get content_article_deleted => 'ลบบทความแล้ว';
 	@override String get content_draft_deleted => 'ลบฉบับร่างแล้ว';
@@ -1737,6 +1738,7 @@ extension on TranslationsTh {
 			'content_delete_article_desc' => 'การดำเนินการนี้จะเผยแพร่เหตุการณ์การลบ บทความอาจยังปรากฏบนรีเลย์บางแห่ง',
 			'content_delete_draft_desc' => 'การดำเนินการนี้จะเผยแพร่เหตุการณ์การลบ ฉบับร่างอาจยังปรากฏบนรีเลย์บางแห่ง',
 			'article_editor_delete_draft_desc' => 'การดำเนินการนี้จะเผยแพร่เหตุการณ์การลบ และลบเนื้อหาบทความ การสนทนากับ AI และความคิดเห็นจาก Second Reader ของฉบับร่างนี้ ฉบับร่างอาจยังปรากฏบนรีเลย์บางแห่ง',
+			'article_editor_discard_changes_desc' => 'การเปลี่ยนแปลงที่ยังไม่ได้บันทึก การสนทนากับ AI และความคิดเห็นจาก Second Reader จะถูกลบ บทความจะกลับไปเป็นเวอร์ชันที่บันทึกล่าสุด',
 			'content_note_deleted' => 'ลบโน้ตแล้ว',
 			'content_article_deleted' => 'ลบบทความแล้ว',
 			'content_draft_deleted' => 'ลบฉบับร่างแล้ว',
@@ -1856,9 +1858,9 @@ extension on TranslationsTh {
 			'media_hash_copied' => 'คัดลอกแฮชแล้ว',
 			'media_download_success' => 'บันทึกลงในแกลเลอรีแล้ว',
 			'media_download_failed' => 'ดาวน์โหลดล้มเหลว',
-			'media_encryption_failed' => 'ไม่สามารถเซ็นคำขอได้',
 			_ => null,
 		} ?? switch (path) {
+			'media_encryption_failed' => 'ไม่สามารถเซ็นคำขอได้',
 			'media_meta_type' => 'ประเภท',
 			'media_meta_hash' => 'แฮช',
 			'media_meta_date' => 'วันที่',
@@ -2370,9 +2372,9 @@ extension on TranslationsTh {
 			'yakiNip05Revert' => 'ย้อนกลับการเปลี่ยนแปลง',
 			'linkWallet' => 'เชื่อมโยงกระเป๋าเงิน',
 			'addWallet' => 'เพิ่มกระเป๋าเงิน',
-			'createWallet' => 'สร้างกระเป๋าเงิน',
 			_ => null,
 		} ?? switch (path) {
+			'createWallet' => 'สร้างกระเป๋าเงิน',
 			'noWalletsLinked' => 'ยังไม่มีกระเป๋าเงินที่เชื่อมโยง',
 			'wallets' => 'กระเป๋าเงิน',
 			'walletLinked' => 'อัปเดตที่อยู่ Lightning บนโปรไฟล์ของคุณแล้ว',

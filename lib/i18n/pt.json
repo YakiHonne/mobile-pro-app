@@ -391,6 +391,7 @@
   "content_delete_article_desc": "Isso publicará um evento de exclusão. O artigo ainda pode aparecer em alguns relays.",
   "content_delete_draft_desc": "Isso publicará um evento de exclusão. O rascunho ainda pode aparecer em alguns relays.",
   "article_editor_delete_draft_desc": "Isso publicará um evento de exclusão e apagará o conteúdo do artigo, a discussão com IA e o feedback do Segundo Leitor deste rascunho. O rascunho ainda pode aparecer em alguns relays.",
+  "article_editor_discard_changes_desc": "As alterações não salvas, a discussão com IA e o feedback do Segundo Leitor serão apagados. O artigo voltará à última versão salva.",
   "content_note_deleted": "Nota excluída",
   "content_article_deleted": "Artigo excluído",
   "content_draft_deleted": "Rascunho excluído",

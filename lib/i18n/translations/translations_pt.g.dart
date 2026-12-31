@@ -431,6 +431,7 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get content_delete_article_desc => 'Isso publicará um evento de exclusão. O artigo ainda pode aparecer em alguns relays.';
 	@override String get content_delete_draft_desc => 'Isso publicará um evento de exclusão. O rascunho ainda pode aparecer em alguns relays.';
 	@override String get article_editor_delete_draft_desc => 'Isso publicará um evento de exclusão e apagará o conteúdo do artigo, a discussão com IA e o feedback do Segundo Leitor deste rascunho. O rascunho ainda pode aparecer em alguns relays.';
+	@override String get article_editor_discard_changes_desc => 'As alterações não salvas, a discussão com IA e o feedback do Segundo Leitor serão apagados. O artigo voltará à última versão salva.';
 	@override String get content_note_deleted => 'Nota excluída';
 	@override String get content_article_deleted => 'Artigo excluído';
 	@override String get content_draft_deleted => 'Rascunho excluído';
@@ -1737,6 +1738,7 @@ extension on TranslationsPt {
 			'content_delete_article_desc' => 'Isso publicará um evento de exclusão. O artigo ainda pode aparecer em alguns relays.',
 			'content_delete_draft_desc' => 'Isso publicará um evento de exclusão. O rascunho ainda pode aparecer em alguns relays.',
 			'article_editor_delete_draft_desc' => 'Isso publicará um evento de exclusão e apagará o conteúdo do artigo, a discussão com IA e o feedback do Segundo Leitor deste rascunho. O rascunho ainda pode aparecer em alguns relays.',
+			'article_editor_discard_changes_desc' => 'As alterações não salvas, a discussão com IA e o feedback do Segundo Leitor serão apagados. O artigo voltará à última versão salva.',
 			'content_note_deleted' => 'Nota excluída',
 			'content_article_deleted' => 'Artigo excluído',
 			'content_draft_deleted' => 'Rascunho excluído',
@@ -1856,9 +1858,9 @@ extension on TranslationsPt {
 			'media_hash_copied' => 'Hash copiado',
 			'media_download_success' => 'Salvo na galeria',
 			'media_download_failed' => 'Falha no download',
-			'media_encryption_failed' => 'Falha ao assinar a solicitação',
 			_ => null,
 		} ?? switch (path) {
+			'media_encryption_failed' => 'Falha ao assinar a solicitação',
 			'media_meta_type' => 'Tipo',
 			'media_meta_hash' => 'Hash',
 			'media_meta_date' => 'Data',
@@ -2370,9 +2372,9 @@ extension on TranslationsPt {
 			'yakiNip05Revert' => 'Reverter alterações',
 			'linkWallet' => 'Vincular carteira',
 			'addWallet' => 'Adicionar carteira',
-			'createWallet' => 'Criar carteira',
 			_ => null,
 		} ?? switch (path) {
+			'createWallet' => 'Criar carteira',
 			'noWalletsLinked' => 'Nenhuma carteira vinculada ainda.',
 			'wallets' => 'Carteiras',
 			'walletLinked' => 'Endereço Lightning atualizado no seu perfil',

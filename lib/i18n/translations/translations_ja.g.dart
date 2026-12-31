@@ -369,6 +369,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get content_delete_article_desc => '削除イベントが公開されます。一部のリレーでは記事が表示され続ける場合があります。';
 	@override String get content_delete_draft_desc => '削除イベントが公開されます。一部のリレーでは下書きが表示され続ける場合があります。';
 	@override String get article_editor_delete_draft_desc => '削除イベントが公開され、この下書きの記事内容、AI との会話、Second Reader のフィードバックが消去されます。一部のリレーでは下書きが表示され続ける場合があります。';
+	@override String get article_editor_discard_changes_desc => '保存されていない変更、AI との会話、Second Reader のフィードバックが消去されます。記事は最後に保存されたバージョンに戻ります。';
 	@override String get content_note_deleted => 'ノートを削除しました';
 	@override String get content_article_deleted => '記事を削除しました';
 	@override String get content_draft_deleted => '下書きを削除しました';
@@ -1675,6 +1676,7 @@ extension on TranslationsJa {
 			'content_delete_article_desc' => '削除イベントが公開されます。一部のリレーでは記事が表示され続ける場合があります。',
 			'content_delete_draft_desc' => '削除イベントが公開されます。一部のリレーでは下書きが表示され続ける場合があります。',
 			'article_editor_delete_draft_desc' => '削除イベントが公開され、この下書きの記事内容、AI との会話、Second Reader のフィードバックが消去されます。一部のリレーでは下書きが表示され続ける場合があります。',
+			'article_editor_discard_changes_desc' => '保存されていない変更、AI との会話、Second Reader のフィードバックが消去されます。記事は最後に保存されたバージョンに戻ります。',
 			'content_note_deleted' => 'ノートを削除しました',
 			'content_article_deleted' => '記事を削除しました',
 			'content_draft_deleted' => '下書きを削除しました',
@@ -1856,9 +1858,9 @@ extension on TranslationsJa {
 			'sub_change_label' => '変更',
 			'sub_takes_effect' => '適用日',
 			'sub_scheduled_on' => '予定日',
-			'sub_cancel_change' => 'この変更を取り消す',
 			_ => null,
 		} ?? switch (path) {
+			'sub_cancel_change' => 'この変更を取り消す',
 			'sub_cancel_change_success' => '保留中のプラン変更を取り消しました。',
 			'sub_change_success' => 'プラン変更を次回サイクルに予約しました。',
 			'sub_manage_plans' => 'プランを管理',
@@ -2370,9 +2372,9 @@ extension on TranslationsJa {
 			'onboarding_override_desc' => ({required Object current}) => '現在プロフィールでは ${current} を使用しています。チェックを外すとプロフィールはそのままですが、名前はアカウントに取得されます。',
 			'onboarding_wallet_taken' => 'その名前はウォレットで既に使われています。別の名前をお試しください。',
 			'onboarding_claim_failed' => 'うまくいきませんでした。もう一度お試しください。',
-			'onboarding_wallet_uncertain' => 'ウォレットは既に作成されている可能性があるため、ここでは再試行できません。ウォレットなしで続けるには、ライトニングアドレスを消去してください。',
 			_ => null,
 		} ?? switch (path) {
+			'onboarding_wallet_uncertain' => 'ウォレットは既に作成されている可能性があるため、ここでは再試行できません。ウォレットなしで続けるには、ライトニングアドレスを消去してください。',
 			'onboarding_wallet_unreadable' => 'ウォレットは作成されましたが、応答を読み取れませんでした。もう一度お試しください。',
 			'onboarding_validate' => '確認',
 			'onboarding_status_available' => '利用できます',

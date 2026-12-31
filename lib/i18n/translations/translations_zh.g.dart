@@ -369,6 +369,7 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get content_delete_article_desc => '系统将发布一个删除事件。该文章可能仍会出现在部分中继上。';
 	@override String get content_delete_draft_desc => '系统将发布一个删除事件。该草稿可能仍会出现在部分中继上。';
 	@override String get article_editor_delete_draft_desc => '系统将发布一个删除事件，并清除此草稿的文章内容、AI 对话和 Second Reader 反馈。该草稿可能仍会出现在部分中继上。';
+	@override String get article_editor_discard_changes_desc => '未保存的更改、AI 对话和 Second Reader 反馈将被清除。文章会恢复到上次保存的版本。';
 	@override String get content_note_deleted => '笔记已删除';
 	@override String get content_article_deleted => '文章已删除';
 	@override String get content_draft_deleted => '草稿已删除';
@@ -1675,6 +1676,7 @@ extension on TranslationsZh {
 			'content_delete_article_desc' => '系统将发布一个删除事件。该文章可能仍会出现在部分中继上。',
 			'content_delete_draft_desc' => '系统将发布一个删除事件。该草稿可能仍会出现在部分中继上。',
 			'article_editor_delete_draft_desc' => '系统将发布一个删除事件，并清除此草稿的文章内容、AI 对话和 Second Reader 反馈。该草稿可能仍会出现在部分中继上。',
+			'article_editor_discard_changes_desc' => '未保存的更改、AI 对话和 Second Reader 反馈将被清除。文章会恢复到上次保存的版本。',
 			'content_note_deleted' => '笔记已删除',
 			'content_article_deleted' => '文章已删除',
 			'content_draft_deleted' => '草稿已删除',
@@ -1856,9 +1858,9 @@ extension on TranslationsZh {
 			'sub_change_label' => '变更',
 			'sub_takes_effect' => '生效日期',
 			'sub_scheduled_on' => '已安排于',
-			'sub_cancel_change' => '取消此变更',
 			_ => null,
 		} ?? switch (path) {
+			'sub_cancel_change' => '取消此变更',
 			'sub_cancel_change_success' => '待生效的方案变更已取消。',
 			'sub_change_success' => '方案变更已安排在下个周期生效。',
 			'sub_manage_plans' => '管理方案',
@@ -2370,9 +2372,9 @@ extension on TranslationsZh {
 			'onboarding_override_desc' => ({required Object current}) => '你的资料当前使用 ${current}。取消勾选将保持资料不变——该名称仍会认领到你的账户。',
 			'onboarding_wallet_taken' => '该名称的钱包已被占用，请换一个。',
 			'onboarding_claim_failed' => '操作未成功，请重试。',
-			'onboarding_wallet_uncertain' => '钱包可能已经创建，因此无法在此重试。清空闪电地址即可在没有钱包的情况下继续。',
 			_ => null,
 		} ?? switch (path) {
+			'onboarding_wallet_uncertain' => '钱包可能已经创建，因此无法在此重试。清空闪电地址即可在没有钱包的情况下继续。',
 			'onboarding_wallet_unreadable' => '钱包已创建，但无法读取返回结果，请重试。',
 			'onboarding_validate' => '验证',
 			'onboarding_status_available' => '可用',

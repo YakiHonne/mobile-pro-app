@@ -1220,6 +1220,9 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// en: 'This will publish a deletion event and erase the article content, AI discussion, and Second Reader feedback for this draft. The draft may still appear on some relays.'
 	String get article_editor_delete_draft_desc => 'This will publish a deletion event and erase the article content, AI discussion, and Second Reader feedback for this draft. The draft may still appear on some relays.';
 
+	/// en: 'Your unsaved changes, the AI discussion and the Second Reader feedback will be erased. The article goes back to its last saved version.'
+	String get article_editor_discard_changes_desc => 'Your unsaved changes, the AI discussion and the Second Reader feedback will be erased. The article goes back to its last saved version.';
+
 	/// en: 'Note deleted'
 	String get content_note_deleted => 'Note deleted';
 
@@ -4331,6 +4334,7 @@ extension on Translations {
 			'content_delete_article_desc' => 'This will publish a deletion event. The article may still appear on some relays.',
 			'content_delete_draft_desc' => 'This will publish a deletion event. The draft may still appear on some relays.',
 			'article_editor_delete_draft_desc' => 'This will publish a deletion event and erase the article content, AI discussion, and Second Reader feedback for this draft. The draft may still appear on some relays.',
+			'article_editor_discard_changes_desc' => 'Your unsaved changes, the AI discussion and the Second Reader feedback will be erased. The article goes back to its last saved version.',
 			'content_note_deleted' => 'Note deleted',
 			'content_article_deleted' => 'Article deleted',
 			'content_draft_deleted' => 'Draft deleted',
@@ -4449,9 +4453,9 @@ extension on Translations {
 			'media_url_copied' => 'URL copied',
 			'media_hash_copied' => 'Hash copied',
 			'media_download_success' => 'Saved to gallery',
-			'media_download_failed' => 'Download failed',
 			_ => null,
 		} ?? switch (path) {
+			'media_download_failed' => 'Download failed',
 			'media_encryption_failed' => 'Failed to sign request',
 			'media_meta_type' => 'Type',
 			'media_meta_hash' => 'Hash',
@@ -4963,9 +4967,9 @@ extension on Translations {
 			'errorUpdatingData' => 'Error updating data',
 			'submitValidLud' => 'Submit a valid lightning address',
 			'textSuccesfulyCopied' => 'Text was copied successfully',
-			'yakiUsername' => 'Yaki username',
 			_ => null,
 		} ?? switch (path) {
+			'yakiUsername' => 'Yaki username',
 			'yakiNip05' => 'Yaki NIP-05',
 			'yakiNip05AlreadySet' => 'This address is already set on your Nostr profile.',
 			'yakiNip05ChangeName' => 'Change name',

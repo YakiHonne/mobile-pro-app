@@ -33,7 +33,7 @@ class AccountDraftCoordinator {
 
   Future<UserDrafts?> select(String? account) async {
     if (account == _account && account != null) return null;
-    _flushPending();
+    flushPending();
     _account = account;
     final generation = ++_generation;
     if (account == null) return null;
@@ -69,10 +69,10 @@ class AccountDraftCoordinator {
     if (drafts.pubkey != _account) throw StateError('Draft owner changed');
     _pending = _copy(drafts);
     _timer?.cancel();
-    _timer = Timer(delay, _flushPending);
+    _timer = Timer(delay, flushPending);
   }
 
-  void _flushPending() {
+  void flushPending() {
     _timer?.cancel();
     _timer = null;
     final snapshot = _pending;
@@ -93,7 +93,7 @@ class AccountDraftCoordinator {
   /// Retry only the selected account with its latest in-memory snapshot.
   Future<void> retry(UserDrafts drafts) async {
     schedule(drafts);
-    _flushPending();
+    flushPending();
     await _accountTails[drafts.pubkey];
     if (_failed.containsKey(drafts.pubkey)) {
       throw StateError('Draft save failed');
@@ -101,7 +101,7 @@ class AccountDraftCoordinator {
   }
 
   Future<void> flush() async {
-    _flushPending();
+    flushPending();
     await _tail;
     if (_failed.isNotEmpty) throw StateError('Draft save failed');
   }

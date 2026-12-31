@@ -329,6 +329,7 @@
   "content_delete_article_desc": "Un événement de suppression sera publié. L'article peut rester visible sur certains relais.",
   "content_delete_draft_desc": "Un événement de suppression sera publié. Le brouillon peut rester visible sur certains relais.",
   "article_editor_delete_draft_desc": "Un événement de suppression sera publié, et le contenu de l'article, la discussion avec l'IA et les retours de Second Reader pour ce brouillon seront effacés. Le brouillon peut rester visible sur certains relais.",
+  "article_editor_discard_changes_desc": "Vos modifications non enregistrées, la discussion avec l'IA et les retours de Second Reader seront effacés. L'article reviendra à sa dernière version enregistrée.",
   "content_note_deleted": "Note supprimée",
   "content_article_deleted": "Article supprimé",
   "content_draft_deleted": "Brouillon supprimé",

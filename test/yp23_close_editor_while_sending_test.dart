@@ -40,6 +40,9 @@ class _Drafts extends NoteDraftFixture {
   @override
   void saveArticleDraft({required String article}) =>
       userDrafts!.articleDraft = article;
+
+  /// Changes to an existing article have their own place.
+  String get savedEdit => userDrafts!.replies.values.join();
 }
 
 late _Signer _signer;
@@ -165,7 +168,6 @@ void main() {
           signer: _signer,
           onSuccess: (_) {},
           isCurrent: () => open,
-          resetDraft: !desktop,
         );
       }
 
@@ -186,7 +188,6 @@ void main() {
         await tester.pump();
         expect(find.text(noteSent), findsOneWidget);
         expect(sent, 1);
-        if (!desktop) expect(_drafts.userDrafts!.noteDraft, isEmpty);
         await _finish(tester);
       });
 
@@ -313,13 +314,13 @@ void main() {
         final operation = publish(source: _remoteDraft());
         await tester.pump();
         expect(sent, 1);
-        expect(_drafts.userDrafts!.articleDraft, contains('Sent title'));
+        expect(_drafts.savedEdit, contains('Sent title'));
         unawaited(article.close());
         result.complete(true);
         await operation;
         await tester.pump();
         expect(find.text(articleSent), findsOneWidget);
-        expect(_drafts.userDrafts!.articleDraft, isEmpty);
+        expect(_drafts.savedEdit, isEmpty);
         expect(deleted, desktop ? isEmpty : ['old-draft-event']);
         expect(callbacks, 0);
         expect(sent, 1);
@@ -335,7 +336,7 @@ void main() {
         await operation;
         await tester.pump();
         expect(find.text(articleFailed), findsOneWidget);
-        expect(_drafts.userDrafts!.articleDraft, contains('Sent title'));
+        expect(_drafts.savedEdit, contains('Sent title'));
         expect(deleted, isEmpty);
         expect(sent, 1);
         await _finish(tester);
@@ -403,7 +404,7 @@ void main() {
         await tester.pump();
         expect(find.text(articleSent), findsNothing);
         expect(other.userDrafts!.articleDraft, 'other article');
-        expect(_drafts.userDrafts!.articleDraft, contains('Sent title'));
+        expect(_drafts.savedEdit, contains('Sent title'));
         expect(deleted, isEmpty);
         await _finish(tester);
       });

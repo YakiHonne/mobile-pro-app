@@ -392,6 +392,7 @@
   "content_delete_article_desc": "This will publish a deletion event. The article may still appear on some relays.",
   "content_delete_draft_desc": "This will publish a deletion event. The draft may still appear on some relays.",
   "article_editor_delete_draft_desc": "This will publish a deletion event and erase the article content, AI discussion, and Second Reader feedback for this draft. The draft may still appear on some relays.",
+  "article_editor_discard_changes_desc": "Your unsaved changes, the AI discussion and the Second Reader feedback will be erased. The article goes back to its last saved version.",
   "content_note_deleted": "Note deleted",
   "content_article_deleted": "Article deleted",
   "content_draft_deleted": "Draft deleted",

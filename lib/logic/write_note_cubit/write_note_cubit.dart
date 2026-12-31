@@ -80,7 +80,6 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
     DateTime? scheduled,
     bool isPremium = false,
     bool Function()? isCurrent,
-    bool resetDraft = true,
   }) async {
     final repository = nostrRepository;
     final generation = repository.draftGeneration;
@@ -94,7 +93,6 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
     // The editor's own check fails once it is closed, but the send goes on.
     bool stillCurrent() => isClosed ? sameAccount() : isCurrent?.call() ?? true;
     if (isClosed || !stillCurrent()) return;
-    final sentDraft = _savedDraft(replyContent);
     final ae = state.quotedContent;
 
     if (content.trim().isEmpty && !state.isQuotedContentAvailable) {
@@ -213,8 +211,6 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
       isPremium: isPremium,
       signer: signer,
       isCurrent: stillCurrent,
-      resetDraft: resetDraft,
-      sentDraft: sentDraft,
     );
   }
 
@@ -226,8 +222,6 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
     bool isPremium = false,
     required EventSigner signer,
     required bool Function() isCurrent,
-    required bool resetDraft,
-    required String? sentDraft,
   }) async {
     if (!isCurrent()) return;
     String? pubkey;
@@ -311,11 +305,6 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
       );
       // Relay acceptance does not confirm that a scheduled job was created.
       if (_isDesktop && scheduled != null) return;
-      if (resetDraft &&
-          nostrRepository.userDrafts?.pubkey == signer.getPublicKey() &&
-          _savedDraft(replyContent) == sentDraft) {
-        _resetDraft(replyContent);
-      }
       onSuccess?.call(event);
     } else {
       BotToastUtils.showError(
@@ -346,23 +335,5 @@ class WriteNoteCubit extends Cubit<WriteNoteState> {
     }
 
     return result.isSuccess;
-  }
-
-  String? _savedDraft(Map<String, dynamic>? replyContent) {
-    final drafts = nostrRepository.userDrafts;
-    return replyContent == null
-        ? drafts?.noteDraft
-        : drafts?.replies[replyContent['id']];
-  }
-
-  void _resetDraft(Map<String, dynamic>? replyContent) {
-    if (replyContent != null) {
-      final replyId = replyContent['id'] as String?;
-      if (replyId != null && replyId.isNotEmpty) {
-        nostrRepository.deleteNoteReplyDraft(id: replyId);
-      }
-    } else {
-      nostrRepository.deleteNoteDraft();
-    }
   }
 }

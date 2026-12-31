@@ -329,6 +329,7 @@
   "content_delete_article_desc": "系统将发布一个删除事件。该文章可能仍会出现在部分中继上。",
   "content_delete_draft_desc": "系统将发布一个删除事件。该草稿可能仍会出现在部分中继上。",
   "article_editor_delete_draft_desc": "系统将发布一个删除事件，并清除此草稿的文章内容、AI 对话和 Second Reader 反馈。该草稿可能仍会出现在部分中继上。",
+  "article_editor_discard_changes_desc": "未保存的更改、AI 对话和 Second Reader 反馈将被清除。文章会恢复到上次保存的版本。",
   "content_note_deleted": "笔记已删除",
   "content_article_deleted": "文章已删除",
   "content_draft_deleted": "草稿已删除",

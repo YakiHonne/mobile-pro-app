@@ -369,6 +369,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get content_delete_article_desc => 'Se publicará un evento de eliminación. El artículo puede seguir apareciendo en algunos relés.';
 	@override String get content_delete_draft_desc => 'Se publicará un evento de eliminación. El borrador puede seguir apareciendo en algunos relés.';
 	@override String get article_editor_delete_draft_desc => 'Se publicará un evento de eliminación y se borrarán el contenido del artículo, la conversación con la IA y los comentarios de Second Reader de este borrador. El borrador puede seguir apareciendo en algunos relés.';
+	@override String get article_editor_discard_changes_desc => 'Se borrarán tus cambios sin guardar, la conversación con la IA y los comentarios de Second Reader. El artículo volverá a su última versión guardada.';
 	@override String get content_note_deleted => 'Nota eliminada';
 	@override String get content_article_deleted => 'Artículo eliminado';
 	@override String get content_draft_deleted => 'Borrador eliminado';
@@ -1675,6 +1676,7 @@ extension on TranslationsEs {
 			'content_delete_article_desc' => 'Se publicará un evento de eliminación. El artículo puede seguir apareciendo en algunos relés.',
 			'content_delete_draft_desc' => 'Se publicará un evento de eliminación. El borrador puede seguir apareciendo en algunos relés.',
 			'article_editor_delete_draft_desc' => 'Se publicará un evento de eliminación y se borrarán el contenido del artículo, la conversación con la IA y los comentarios de Second Reader de este borrador. El borrador puede seguir apareciendo en algunos relés.',
+			'article_editor_discard_changes_desc' => 'Se borrarán tus cambios sin guardar, la conversación con la IA y los comentarios de Second Reader. El artículo volverá a su última versión guardada.',
 			'content_note_deleted' => 'Nota eliminada',
 			'content_article_deleted' => 'Artículo eliminado',
 			'content_draft_deleted' => 'Borrador eliminado',
@@ -1856,9 +1858,9 @@ extension on TranslationsEs {
 			'sub_change_label' => 'Cambiar',
 			'sub_takes_effect' => 'Entra en vigor el',
 			'sub_scheduled_on' => 'Programado para el',
-			'sub_cancel_change' => 'Cancelar este cambio',
 			_ => null,
 		} ?? switch (path) {
+			'sub_cancel_change' => 'Cancelar este cambio',
 			'sub_cancel_change_success' => 'Cambio de plan pendiente cancelado.',
 			'sub_change_success' => 'Cambio de plan programado para el próximo ciclo.',
 			'sub_manage_plans' => 'Gestionar planes',
@@ -2370,9 +2372,9 @@ extension on TranslationsEs {
 			'onboarding_override_desc' => ({required Object current}) => 'Tu perfil usa actualmente ${current}. Si lo desmarcas, tu perfil se mantiene como está: el nombre sigue reclamado en tu cuenta.',
 			'onboarding_wallet_taken' => 'Ese nombre ya está ocupado para una cartera. Prueba con otro.',
 			'onboarding_claim_failed' => 'No se ha podido completar. Inténtalo de nuevo.',
-			'onboarding_wallet_uncertain' => 'Es posible que la cartera ya se haya creado, así que no se puede volver a intentar aquí. Borra la dirección Lightning para continuar sin ella.',
 			_ => null,
 		} ?? switch (path) {
+			'onboarding_wallet_uncertain' => 'Es posible que la cartera ya se haya creado, así que no se puede volver a intentar aquí. Borra la dirección Lightning para continuar sin ella.',
 			'onboarding_wallet_unreadable' => 'La cartera se configuró, pero no se pudo leer la respuesta. Inténtalo de nuevo.',
 			'onboarding_validate' => 'Validar',
 			'onboarding_status_available' => 'Disponible',

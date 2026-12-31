@@ -80,6 +80,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   String? _lastSavedDraft;
   String? _recoveryKey;
   String? _lastRecovery;
+  late final AppLifecycleListener _lifecycle;
+  late final StreamSubscription<({String key, String draft})> _publishedSub;
   late final String? _editorOwner;
   late final EventSigner? _editorSigner;
   int _mentionRequest = 0;
@@ -117,11 +119,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   bool get _ownsDraft =>
-      isDesktopPlatform &&
       _supportsDraft &&
       identical(nostrRepository, _draftRepository) &&
       _draftOwner != null &&
-      identical(currentSigner, _editorSigner) &&
+      (!isDesktopPlatform || identical(currentSigner, _editorSigner)) &&
       currentSigner?.getPublicKey() == _draftOwner &&
       _draftRepository.ownsDesktopDraft(_draftGeneration, _draftOwner);
 
@@ -217,7 +218,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       }
     }
     _controller.onMention = _onMention;
-    if (isDesktopPlatform) _controller.addListener(_saveDraft);
+    _controller.addListener(_saveDraft);
+    _publishedSub = _draftRepository.publishedDraftController.stream.listen(
+      _dropPublished,
+    );
+    _lifecycle = AppLifecycleListener(
+      onStateChange: (_) => _draftRepository.flushUserDraft(),
+    );
   }
 
   @override
@@ -233,6 +240,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
+    _publishedSub.cancel();
+    _draftRepository.flushUserDraft();
     _controller.removeListener(_saveDraft);
     _controller.dispose();
     _focusNode.dispose();
@@ -308,7 +318,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
     if (key != null && sentRecovery != null) {
       _draftRepository.deleteNoteReplyDraft(id: key);
-      _lastRecovery = null;
     }
     if (!_isContextDraft) {
       if (id == null) {
@@ -317,6 +326,28 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         _draftRepository.deleteNoteReplyDraft(id: id);
       }
     }
+    _draftRepository.flushUserDraft();
+    final sent = sentRecovery ?? sentLegacy;
+    if (key != null && sent != null) {
+      _draftRepository.publishedDraftController.add((key: key, draft: sent));
+    }
+  }
+
+  void _dropPublished(({String key, String draft}) published) {
+    if (_isPosting ||
+        !_ownsDraft ||
+        published.key != _recoveryKey ||
+        published.draft != (_lastRecovery ?? _lastSavedDraft)) {
+      return;
+    }
+    setState(() {
+      _scheduled = null;
+      _isPremium = false;
+    });
+    while (_cubit.state.medias.isNotEmpty) {
+      _cubit.removeMedia(0);
+    }
+    _controller.clear();
   }
 
   Future<void> _onMention(String? query) async {
@@ -461,9 +492,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
     showScheduledNoteDatePicker(
       context: context,
-      scheduled: _scheduled,
+      // A restored note can hold a time that has passed; the picker rejects it.
+      scheduled: _scheduled?.isAfter(DateTime.now()) == true
+          ? _scheduled
+          : null,
       onDateTimeChanged: (dt) {
-        if (mounted) setState(() => _scheduled = dt);
+        if (!mounted) return;
+        setState(() => _scheduled = dt);
+        _saveDraft();
       },
     );
   }
@@ -486,9 +522,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     if (_isPosting || _checkingPremium || !_isCurrentEditor) return;
     final signer = currentSigner;
     if (signer == null) return;
-    if (isDesktopPlatform &&
-        _scheduled != null &&
-        !_scheduled!.isAfter(DateTime.now())) {
+    if (_scheduled != null && !_scheduled!.isAfter(DateTime.now())) {
       BotToastUtils.showError(t.scheduleYourPostDesc);
       _openSchedulePicker();
       return;
@@ -500,9 +534,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       await _cubit.postNote(
         content: getRawText(_controller),
         onSuccess: (_) {
-          if (isDesktopPlatform) {
-            _clearRecoveredDraft(sentRecovery, sentLegacy);
-          }
+          _clearRecoveredDraft(sentRecovery, sentLegacy);
           if (_isCurrentEditor) Navigator.of(context).pop();
         },
         signer: signer,
@@ -510,7 +542,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         scheduled: _scheduled,
         isPremium: _isPremium,
         isCurrent: () => _isCurrentEditor,
-        resetDraft: !isDesktopPlatform,
       );
     } finally {
       if (mounted) setState(() => _isPosting = false);

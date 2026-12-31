@@ -2,8 +2,13 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+/// Lets tests run the phone code on a computer.
+@visibleForTesting
+bool? debugDesktopPlatform;
+
 bool get isDesktopPlatform =>
-    !kIsWeb && (Platform.isMacOS || Platform.isWindows || Platform.isLinux);
+    debugDesktopPlatform ??
+    (!kIsWeb && (Platform.isMacOS || Platform.isWindows || Platform.isLinux));
 
 enum MobileStore { apple, google }
 
