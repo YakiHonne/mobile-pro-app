@@ -556,6 +556,13 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get sub_change_success => 'プラン変更を次回サイクルに予約しました。';
 	@override String get sub_manage_plans => 'プランを管理';
 	@override String get sub_switch => '切り替え';
+	@override String sub_switch_title({required Object plan}) => '${plan} に切り替えますか？';
+	@override String sub_switch_desc({required Object date, required Object price, required Object current}) => '${date} から ${price} のお支払いになります。それまでは ${current} を利用できます。';
+	@override String sub_switch_desc_no_date({required Object price, required Object current}) => '次回の更新から ${price} のお支払いになります。それまでは ${current} を利用できます。';
+	@override String get sub_switch_confirm => '切り替える';
+	@override String get pricing_plans_load_error => 'プランを読み込めませんでした';
+	@override String get pricing_plans_load_hint => '接続を確認して、もう一度お試しください。';
+	@override String get pricing_store_price_later => 'お支払いの前に、ストアで価格が表示されます。';
 	@override String get sub_note_lightning => '現在の請求サイクルが終了すると、プランのアップグレードや支払い方法の変更ができます。';
 	@override String get sub_note_stripe => '支払い方法を変更するには、現在のサブスクリプションを解約し、請求サイクル終了後にあらためて登録してください。';
 	@override String get sub_payment_history => '支払い履歴';
@@ -653,13 +660,13 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_pill_pay => 'sats でも法定通貨でも支払い可能';
 	@override String get pricing_pill_sovereign => '自己主権型アイデンティティ';
 	@override String get pricing_trial_ended_title => 'トライアルが終了しました';
-	@override String get pricing_trial_ended_body => 'YakiHonne を引き続き利用するには、下からプランを選択してください。コンテンツ、鍵、購読者リストは安全に保管されており、戻ってきたときにそのまま残っています。';
+	@override String get pricing_trial_ended_body => '続けるにはプランを選択してください。コンテンツ、鍵、購読者は安全に保管されています。';
 	@override String get pricing_change_user => 'ユーザーを切り替え';
 	@override String get pricing_ln_discount_off => 'Bitcoin Lightning で支払うと、どのプランも 10% オフになります。';
 	@override String get pricing_ln_discount_on => 'sats の価格には Lightning の 10% 割引がすでに含まれています。';
 	@override String get pricing_most_popular => '人気No.1';
 	@override String get pricing_cta_subscribe => '登録する';
-	@override String get pricing_footer => '設定からいつでも解約できます。月額課金です。';
+	@override String get pricing_footer => 'いつでも解約できます。月額課金です。';
 	@override String get legal => '法的事項';
 	@override String get termsOfUse => '利用規約';
 	@override String get privacyPolicy => 'プライバシーポリシー';
@@ -1866,6 +1873,13 @@ extension on TranslationsJa {
 			'sub_change_success' => 'プラン変更を次回サイクルに予約しました。',
 			'sub_manage_plans' => 'プランを管理',
 			'sub_switch' => '切り替え',
+			'sub_switch_title' => ({required Object plan}) => '${plan} に切り替えますか？',
+			'sub_switch_desc' => ({required Object date, required Object price, required Object current}) => '${date} から ${price} のお支払いになります。それまでは ${current} を利用できます。',
+			'sub_switch_desc_no_date' => ({required Object price, required Object current}) => '次回の更新から ${price} のお支払いになります。それまでは ${current} を利用できます。',
+			'sub_switch_confirm' => '切り替える',
+			'pricing_plans_load_error' => 'プランを読み込めませんでした',
+			'pricing_plans_load_hint' => '接続を確認して、もう一度お試しください。',
+			'pricing_store_price_later' => 'お支払いの前に、ストアで価格が表示されます。',
 			'sub_note_lightning' => '現在の請求サイクルが終了すると、プランのアップグレードや支払い方法の変更ができます。',
 			'sub_note_stripe' => '支払い方法を変更するには、現在のサブスクリプションを解約し、請求サイクル終了後にあらためて登録してください。',
 			'sub_payment_history' => '支払い履歴',
@@ -1963,13 +1977,13 @@ extension on TranslationsJa {
 			'pricing_pill_pay' => 'sats でも法定通貨でも支払い可能',
 			'pricing_pill_sovereign' => '自己主権型アイデンティティ',
 			'pricing_trial_ended_title' => 'トライアルが終了しました',
-			'pricing_trial_ended_body' => 'YakiHonne を引き続き利用するには、下からプランを選択してください。コンテンツ、鍵、購読者リストは安全に保管されており、戻ってきたときにそのまま残っています。',
+			'pricing_trial_ended_body' => '続けるにはプランを選択してください。コンテンツ、鍵、購読者は安全に保管されています。',
 			'pricing_change_user' => 'ユーザーを切り替え',
 			'pricing_ln_discount_off' => 'Bitcoin Lightning で支払うと、どのプランも 10% オフになります。',
 			'pricing_ln_discount_on' => 'sats の価格には Lightning の 10% 割引がすでに含まれています。',
 			'pricing_most_popular' => '人気No.1',
 			'pricing_cta_subscribe' => '登録する',
-			'pricing_footer' => '設定からいつでも解約できます。月額課金です。',
+			'pricing_footer' => 'いつでも解約できます。月額課金です。',
 			'legal' => '法的事項',
 			'termsOfUse' => '利用規約',
 			'privacyPolicy' => 'プライバシーポリシー',
@@ -2366,6 +2380,8 @@ extension on TranslationsJa {
 			'onboarding_done_cta' => '続ける',
 			'onboarding_wallet_backup' => 'ウォレット接続',
 			'onboarding_wallet_backup_desc' => '他のアプリでウォレットを使うために、この接続文字列をバックアップしてください。これを持つ人は誰でも資金を使えます。',
+			_ => null,
+		} ?? switch (path) {
 			'onboarding_wallet_backup_failed' => 'ファイルを保存できませんでした',
 			'onboarding_maybe_later' => '後で',
 			'onboarding_override_nip05' => 'Nostr プロフィールの NIP-05 アドレスを置き換える',
@@ -2373,8 +2389,6 @@ extension on TranslationsJa {
 			'onboarding_override_both' => 'Nostr プロフィールの NIP-05 とライトニングアドレスを置き換える',
 			'onboarding_override_desc' => ({required Object current}) => '現在プロフィールでは ${current} を使用しています。チェックを外すとプロフィールはそのままですが、名前はアカウントに取得されます。',
 			'onboarding_wallet_taken' => 'その名前はウォレットで既に使われています。別の名前をお試しください。',
-			_ => null,
-		} ?? switch (path) {
 			'onboarding_claim_failed' => 'うまくいきませんでした。もう一度お試しください。',
 			'onboarding_wallet_uncertain' => 'ウォレットは既に作成されている可能性があるため、ここでは再試行できません。ウォレットなしで続けるには、ライトニングアドレスを消去してください。',
 			'onboarding_wallet_unreadable' => 'ウォレットは作成されましたが、応答を読み取れませんでした。もう一度お試しください。',

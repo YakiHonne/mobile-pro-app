@@ -1790,6 +1790,27 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// en: 'Switch'
 	String get sub_switch => 'Switch';
 
+	/// en: 'Switch to {{plan}}?'
+	String sub_switch_title({required Object plan}) => 'Switch to ${plan}?';
+
+	/// en: 'You'll pay {{price}} from {{date}}. You keep {{current}} until then.'
+	String sub_switch_desc({required Object price, required Object date, required Object current}) => 'You\'ll pay ${price} from ${date}. You keep ${current} until then.';
+
+	/// en: 'You'll pay {{price}} from your next renewal. You keep {{current}} until then.'
+	String sub_switch_desc_no_date({required Object price, required Object current}) => 'You\'ll pay ${price} from your next renewal. You keep ${current} until then.';
+
+	/// en: 'Yes, switch'
+	String get sub_switch_confirm => 'Yes, switch';
+
+	/// en: 'We couldn't load the plans'
+	String get pricing_plans_load_error => 'We couldn\'t load the plans';
+
+	/// en: 'Check your connection and try again.'
+	String get pricing_plans_load_hint => 'Check your connection and try again.';
+
+	/// en: 'The store will show the price before you pay.'
+	String get pricing_store_price_later => 'The store will show the price before you pay.';
+
 	/// en: 'You can upgrade your plan or switch payment methods once your current billing cycle ends.'
 	String get sub_note_lightning => 'You can upgrade your plan or switch payment methods once your current billing cycle ends.';
 
@@ -2102,8 +2123,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// en: 'Your trial has ended'
 	String get pricing_trial_ended_title => 'Your trial has ended';
 
-	/// en: 'Choose a plan below to continue using YakiHonne. Your content, keys, and subscriber list are safe — they'll be right here when you're back.'
-	String get pricing_trial_ended_body => 'Choose a plan below to continue using YakiHonne. Your content, keys, and subscriber list are safe — they\'ll be right here when you\'re back.';
+	/// en: 'Choose a plan to continue. Your content, keys and subscribers are safe.'
+	String get pricing_trial_ended_body => 'Choose a plan to continue. Your content, keys and subscribers are safe.';
 
 	/// en: 'Change user'
 	String get pricing_change_user => 'Change user';
@@ -2120,8 +2141,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// en: 'Subscribe'
 	String get pricing_cta_subscribe => 'Subscribe';
 
-	/// en: 'Cancel anytime from settings. Billed monthly.'
-	String get pricing_footer => 'Cancel anytime from settings. Billed monthly.';
+	/// en: 'Cancel anytime. Billed monthly.'
+	String get pricing_footer => 'Cancel anytime. Billed monthly.';
 
 	/// en: 'Legal'
 	String get legal => 'Legal';
@@ -4529,6 +4550,13 @@ extension on Translations {
 			'sub_change_success' => 'Plan change scheduled for next cycle.',
 			'sub_manage_plans' => 'Manage plans',
 			'sub_switch' => 'Switch',
+			'sub_switch_title' => ({required Object plan}) => 'Switch to ${plan}?',
+			'sub_switch_desc' => ({required Object price, required Object date, required Object current}) => 'You\'ll pay ${price} from ${date}. You keep ${current} until then.',
+			'sub_switch_desc_no_date' => ({required Object price, required Object current}) => 'You\'ll pay ${price} from your next renewal. You keep ${current} until then.',
+			'sub_switch_confirm' => 'Yes, switch',
+			'pricing_plans_load_error' => 'We couldn\'t load the plans',
+			'pricing_plans_load_hint' => 'Check your connection and try again.',
+			'pricing_store_price_later' => 'The store will show the price before you pay.',
 			'sub_note_lightning' => 'You can upgrade your plan or switch payment methods once your current billing cycle ends.',
 			'sub_note_stripe' => 'Changing your payment method requires a cancellation of your current subscription, then simply resubscribe once your current billing cycle ends.',
 			'sub_payment_history' => 'Payment history',
@@ -4633,13 +4661,13 @@ extension on Translations {
 			'pricing_pill_pay' => 'Pay in sats or fiat',
 			'pricing_pill_sovereign' => 'Self-sovereign identity',
 			'pricing_trial_ended_title' => 'Your trial has ended',
-			'pricing_trial_ended_body' => 'Choose a plan below to continue using YakiHonne. Your content, keys, and subscriber list are safe — they\'ll be right here when you\'re back.',
+			'pricing_trial_ended_body' => 'Choose a plan to continue. Your content, keys and subscribers are safe.',
 			'pricing_change_user' => 'Change user',
 			'pricing_ln_discount_off' => 'Pay with Bitcoin Lightning and get 10% off any plan.',
 			'pricing_ln_discount_on' => 'Sats prices already include a 10% Lightning discount.',
 			'pricing_most_popular' => 'Most popular',
 			'pricing_cta_subscribe' => 'Subscribe',
-			'pricing_footer' => 'Cancel anytime from settings. Billed monthly.',
+			'pricing_footer' => 'Cancel anytime. Billed monthly.',
 			'legal' => 'Legal',
 			'termsOfUse' => 'Terms of Use',
 			'privacyPolicy' => 'Privacy Policy',
@@ -4963,6 +4991,8 @@ extension on Translations {
 			'active' => 'Active',
 			'addCover' => 'Add cover',
 			'editCover' => 'Edit cover',
+			_ => null,
+		} ?? switch (path) {
 			'addPicture' => 'Add picture',
 			'editPicture' => 'Edit picture',
 			'deleteCoverPic' => 'Delete cover picture',
@@ -4970,8 +5000,6 @@ extension on Translations {
 			'updatedSuccesfuly' => 'Updated successfully',
 			'errorUpdatingData' => 'Error updating data',
 			'submitValidLud' => 'Submit a valid lightning address',
-			_ => null,
-		} ?? switch (path) {
 			'textSuccesfulyCopied' => 'Text was copied successfully',
 			'yakiUsername' => 'Yaki username',
 			'yakiNip05' => 'Yaki NIP-05',

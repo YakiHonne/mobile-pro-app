@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../utils/utils.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/profile_picture.dart';
+import 'plain_text_button.dart';
 
 class PricingHeroHeader extends StatelessWidget {
   const PricingHeroHeader({
@@ -32,7 +33,6 @@ class PricingHeroHeader extends StatelessWidget {
   final bool blocking;
   // verified NIP-05 address shown under the name in blocking mode; empty hides it
   final String email;
-  // shown as a "Change user" pill under the name in blocking mode
   final VoidCallback? onChangeUser;
 
   @override
@@ -73,15 +73,15 @@ class PricingHeroHeader extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        context.t.pricing_welcome_back,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.highlightColor,
-                          letterSpacing: 1.2,
-                          fontWeight: FontWeight.w600,
+                      if (name.isNotEmpty) ...[
+                        Text(
+                          context.t.pricing_welcome_back,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.highlightColor,
+                            letterSpacing: 1.2,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                      if (name.isNotEmpty)
                         Text(
                           name,
                           style: theme.textTheme.titleMedium?.copyWith(
@@ -89,6 +89,7 @@ class PricingHeroHeader extends StatelessWidget {
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
+                      ],
                       if (blocking && email.isNotEmpty) ...[
                         const SizedBox(height: kDefaultPadding / 4 - 2),
                         Row(
@@ -114,10 +115,11 @@ class PricingHeroHeader extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (blocking && onChangeUser != null) ...[
-                  const SizedBox(height: kDefaultPadding / 4 + 2),
-                  _ChangeUserButton(onTap: onChangeUser!),
-                ],
+                if (blocking && onChangeUser != null)
+                  PlainTextButton(
+                    label: context.t.pricing_change_user,
+                    onPressed: onChangeUser,
+                  ),
                 if (!blocking)
                   IconButton(
                     icon: AppIcon(LucideIcons.x, color: theme.highlightColor),
@@ -129,7 +131,7 @@ class PricingHeroHeader extends StatelessWidget {
             ),
           ),
           if (blocking)
-            _TrialEndedBanner(theme: theme)
+            const _TrialEnded()
           else ...[
             RichText(
               text: TextSpan(
@@ -205,90 +207,30 @@ class PricingHeroHeader extends StatelessWidget {
   }
 }
 
-class _ChangeUserButton extends StatelessWidget {
-  const _ChangeUserButton({required this.onTap});
-  final VoidCallback onTap;
+class _TrialEnded extends StatelessWidget {
+  const _TrialEnded();
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: kDefaultPadding / 2,
-          vertical: kDefaultPadding / 4,
-        ),
-        decoration: BoxDecoration(
-          color: theme.cardColor,
-          borderRadius: BorderRadius.circular(kDefaultPadding),
-          border: Border.all(color: theme.dividerColor, width: 0.5),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppIcon(
-              LucideIcons.arrowLeftRight,
-              size: 13,
-              color: theme.highlightColor,
-            ),
-            const SizedBox(width: kDefaultPadding / 4),
-            Text(
-              context.t.pricing_change_user,
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TrialEndedBanner extends StatelessWidget {
-  const _TrialEndedBanner({required this.theme});
-  final ThemeData theme;
-
-  @override
-  Widget build(BuildContext context) {
-    final orange = const Color(0xFFf97316);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(kDefaultPadding),
-      decoration: BoxDecoration(
-        color: orange.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(kDefaultPadding / 2),
-        border: Border.all(color: orange.withValues(alpha: 0.3), width: 0.5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Text('⏳', style: TextStyle(fontSize: 16)),
-              const SizedBox(width: kDefaultPadding / 2),
-              Expanded(
-                child: Text(
-                  context.t.pricing_trial_ended_title,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: orange,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: kDefaultPadding / 4,
+      children: [
+        Text(
+          context.t.pricing_trial_ended_title,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w800,
           ),
-          const SizedBox(height: kDefaultPadding / 2),
-          Text(
-            context.t.pricing_trial_ended_body,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.highlightColor,
-              height: 1.5,
-            ),
+        ),
+        Text(
+          context.t.pricing_trial_ended_body,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.highlightColor,
+            height: 1.5,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

@@ -220,6 +220,21 @@ class TbuttonsTheme {
     );
   }
 
+  /// For a button that is off: the themed fill ignores the disabled state.
+  static ButtonStyle offTextButtonStyle(ThemeData theme) => ButtonStyle(
+    foregroundColor: WidgetStatePropertyAll(
+      theme.highlightColor.withValues(alpha: 0.5),
+    ),
+    shape: const WidgetStatePropertyAll(StadiumBorder()),
+    backgroundBuilder: (context, states, child) => DecoratedBox(
+      decoration: ShapeDecoration(
+        shape: const StadiumBorder(),
+        color: theme.disabledColor.withValues(alpha: 0.12),
+      ),
+      child: child,
+    ),
+  );
+
   /// One-off [TextButton] style pinned to [backgroundColor] (e.g. a
   /// destructive action) instead of the app's fixed accent colors.
   /// [fluidTextButtonTheme] paints every themed TextButton's background via

@@ -17,6 +17,7 @@ import '../../repositories/http_functions_repository.dart';
 import '../../repositories/store_purchase_api.dart';
 import '../../utils/desktop_platform.dart';
 import '../../utils/utils.dart';
+import 'store_prices.dart';
 import 'store_purchases.dart';
 
 part 'checkout_state.dart';
@@ -300,6 +301,7 @@ class CheckoutCubit extends Cubit<CheckoutState> {
       _fail(t.pricing_error_product_unavailable);
       return;
     }
+    _emit(state.copyWith(storePrice: storePriceOf(product)));
 
     final user = yakiProAuthCubit.state.user;
     if (user != null && user.active && user.lastPaymentMethod == 'stripe') {

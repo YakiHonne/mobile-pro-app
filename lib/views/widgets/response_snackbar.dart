@@ -19,11 +19,14 @@ Widget _dialogAction({
   required String label,
   required VoidCallback onTap,
   Color? textColor,
+  bool isDestructive = true,
 }) {
   if (isDesktopPlatform) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final foreground = textColor == null
         ? (dark ? Colors.white : Colors.black)
+        : !isDestructive
+        ? textColor
         : (dark ? const Color(0xffffb4ab) : const Color(0xffa01818));
     return TextButton(
       onPressed: onTap,
@@ -193,6 +196,7 @@ Future<void> showCupertinoCustomDialogue({
   bool? setTitleMaxLine,
   bool? setDescriptionMaxLine,
   bool useRootNavigator = true,
+  bool isDestructive = true,
 }) async {
   return showCupertinoDialog(
     context: context,
@@ -218,6 +222,7 @@ Future<void> showCupertinoCustomDialogue({
             context: alertContext,
             label: buttonText,
             textColor: buttonTextColor,
+            isDestructive: isDestructive,
             onTap: onClicked,
           ),
           _dialogAction(
@@ -327,16 +332,19 @@ Column _deleteColumn(
       const SizedBox(height: kDefaultPadding),
       Form(
         key: formKey,
-        child: TextFormField(
-          controller: confirm,
-          decoration: InputDecoration(hintText: context.t.typeDelete),
-          validator: (value) {
-            if (value == null || value.isEmpty || value != 'DELETE') {
-              return context.t.invalidInput;
-            }
+        child: Material(
+          type: MaterialType.transparency,
+          child: TextFormField(
+            controller: confirm,
+            decoration: InputDecoration(hintText: context.t.typeDelete),
+            validator: (value) {
+              if (value == null || value.isEmpty || value != 'DELETE') {
+                return context.t.invalidInput;
+              }
 
-            return null;
-          },
+              return null;
+            },
+          ),
         ),
       ),
     ],

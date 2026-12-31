@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_scroll_shadow/flutter_scroll_shadow.dart';
+import 'package:flutter_spinkit/flutter_spinkit.dart';
 
 import '../../../models/yakipro_pricing_plan_model.dart';
 import '../../../utils/utils.dart';
 import '../../../utils/desktop_platform.dart';
+import '../../../utils/theme/custom/buttons_theme.dart';
 
 class PlanCard extends StatelessWidget {
   const PlanCard({
@@ -14,8 +16,10 @@ class PlanCard extends StatelessWidget {
     required this.isUpgrade,
     required this.onCheckout,
     this.scrollable = false,
+    this.isPriceLoading = false,
   });
 
+  final bool isPriceLoading;
   final PricingPlan plan;
   final bool isLn;
   final bool isCurrent;
@@ -51,10 +55,12 @@ class PlanCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(
-                plan.name,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
+              Flexible(
+                child: Text(
+                  plan.name,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               if (plan.highlighted) ...[
@@ -81,25 +87,37 @@ class PlanCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: kDefaultPadding / 2),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                isLn ? plan.sats : plan.price,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
+          if (isPriceLoading)
+            SpinKitCircle(color: theme.primaryColor, size: 24)
+          else if (!isLn && plan.price.isEmpty)
+            Text(
+              context.t.pricing_store_price_later,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.highlightColor,
               ),
-              const SizedBox(width: kDefaultPadding / 4),
-              Text(
-                isLn ? context.t.pricing_sats_period : plan.period,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.highlightColor,
+            )
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Flexible(
+                  child: Text(
+                    isLn ? plan.sats : plan.price,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
                 ),
-              ),
-            ],
-          ),
+                const SizedBox(width: kDefaultPadding / 4),
+                Text(
+                  isLn ? context.t.pricing_sats_period : plan.period,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.highlightColor,
+                  ),
+                ),
+              ],
+            ),
           if (!kIapEnabled || isDesktopPlatform)
             Text(
               isLn
@@ -142,16 +160,9 @@ class PlanCard extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: TextButton(
-              // The themed fill ignores the disabled state, so the current
-              // plan would otherwise look like a live CTA.
-              style: isCurrent
-                  ? TextButton.styleFrom(
-                      disabledBackgroundColor: theme.disabledColor.withValues(
-                        alpha: 0.15,
-                      ),
-                      disabledForegroundColor: theme.highlightColor,
-                    )
-                  : null,
+              style: isCurrent || onCheckout == null
+                  ? TbuttonsTheme.offTextButtonStyle(theme)
+                  : TbuttonsTheme.solidTextButtonStyle(theme.primaryColor),
               // Loading lives on the checkout screen now — the button only
               // reflects this plan's own state.
               onPressed: isCurrent ? null : onCheckout,
@@ -181,7 +192,7 @@ class PlanCard extends StatelessWidget {
             children: [
               Text(
                 f.dim ? '–' : '✓',
-                style: TextStyle(
+                style: theme.textTheme.bodySmall?.copyWith(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: f.dim

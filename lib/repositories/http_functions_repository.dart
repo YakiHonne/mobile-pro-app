@@ -639,6 +639,7 @@ class HttpFunctionsRepository {
     }
   }
 
+  /// Empty when the plans could not be loaded or read.
   static Future<List<PricingPlan>> yakiProGetSubscriptionPlans() async {
     try {
       final dio = await getYakiProDio();
@@ -678,6 +679,9 @@ class HttpFunctionsRepository {
       }).toList();
     } on DioException catch (ex) {
       lg.i(ex.response);
+      return [];
+    } catch (e) {
+      lg.i('plans not read: ${e.runtimeType}');
       return [];
     }
   }

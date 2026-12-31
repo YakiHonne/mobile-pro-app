@@ -110,7 +110,6 @@ class _CheckoutBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<CheckoutCubit>();
-    final plan = cubit.plan;
     final method = _methodLabel(cubit.method);
 
     return BlocConsumer<CheckoutCubit, CheckoutState>(
@@ -134,6 +133,16 @@ class _CheckoutBody extends StatelessWidget {
             onSkip: () => YNavigator.popToRoot(context),
           );
         }
+
+        final plan = cubit.method == CheckoutMethod.lightning
+            ? withPrice(
+                cubit.plan,
+                cubit.plan.sats,
+                period: t.pricing_sats_period,
+              )
+            : state.storePrice.isEmpty
+            ? cubit.plan
+            : withPrice(cubit.plan, state.storePrice);
 
         // Only the store purchase genuinely can't be abandoned mid-flight —
         // every other phase must offer a way out.
@@ -267,14 +276,16 @@ class OrderSummaryCard extends StatelessWidget {
                 _row(context, context.t.checkout_plan, plan.name),
                 _divider(theme),
                 _row(context, context.t.checkout_method, method),
-                _divider(theme),
                 // Total last and tinted — it's the figure being charged.
-                _row(
-                  context,
-                  context.t.checkout_total,
-                  '${plan.price} ${plan.period}',
-                  strong: true,
-                ),
+                if (plan.price.isNotEmpty) ...[
+                  _divider(theme),
+                  _row(
+                    context,
+                    context.t.checkout_total,
+                    '${plan.price} ${plan.period}',
+                    strong: true,
+                  ),
+                ],
               ],
             ),
           ),
@@ -312,10 +323,13 @@ class OrderSummaryCard extends StatelessWidget {
               ),
             ),
           ),
-          Text(
-            value,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: strong ? theme.primaryColor : null,
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: strong ? theme.primaryColor : null,
+              ),
             ),
           ),
         ],
@@ -658,14 +672,15 @@ class _SuccessBodyState extends State<_SuccessBody> {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    Text(
-                      '${plan.price}${plan.period}',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleMedium!.copyWith(
-                        color: theme.primaryColor,
-                        fontWeight: FontWeight.w700,
+                    if (plan.price.isNotEmpty)
+                      Text(
+                        '${plan.price} ${plan.period}',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.titleMedium!.copyWith(
+                          color: theme.primaryColor,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
                     Text(
                       context.t.pricing_footer,
                       textAlign: TextAlign.center,

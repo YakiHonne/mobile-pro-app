@@ -123,6 +123,8 @@ class FakeStore extends InAppPurchasePlatform {
   final closed = <String?>[];
   final sold = <PurchaseParam>[];
   final loaded = <String>[];
+  final prices = <String, String>{};
+  Future<void> Function()? onQuery;
   bool isRestoreBroken = false;
   bool isCloseBroken = false;
   bool isOpenListBroken = false;
@@ -150,6 +152,7 @@ class FakeStore extends InAppPurchasePlatform {
   @override
   Future<ProductDetailsResponse> queryProductDetails(Set<String> ids) async {
     loaded.addAll(ids);
+    await onQuery?.call();
     return ProductDetailsResponse(
       productDetails: [
         for (final id in ids)
@@ -157,7 +160,7 @@ class FakeStore extends InAppPurchasePlatform {
             id: id,
             title: '',
             description: '',
-            price: '',
+            price: prices[id] ?? '',
             rawPrice: 1,
             currencyCode: 'USD',
           ),

@@ -6,13 +6,17 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../logic/subscription_cubit/subscription_cubit.dart';
 import '../../../utils/bot_toast_util.dart';
 import '../../../utils/utils.dart';
+import '../../pricing/widgets/plain_text_button.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/response_snackbar.dart';
 
 /// Restores the store purchases of the signed-in account and says how it went.
 /// A restore that lifts the block removes the blocked screen by itself.
 class RestorePurchasesButton extends StatelessWidget {
-  const RestorePurchasesButton({super.key});
+  const RestorePurchasesButton({super.key, this.isPlain = false});
+
+  /// Text only, for the blocked screen, where the plans come first.
+  final bool isPlain;
 
   Future<void> _restore(BuildContext context) async {
     final outcome = await subscriptionCubit.restorePurchases();
@@ -57,21 +61,37 @@ class RestorePurchasesButton extends StatelessWidget {
       bloc: subscriptionCubit,
       buildWhen: (prev, next) =>
           prev.restoringPurchases != next.restoringPurchases,
-      builder: (context, state) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: kDefaultPadding),
-        child: SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: state.restoringPurchases
-                ? null
-                : () => _restore(context),
-            icon: state.restoringPurchases
-                ? SpinKitCircle(color: theme.primaryColor, size: 14)
-                : const AppIcon(LucideIcons.rotateCcw, size: 18),
-            label: Text(context.t.pricing_restore_purchases),
+      builder: (context, state) {
+        final onPressed = state.restoringPurchases
+            ? null
+            : () => _restore(context);
+        if (isPlain) {
+          return Center(
+            child: state.restoringPurchases
+                ? SizedBox(
+                    height: 44,
+                    child: SpinKitCircle(color: theme.primaryColor, size: 20),
+                  )
+                : PlainTextButton(
+                    label: context.t.pricing_restore_purchases,
+                    onPressed: onPressed,
+                  ),
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: kDefaultPadding),
+          child: SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: onPressed,
+              icon: state.restoringPurchases
+                  ? SpinKitCircle(color: theme.primaryColor, size: 14)
+                  : const AppIcon(LucideIcons.rotateCcw, size: 18),
+              label: Text(context.t.pricing_restore_purchases),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

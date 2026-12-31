@@ -6,12 +6,15 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../logic/subscription_cubit/subscription_cubit.dart';
+import '../../../models/yakipro_pricing_plan_model.dart';
 import '../../../models/yakipro_subscription_model.dart';
+import '../../../repositories/http_functions_repository.dart';
 import '../../../utils/bot_toast_util.dart';
 import '../../../utils/desktop_platform.dart';
 import '../../../utils/stripe_handoff.dart';
 import '../../../utils/theme/custom/buttons_theme.dart';
 import '../../../utils/utils.dart';
+import '../../pricing/widgets/plans_not_loaded.dart';
 import '../../settings/widgets/settings_primitives.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/response_snackbar.dart';
@@ -40,28 +43,16 @@ String fmtSubDate(int ts) {
   return '${_kMonths[dt.month - 1]} ${dt.day}, ${dt.year}';
 }
 
-// ── Plan data ─────────────────────────────────────────────────────────────────
-
-const kSubPlans = [
-  (
-    id: 'basic',
-    priceId: 'price_1TXxor8f5pgfcSH1UwpipjP6',
-    name: 'Basic',
-    price: r'$9',
-  ),
-  (
-    id: 'premium',
-    priceId: 'price_1TXyHO8f5pgfcSH1W1jqzsuk',
-    name: 'Premium',
-    price: r'$19',
-  ),
-];
-
 // ── Main section ──────────────────────────────────────────────────────────────
 
 class SubscriptionSection extends StatefulWidget {
-  const SubscriptionSection({super.key, required this.onUpgrade});
+  const SubscriptionSection({
+    super.key,
+    required this.onUpgrade,
+    @visibleForTesting this.loadPlans,
+  });
   final VoidCallback onUpgrade;
+  final Future<List<PricingPlan>> Function()? loadPlans;
 
   @override
   State<SubscriptionSection> createState() => _SubscriptionSectionState();
@@ -258,6 +249,7 @@ class _SubscriptionSectionState extends State<SubscriptionSection> {
                 status: s,
                 changingPlan: state.changingPlan,
                 onChangePlan: _changePlan,
+                loadPlans: widget.loadPlans,
               ),
             ],
             if (s.inTrial) ...[
@@ -316,6 +308,7 @@ class _SubscriptionSectionState extends State<SubscriptionSection> {
       description: context.t.sub_cancel_desc(
         date: _fmtDate(s.nextSubscription),
       ),
+      setDescriptionMaxLine: true,
       buttonText: context.t.sub_cancel_confirm,
       buttonTextColor: kRed,
       onClicked: () {
@@ -638,22 +631,101 @@ class PendingChangeGroup extends StatelessWidget {
 
 // ── Plan switcher group ───────────────────────────────────────────────────────
 
-class PlanSwitcherGroup extends StatelessWidget {
+class PlanSwitcherGroup extends StatefulWidget {
   const PlanSwitcherGroup({
     super.key,
     required this.status,
     required this.changingPlan,
     required this.onChangePlan,
+    this.loadPlans,
   });
 
   final YakiProSubscriptionStatus status;
   final String? changingPlan;
   final void Function(String planId, String priceId) onChangePlan;
+  final Future<List<PricingPlan>> Function()? loadPlans;
+
+  @override
+  State<PlanSwitcherGroup> createState() => _PlanSwitcherGroupState();
+}
+
+class _PlanSwitcherGroupState extends State<PlanSwitcherGroup> {
+  List<PricingPlan> _plans = const [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final load =
+        widget.loadPlans ?? HttpFunctionsRepository.yakiProGetSubscriptionPlans;
+    final plans = await load();
+    if (!mounted) return;
+    setState(() {
+      _plans = plans;
+      _isLoading = false;
+    });
+  }
+
+  void _retry() {
+    setState(() => _isLoading = true);
+    _load();
+  }
+
+  void _confirmSwitch(PricingPlan plan) {
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final status = widget.status;
+    final account = currentSigner?.getPublicKey();
+    final price = '${plan.price} ${context.t.settings_plan_period}';
+    final current =
+        _plans.where((p) => p.plan == status.plan).firstOrNull?.name ??
+        status.plan.capitalizeFirst();
+    showCupertinoCustomDialogue(
+      context: context,
+      title: context.t.sub_switch_title(plan: plan.name),
+      description: status.nextSubscription > 0
+          ? context.t.sub_switch_desc(
+              price: price,
+              date: fmtSubDate(status.nextSubscription),
+              current: current,
+            )
+          : context.t.sub_switch_desc_no_date(price: price, current: current),
+      isDestructive: false,
+      setTitleMaxLine: true,
+      setDescriptionMaxLine: true,
+      buttonText: context.t.sub_switch_confirm,
+      buttonTextColor: Theme.of(context).primaryColor,
+      onClicked: () {
+        navigator.pop();
+        if (!mounted) return;
+        // What was agreed to may no longer hold for this account.
+        if (widget.status != status ||
+            currentSigner?.getPublicKey() != account) {
+          BotToastUtils.showError(context.t.sub_action_failed);
+          return;
+        }
+        widget.onChangePlan(plan.plan, plan.priceId);
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final s = status;
+    if (_isLoading) {
+      return Padding(
+        padding: const EdgeInsets.all(kDefaultPadding),
+        child: Center(
+          child: SpinKitCircle(color: theme.primaryColor, size: 32),
+        ),
+      );
+    }
+    if (_plans.isEmpty) return PlansNotLoaded(onRetry: _retry);
+
+    final s = widget.status;
     final hasPending = s.hasPendingChange;
 
     return Padding(
@@ -661,17 +733,19 @@ class PlanSwitcherGroup extends StatelessWidget {
       child: Column(
         children: [
           Row(
-            children: kSubPlans.map((plan) {
-              final isCurrent = plan.id == s.plan;
-              final isLoading = changingPlan == plan.id;
-              final isDisabled = isCurrent || hasPending || isLoading;
+            children: _plans.map((plan) {
+              final isCurrent = plan.plan == s.plan;
+              final isLoading = widget.changingPlan == plan.plan;
+              // A plan that is ending must be resumed first: its next renewal,
+              // which the question names, will not happen.
+              final isUnavailable =
+                  hasPending || s.cancelAtPeriodEnd || plan.priceId.isEmpty;
+              final isDisabled = isCurrent || isLoading || isUnavailable;
 
               return Expanded(
                 child: Padding(
                   padding: EdgeInsets.only(
-                    left: plan.id == kSubPlans.first.id
-                        ? 0
-                        : kDefaultPadding / 2 - 2,
+                    left: plan == _plans.first ? 0 : kDefaultPadding / 2 - 2,
                   ),
                   child: Container(
                     padding: const EdgeInsets.all(kDefaultPadding / 2 + 4),
@@ -764,10 +838,12 @@ class PlanSwitcherGroup extends StatelessWidget {
                                   child: Text(context.t.sub_current),
                                 )
                               : TextButton(
+                                  style: isUnavailable
+                                      ? TbuttonsTheme.offTextButtonStyle(theme)
+                                      : null,
                                   onPressed: isDisabled
                                       ? null
-                                      : () =>
-                                            onChangePlan(plan.id, plan.priceId),
+                                      : () => _confirmSwitch(plan),
                                   child: isLoading
                                       ? SpinKitCircle(color: kWhite, size: 14)
                                       : Text(context.t.sub_switch),

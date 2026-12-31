@@ -556,6 +556,13 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get sub_change_success => 'Cambio de plan programado para el próximo ciclo.';
 	@override String get sub_manage_plans => 'Gestionar planes';
 	@override String get sub_switch => 'Cambiar';
+	@override String sub_switch_title({required Object plan}) => '¿Cambiar a ${plan}?';
+	@override String sub_switch_desc({required Object price, required Object date, required Object current}) => 'Pagarás ${price} a partir del ${date}. Conservas ${current} hasta entonces.';
+	@override String sub_switch_desc_no_date({required Object price, required Object current}) => 'Pagarás ${price} a partir de tu próxima renovación. Conservas ${current} hasta entonces.';
+	@override String get sub_switch_confirm => 'Sí, cambiar';
+	@override String get pricing_plans_load_error => 'No pudimos cargar los planes';
+	@override String get pricing_plans_load_hint => 'Comprueba tu conexión e inténtalo de nuevo.';
+	@override String get pricing_store_price_later => 'La tienda te mostrará el precio antes de pagar.';
 	@override String get sub_note_lightning => 'Podrás mejorar tu plan o cambiar de método de pago cuando finalice tu ciclo de facturación actual.';
 	@override String get sub_note_stripe => 'Cambiar de método de pago requiere cancelar tu suscripción actual y volver a suscribirte cuando finalice el ciclo de facturación en curso.';
 	@override String get sub_payment_history => 'Historial de pagos';
@@ -653,13 +660,13 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_pill_pay => 'Paga en sats o en fiat';
 	@override String get pricing_pill_sovereign => 'Identidad autosoberana';
 	@override String get pricing_trial_ended_title => 'Tu prueba ha finalizado';
-	@override String get pricing_trial_ended_body => 'Elige un plan a continuación para seguir usando YakiHonne. Tu contenido, tus claves y tu lista de suscriptores están a salvo: te estarán esperando cuando vuelvas.';
+	@override String get pricing_trial_ended_body => 'Elige un plan para continuar. Tu contenido, tus claves y tus suscriptores están a salvo.';
 	@override String get pricing_change_user => 'Cambiar de usuario';
 	@override String get pricing_ln_discount_off => 'Paga con Bitcoin Lightning y obtén un 10 % de descuento en cualquier plan.';
 	@override String get pricing_ln_discount_on => 'Los precios en sats ya incluyen un 10 % de descuento por Lightning.';
 	@override String get pricing_most_popular => 'El más popular';
 	@override String get pricing_cta_subscribe => 'Suscribirse';
-	@override String get pricing_footer => 'Cancela cuando quieras desde los ajustes. Facturación mensual.';
+	@override String get pricing_footer => 'Cancela cuando quieras. Facturación mensual.';
 	@override String get legal => 'Legal';
 	@override String get termsOfUse => 'Términos de uso';
 	@override String get privacyPolicy => 'Política de privacidad';
@@ -1866,6 +1873,13 @@ extension on TranslationsEs {
 			'sub_change_success' => 'Cambio de plan programado para el próximo ciclo.',
 			'sub_manage_plans' => 'Gestionar planes',
 			'sub_switch' => 'Cambiar',
+			'sub_switch_title' => ({required Object plan}) => '¿Cambiar a ${plan}?',
+			'sub_switch_desc' => ({required Object price, required Object date, required Object current}) => 'Pagarás ${price} a partir del ${date}. Conservas ${current} hasta entonces.',
+			'sub_switch_desc_no_date' => ({required Object price, required Object current}) => 'Pagarás ${price} a partir de tu próxima renovación. Conservas ${current} hasta entonces.',
+			'sub_switch_confirm' => 'Sí, cambiar',
+			'pricing_plans_load_error' => 'No pudimos cargar los planes',
+			'pricing_plans_load_hint' => 'Comprueba tu conexión e inténtalo de nuevo.',
+			'pricing_store_price_later' => 'La tienda te mostrará el precio antes de pagar.',
 			'sub_note_lightning' => 'Podrás mejorar tu plan o cambiar de método de pago cuando finalice tu ciclo de facturación actual.',
 			'sub_note_stripe' => 'Cambiar de método de pago requiere cancelar tu suscripción actual y volver a suscribirte cuando finalice el ciclo de facturación en curso.',
 			'sub_payment_history' => 'Historial de pagos',
@@ -1963,13 +1977,13 @@ extension on TranslationsEs {
 			'pricing_pill_pay' => 'Paga en sats o en fiat',
 			'pricing_pill_sovereign' => 'Identidad autosoberana',
 			'pricing_trial_ended_title' => 'Tu prueba ha finalizado',
-			'pricing_trial_ended_body' => 'Elige un plan a continuación para seguir usando YakiHonne. Tu contenido, tus claves y tu lista de suscriptores están a salvo: te estarán esperando cuando vuelvas.',
+			'pricing_trial_ended_body' => 'Elige un plan para continuar. Tu contenido, tus claves y tus suscriptores están a salvo.',
 			'pricing_change_user' => 'Cambiar de usuario',
 			'pricing_ln_discount_off' => 'Paga con Bitcoin Lightning y obtén un 10 % de descuento en cualquier plan.',
 			'pricing_ln_discount_on' => 'Los precios en sats ya incluyen un 10 % de descuento por Lightning.',
 			'pricing_most_popular' => 'El más popular',
 			'pricing_cta_subscribe' => 'Suscribirse',
-			'pricing_footer' => 'Cancela cuando quieras desde los ajustes. Facturación mensual.',
+			'pricing_footer' => 'Cancela cuando quieras. Facturación mensual.',
 			'legal' => 'Legal',
 			'termsOfUse' => 'Términos de uso',
 			'privacyPolicy' => 'Política de privacidad',
@@ -2366,6 +2380,8 @@ extension on TranslationsEs {
 			'onboarding_done_cta' => 'Continuar',
 			'onboarding_wallet_backup' => 'Conexión de la cartera',
 			'onboarding_wallet_backup_desc' => 'Guarda esta cadena de conexión para usar tu cartera en otro lugar. Cualquiera que la tenga puede gastar tus fondos.',
+			_ => null,
+		} ?? switch (path) {
 			'onboarding_wallet_backup_failed' => 'No se pudo guardar el archivo',
 			'onboarding_maybe_later' => 'Quizá más tarde',
 			'onboarding_override_nip05' => 'Reemplazar la dirección NIP-05 de mi perfil de Nostr',
@@ -2373,8 +2389,6 @@ extension on TranslationsEs {
 			'onboarding_override_both' => 'Reemplazar las direcciones NIP-05 y Lightning de mi perfil de Nostr',
 			'onboarding_override_desc' => ({required Object current}) => 'Tu perfil usa actualmente ${current}. Si lo desmarcas, tu perfil se mantiene como está: el nombre sigue reclamado en tu cuenta.',
 			'onboarding_wallet_taken' => 'Ese nombre ya está ocupado para una cartera. Prueba con otro.',
-			_ => null,
-		} ?? switch (path) {
 			'onboarding_claim_failed' => 'No se ha podido completar. Inténtalo de nuevo.',
 			'onboarding_wallet_uncertain' => 'Es posible que la cartera ya se haya creado, así que no se puede volver a intentar aquí. Borra la dirección Lightning para continuar sin ella.',
 			'onboarding_wallet_unreadable' => 'La cartera se configuró, pero no se pudo leer la respuesta. Inténtalo de nuevo.',

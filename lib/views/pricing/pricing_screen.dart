@@ -3,24 +3,32 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 
 import '../../logic/checkout_cubit/checkout_cubit.dart';
+import '../../logic/checkout_cubit/store_prices.dart';
 import '../../logic/checkout_cubit/store_purchases.dart';
 import '../../logic/metadata_cubit/metadata_cubit.dart';
 import '../../models/yakipro_pricing_plan_model.dart';
 import '../../repositories/http_functions_repository.dart';
 import '../../utils/bot_toast_util.dart';
 import '../../utils/desktop_platform.dart';
-import '../../utils/theme/custom/buttons_theme.dart';
 import '../../utils/utils.dart';
 import '../subscription/widgets/restore_purchases.dart';
 import '../widgets/glass/yaki_glass_scaffold.dart';
 import '../widgets/logout_sheet.dart';
 import '../widgets/response_snackbar.dart';
 import 'widgets/checkout_screen.dart';
+import 'widgets/plain_text_button.dart';
 import 'widgets/plan_card.dart';
+import 'widgets/plans_not_loaded.dart';
 import 'widgets/pricing_hero.dart';
 
 class PricingScreen extends StatefulWidget {
-  const PricingScreen({super.key, this.blocking = false});
+  const PricingScreen({
+    super.key,
+    this.blocking = false,
+    @visibleForTesting this.loadPlans,
+  });
+
+  final Future<List<PricingPlan>> Function()? loadPlans;
 
   // true when shown because the trial ended / access is blocked: hides the
   // close button and disables back-navigation, since there's no home to
@@ -38,6 +46,8 @@ class _PricingScreenState extends State<PricingScreen> {
   bool _isLn = false;
   List<PricingPlan> _plans = [];
   bool _plansLoading = true;
+  Map<String, String> _storePrices = const {};
+  bool _pricesLoading = false;
   late final PageController _pageCtrl;
   int _page = 0;
 
@@ -63,13 +73,27 @@ class _PricingScreenState extends State<PricingScreen> {
   }
 
   Future<void> _fetchPlans() async {
-    final result = await HttpFunctionsRepository.yakiProGetSubscriptionPlans();
-    if (mounted) {
-      setState(() {
-        _plans = result;
-        _plansLoading = false;
-      });
-    }
+    final load =
+        widget.loadPlans ?? HttpFunctionsRepository.yakiProGetSubscriptionPlans;
+    final result = await load();
+    if (!mounted) return;
+    setState(() {
+      _plans = result;
+      _plansLoading = false;
+      _pricesLoading = _useIap && result.isNotEmpty;
+    });
+    if (!_pricesLoading) return;
+    final prices = await loadStorePrices(result.map((p) => p.iapProductId));
+    if (!mounted) return;
+    setState(() {
+      _storePrices = prices;
+      _pricesLoading = false;
+    });
+  }
+
+  void _retryPlans() {
+    setState(() => _plansLoading = true);
+    _fetchPlans();
   }
 
   /// Hands the plan off to [CheckoutScreen], which owns the payment, its
@@ -116,9 +140,14 @@ class _PricingScreenState extends State<PricingScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final bottomPad = MediaQuery.of(context).padding.bottom;
     final pubkey = currentSigner?.getPublicKey() ?? '';
-    final plans = _plans;
+    // Our dollar price is not what the store charges, so it is never shown.
+    final plans = _useIap
+        ? [
+            for (final plan in _plans)
+              withPrice(plan, _storePrices[plan.iapProductId] ?? ''),
+          ]
+        : _plans;
     final userPlan = yakiProAuthCubit.state.user?.plan ?? '';
     final lastPaymentMethod =
         yakiProAuthCubit.state.user?.lastPaymentMethod ?? '';
@@ -211,6 +240,8 @@ class _PricingScreenState extends State<PricingScreen> {
                     ),
                   ),
                 )
+              else if (plans.isEmpty)
+                SliverToBoxAdapter(child: PlansNotLoaded(onRetry: _retryPlans))
               else if (context.isTablet)
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(
@@ -234,6 +265,7 @@ class _PricingScreenState extends State<PricingScreen> {
                                 child: PlanCard(
                                   plan: plan,
                                   isLn: _useIap ? false : _isLn,
+                                  isPriceLoading: _pricesLoading,
                                   isCurrent:
                                       isActivePaidSub && userPlan == plan.plan,
                                   isUpgrade:
@@ -271,6 +303,7 @@ class _PricingScreenState extends State<PricingScreen> {
                           child: PlanCard(
                             plan: plan,
                             isLn: _useIap ? false : _isLn,
+                            isPriceLoading: _pricesLoading,
                             scrollable: true,
                             isCurrent: isActivePaidSub && userPlan == plan.plan,
                             isUpgrade:
@@ -312,55 +345,40 @@ class _PricingScreenState extends State<PricingScreen> {
               if (widget.blocking && StorePurchases.isSupported)
                 const SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.only(top: kDefaultPadding),
-                    child: RestorePurchasesButton(),
+                    padding: EdgeInsets.only(top: kDefaultPadding / 2),
+                    child: RestorePurchasesButton(isPlain: true),
                   ),
                 ),
 
-              if (widget.blocking)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      kDefaultPadding,
-                      kDefaultPadding,
-                      kDefaultPadding,
-                      0,
-                    ),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: TextButton(
-                        onPressed: () => _confirmDeleteAccount(context),
-                        style: TbuttonsTheme.solidTextButtonStyle(
-                          Colors.red,
-                          padding: const EdgeInsets.symmetric(
-                            vertical: kDefaultPadding / 2 + 2,
-                          ),
-                        ),
-                        child: Text(
-                          context.t.deleteAccount.capitalizeFirst(),
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-              const SliverToBoxAdapter(child: _PaywallLegalLinks()),
-
-              SliverToBoxAdapter(
+              SliverFillRemaining(
+                hasScrollBody: false,
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(
+                  padding: const EdgeInsets.fromLTRB(
                     kDefaultPadding,
                     kDefaultPadding,
                     kDefaultPadding,
-                    bottomPad + kDefaultPadding,
+                    kDefaultPadding / 4,
                   ),
-                  child: Text(
-                    context.t.pricing_footer,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.highlightColor.withValues(alpha: 0.6),
-                    ),
-                    textAlign: TextAlign.center,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      if (plans.isNotEmpty)
+                        Text(
+                          context.t.pricing_footer,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.highlightColor,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      const _PaywallLegalLinks(),
+                      if (widget.blocking)
+                        PlainTextButton(
+                          label: context.t.deleteAccount.capitalizeFirst(),
+                          onPressed: () => _confirmDeleteAccount(context),
+                          color: Colors.red,
+                          isSmall: true,
+                        ),
+                    ],
                   ),
                 ),
               ),
@@ -380,29 +398,29 @@ class _PaywallLegalLinks extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final style = theme.textTheme.labelSmall?.copyWith(
-      color: theme.highlightColor,
-      decoration: TextDecoration.underline,
-      decorationColor: theme.highlightColor,
-    );
-
-    return Padding(
-      padding: const EdgeInsetsGeometry.only(top: kDefaultPadding / 2),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        spacing: kDefaultPadding / 4,
-        children: [
-          TextButton(
-            onPressed: () => openWebPage(url: termsUrl, openInternal: false),
-            child: Text(context.t.termsOfUse, style: style),
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        PlainTextButton(
+          label: context.t.termsOfUse,
+          onPressed: () => openWebPage(url: termsUrl, openInternal: false),
+          color: theme.highlightColor,
+          isSmall: true,
+        ),
+        Text(
+          '·',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.highlightColor,
           ),
-
-          TextButton(
-            onPressed: () => openWebPage(url: privacyUrl, openInternal: false),
-            child: Text(context.t.privacyPolicy, style: style),
-          ),
-        ],
-      ),
+        ),
+        PlainTextButton(
+          label: context.t.privacyPolicy,
+          onPressed: () => openWebPage(url: privacyUrl, openInternal: false),
+          color: theme.highlightColor,
+          isSmall: true,
+        ),
+      ],
     );
   }
 }

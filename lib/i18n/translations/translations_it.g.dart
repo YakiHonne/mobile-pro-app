@@ -621,6 +621,13 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get sub_change_success => 'Modifica del piano pianificata per il prossimo ciclo.';
 	@override String get sub_manage_plans => 'Gestisci piani';
 	@override String get sub_switch => 'Cambia';
+	@override String sub_switch_title({required Object plan}) => 'Passare a ${plan}?';
+	@override String sub_switch_desc({required Object price, required Object date, required Object current}) => 'Pagherai ${price} a partire dal ${date}. Fino ad allora mantieni ${current}.';
+	@override String sub_switch_desc_no_date({required Object price, required Object current}) => 'Pagherai ${price} a partire dal prossimo rinnovo. Fino ad allora mantieni ${current}.';
+	@override String get sub_switch_confirm => 'Sì, cambia';
+	@override String get pricing_plans_load_error => 'Impossibile caricare i piani';
+	@override String get pricing_plans_load_hint => 'Controlla la connessione e riprova.';
+	@override String get pricing_store_price_later => 'Lo store mostrerà il prezzo prima del pagamento.';
 	@override String get sub_note_lightning => 'Puoi passare a un piano superiore o cambiare metodo di pagamento al termine del ciclo di fatturazione attuale.';
 	@override String get sub_note_stripe => 'Cambiare il metodo di pagamento richiede l\'annullamento dell\'abbonamento attuale; basta riabbonarsi al termine del ciclo di fatturazione attuale.';
 	@override String get sub_payment_history => 'Cronologia dei pagamenti';
@@ -725,13 +732,13 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_pill_pay => 'Paga in sat o in valuta fiat';
 	@override String get pricing_pill_sovereign => 'Identità autosovrana';
 	@override String get pricing_trial_ended_title => 'La tua prova è terminata';
-	@override String get pricing_trial_ended_body => 'Scegli un piano qui sotto per continuare a usare YakiHonne. I tuoi contenuti, le tue chiavi e il tuo elenco di abbonati sono al sicuro — saranno qui al tuo ritorno.';
+	@override String get pricing_trial_ended_body => 'Scegli un piano per continuare. I tuoi contenuti, le tue chiavi e i tuoi abbonati sono al sicuro.';
 	@override String get pricing_change_user => 'Cambia utente';
 	@override String get pricing_ln_discount_off => 'Paga con Bitcoin Lightning e ottieni il 10% di sconto su qualsiasi piano.';
 	@override String get pricing_ln_discount_on => 'I prezzi in sat includono già uno sconto Lightning del 10%.';
 	@override String get pricing_most_popular => 'Più popolare';
 	@override String get pricing_cta_subscribe => 'Abbonati';
-	@override String get pricing_footer => 'Annulla quando vuoi dalle impostazioni. Fatturazione mensile.';
+	@override String get pricing_footer => 'Annulla quando vuoi. Fatturazione mensile.';
 	@override String get legal => 'Note legali';
 	@override String get termsOfUse => 'Termini di utilizzo';
 	@override String get privacyPolicy => 'Informativa sulla privacy';
@@ -1931,6 +1938,13 @@ extension on TranslationsIt {
 			'sub_change_success' => 'Modifica del piano pianificata per il prossimo ciclo.',
 			'sub_manage_plans' => 'Gestisci piani',
 			'sub_switch' => 'Cambia',
+			'sub_switch_title' => ({required Object plan}) => 'Passare a ${plan}?',
+			'sub_switch_desc' => ({required Object price, required Object date, required Object current}) => 'Pagherai ${price} a partire dal ${date}. Fino ad allora mantieni ${current}.',
+			'sub_switch_desc_no_date' => ({required Object price, required Object current}) => 'Pagherai ${price} a partire dal prossimo rinnovo. Fino ad allora mantieni ${current}.',
+			'sub_switch_confirm' => 'Sì, cambia',
+			'pricing_plans_load_error' => 'Impossibile caricare i piani',
+			'pricing_plans_load_hint' => 'Controlla la connessione e riprova.',
+			'pricing_store_price_later' => 'Lo store mostrerà il prezzo prima del pagamento.',
 			'sub_note_lightning' => 'Puoi passare a un piano superiore o cambiare metodo di pagamento al termine del ciclo di fatturazione attuale.',
 			'sub_note_stripe' => 'Cambiare il metodo di pagamento richiede l\'annullamento dell\'abbonamento attuale; basta riabbonarsi al termine del ciclo di fatturazione attuale.',
 			'sub_payment_history' => 'Cronologia dei pagamenti',
@@ -2035,13 +2049,13 @@ extension on TranslationsIt {
 			'pricing_pill_pay' => 'Paga in sat o in valuta fiat',
 			'pricing_pill_sovereign' => 'Identità autosovrana',
 			'pricing_trial_ended_title' => 'La tua prova è terminata',
-			'pricing_trial_ended_body' => 'Scegli un piano qui sotto per continuare a usare YakiHonne. I tuoi contenuti, le tue chiavi e il tuo elenco di abbonati sono al sicuro — saranno qui al tuo ritorno.',
+			'pricing_trial_ended_body' => 'Scegli un piano per continuare. I tuoi contenuti, le tue chiavi e i tuoi abbonati sono al sicuro.',
 			'pricing_change_user' => 'Cambia utente',
 			'pricing_ln_discount_off' => 'Paga con Bitcoin Lightning e ottieni il 10% di sconto su qualsiasi piano.',
 			'pricing_ln_discount_on' => 'I prezzi in sat includono già uno sconto Lightning del 10%.',
 			'pricing_most_popular' => 'Più popolare',
 			'pricing_cta_subscribe' => 'Abbonati',
-			'pricing_footer' => 'Annulla quando vuoi dalle impostazioni. Fatturazione mensile.',
+			'pricing_footer' => 'Annulla quando vuoi. Fatturazione mensile.',
 			'legal' => 'Note legali',
 			'termsOfUse' => 'Termini di utilizzo',
 			'privacyPolicy' => 'Informativa sulla privacy',
@@ -2366,6 +2380,8 @@ extension on TranslationsIt {
 			'submitValidLud' => 'Invia un indirizzo Lightning valido',
 			'textSuccesfulyCopied' => 'Il testo è stato copiato con successo',
 			'yakiUsername' => 'Nome utente Yaki',
+			_ => null,
+		} ?? switch (path) {
 			'yakiNip05' => 'Yaki NIP-05',
 			'yakiNip05AlreadySet' => 'Questo indirizzo è già impostato sul tuo profilo Nostr.',
 			'yakiNip05ChangeName' => 'Cambia nome',
@@ -2373,8 +2389,6 @@ extension on TranslationsIt {
 			'yakiNip05ClaimAndUse' => 'Rivendica e usa',
 			'yakiNip05Revert' => 'Annulla le modifiche',
 			'linkWallet' => 'Collega portafoglio',
-			_ => null,
-		} ?? switch (path) {
 			'addWallet' => 'Aggiungi portafoglio',
 			'createWallet' => 'Crea portafoglio',
 			'noWalletsLinked' => 'Ancora nessun portafoglio collegato.',

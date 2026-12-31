@@ -556,6 +556,13 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get sub_change_success => '方案变更已安排在下个周期生效。';
 	@override String get sub_manage_plans => '管理方案';
 	@override String get sub_switch => '切换';
+	@override String sub_switch_title({required Object plan}) => '切换到 ${plan}？';
+	@override String sub_switch_desc({required Object date, required Object price, required Object current}) => '从 ${date} 起，你将支付 ${price}。在此之前你仍使用 ${current}。';
+	@override String sub_switch_desc_no_date({required Object price, required Object current}) => '从下次续订起，你将支付 ${price}。在此之前你仍使用 ${current}。';
+	@override String get sub_switch_confirm => '确认切换';
+	@override String get pricing_plans_load_error => '无法加载方案';
+	@override String get pricing_plans_load_hint => '请检查网络连接后重试。';
+	@override String get pricing_store_price_later => '付款前，应用商店会显示价格。';
 	@override String get sub_note_lightning => '当前计费周期结束后，你即可升级方案或切换支付方式。';
 	@override String get sub_note_stripe => '更改支付方式需要先取消当前订阅，待当前计费周期结束后重新订阅即可。';
 	@override String get sub_payment_history => '付款记录';
@@ -653,13 +660,13 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_pill_pay => '可用 sats 或法币支付';
 	@override String get pricing_pill_sovereign => '自主主权身份';
 	@override String get pricing_trial_ended_title => '你的试用已结束';
-	@override String get pricing_trial_ended_body => '请在下方选择方案以继续使用 YakiHonne。你的内容、密钥和订阅者列表都安全无虞 — 回来时它们仍在这里。';
+	@override String get pricing_trial_ended_body => '请选择方案以继续使用。你的内容、密钥和订阅者都是安全的。';
 	@override String get pricing_change_user => '切换用户';
 	@override String get pricing_ln_discount_off => '使用比特币闪电网络支付，任意方案立享 9 折。';
 	@override String get pricing_ln_discount_on => 'sats 价格已包含闪电网络 9 折优惠。';
 	@override String get pricing_most_popular => '最受欢迎';
 	@override String get pricing_cta_subscribe => '订阅';
-	@override String get pricing_footer => '可随时在设置中取消。按月计费。';
+	@override String get pricing_footer => '可随时取消。按月计费。';
 	@override String get legal => '法律条款';
 	@override String get termsOfUse => '使用条款';
 	@override String get privacyPolicy => '隐私政策';
@@ -1866,6 +1873,13 @@ extension on TranslationsZh {
 			'sub_change_success' => '方案变更已安排在下个周期生效。',
 			'sub_manage_plans' => '管理方案',
 			'sub_switch' => '切换',
+			'sub_switch_title' => ({required Object plan}) => '切换到 ${plan}？',
+			'sub_switch_desc' => ({required Object date, required Object price, required Object current}) => '从 ${date} 起，你将支付 ${price}。在此之前你仍使用 ${current}。',
+			'sub_switch_desc_no_date' => ({required Object price, required Object current}) => '从下次续订起，你将支付 ${price}。在此之前你仍使用 ${current}。',
+			'sub_switch_confirm' => '确认切换',
+			'pricing_plans_load_error' => '无法加载方案',
+			'pricing_plans_load_hint' => '请检查网络连接后重试。',
+			'pricing_store_price_later' => '付款前，应用商店会显示价格。',
 			'sub_note_lightning' => '当前计费周期结束后，你即可升级方案或切换支付方式。',
 			'sub_note_stripe' => '更改支付方式需要先取消当前订阅，待当前计费周期结束后重新订阅即可。',
 			'sub_payment_history' => '付款记录',
@@ -1963,13 +1977,13 @@ extension on TranslationsZh {
 			'pricing_pill_pay' => '可用 sats 或法币支付',
 			'pricing_pill_sovereign' => '自主主权身份',
 			'pricing_trial_ended_title' => '你的试用已结束',
-			'pricing_trial_ended_body' => '请在下方选择方案以继续使用 YakiHonne。你的内容、密钥和订阅者列表都安全无虞 — 回来时它们仍在这里。',
+			'pricing_trial_ended_body' => '请选择方案以继续使用。你的内容、密钥和订阅者都是安全的。',
 			'pricing_change_user' => '切换用户',
 			'pricing_ln_discount_off' => '使用比特币闪电网络支付，任意方案立享 9 折。',
 			'pricing_ln_discount_on' => 'sats 价格已包含闪电网络 9 折优惠。',
 			'pricing_most_popular' => '最受欢迎',
 			'pricing_cta_subscribe' => '订阅',
-			'pricing_footer' => '可随时在设置中取消。按月计费。',
+			'pricing_footer' => '可随时取消。按月计费。',
 			'legal' => '法律条款',
 			'termsOfUse' => '使用条款',
 			'privacyPolicy' => '隐私政策',
@@ -2366,6 +2380,8 @@ extension on TranslationsZh {
 			'onboarding_done_cta' => '继续',
 			'onboarding_wallet_backup' => '钱包连接',
 			'onboarding_wallet_backup_desc' => '备份此连接字符串，以便在其他应用中使用你的钱包。任何拿到它的人都能花掉你的资金。',
+			_ => null,
+		} ?? switch (path) {
 			'onboarding_wallet_backup_failed' => '无法保存文件',
 			'onboarding_maybe_later' => '以后再说',
 			'onboarding_override_nip05' => '替换我 Nostr 资料中的 NIP-05 地址',
@@ -2373,8 +2389,6 @@ extension on TranslationsZh {
 			'onboarding_override_both' => '替换我 Nostr 资料中的 NIP-05 和闪电地址',
 			'onboarding_override_desc' => ({required Object current}) => '你的资料当前使用 ${current}。取消勾选将保持资料不变——该名称仍会认领到你的账户。',
 			'onboarding_wallet_taken' => '该名称的钱包已被占用，请换一个。',
-			_ => null,
-		} ?? switch (path) {
 			'onboarding_claim_failed' => '操作未成功，请重试。',
 			'onboarding_wallet_uncertain' => '钱包可能已经创建，因此无法在此重试。清空闪电地址即可在没有钱包的情况下继续。',
 			'onboarding_wallet_unreadable' => '钱包已创建，但无法读取返回结果，请重试。',

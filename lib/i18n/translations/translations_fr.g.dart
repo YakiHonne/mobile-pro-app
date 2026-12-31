@@ -556,6 +556,13 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get sub_change_success => 'Changement d\'offre programmé pour le prochain cycle.';
 	@override String get sub_manage_plans => 'Gérer les offres';
 	@override String get sub_switch => 'Changer';
+	@override String sub_switch_title({required Object plan}) => 'Passer à ${plan} ?';
+	@override String sub_switch_desc({required Object price, required Object date, required Object current}) => 'Vous paierez ${price} à partir du ${date}. Vous gardez ${current} jusque-là.';
+	@override String sub_switch_desc_no_date({required Object price, required Object current}) => 'Vous paierez ${price} à partir de votre prochain renouvellement. Vous gardez ${current} jusque-là.';
+	@override String get sub_switch_confirm => 'Oui, changer';
+	@override String get pricing_plans_load_error => 'Impossible de charger les offres';
+	@override String get pricing_plans_load_hint => 'Vérifiez votre connexion et réessayez.';
+	@override String get pricing_store_price_later => 'La boutique affichera le prix avant le paiement.';
 	@override String get sub_note_lightning => 'Vous pourrez changer d\'offre ou de moyen de paiement à la fin de votre cycle de facturation en cours.';
 	@override String get sub_note_stripe => 'Changer de moyen de paiement nécessite la résiliation de votre abonnement actuel, puis un réabonnement à la fin du cycle de facturation en cours.';
 	@override String get sub_payment_history => 'Historique des paiements';
@@ -653,13 +660,13 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_pill_pay => 'Payez en sats ou en fiat';
 	@override String get pricing_pill_sovereign => 'Identité auto-souveraine';
 	@override String get pricing_trial_ended_title => 'Votre essai est terminé';
-	@override String get pricing_trial_ended_body => 'Choisissez une offre ci-dessous pour continuer à utiliser YakiHonne. Votre contenu, vos clés et votre liste d\'abonnés sont en sécurité — ils vous attendront à votre retour.';
+	@override String get pricing_trial_ended_body => 'Choisissez une offre pour continuer. Votre contenu, vos clés et vos abonnés sont en sécurité.';
 	@override String get pricing_change_user => 'Changer d\'utilisateur';
 	@override String get pricing_ln_discount_off => 'Payez avec Bitcoin Lightning et obtenez 10 % de remise sur toutes les offres.';
 	@override String get pricing_ln_discount_on => 'Les prix en sats incluent déjà une remise Lightning de 10 %.';
 	@override String get pricing_most_popular => 'Le plus populaire';
 	@override String get pricing_cta_subscribe => 'S\'abonner';
-	@override String get pricing_footer => 'Résiliable à tout moment depuis les paramètres. Facturation mensuelle.';
+	@override String get pricing_footer => 'Résiliable à tout moment. Facturation mensuelle.';
 	@override String get legal => 'Mentions légales';
 	@override String get termsOfUse => 'Conditions d\'utilisation';
 	@override String get privacyPolicy => 'Politique de confidentialité';
@@ -1866,6 +1873,13 @@ extension on TranslationsFr {
 			'sub_change_success' => 'Changement d\'offre programmé pour le prochain cycle.',
 			'sub_manage_plans' => 'Gérer les offres',
 			'sub_switch' => 'Changer',
+			'sub_switch_title' => ({required Object plan}) => 'Passer à ${plan} ?',
+			'sub_switch_desc' => ({required Object price, required Object date, required Object current}) => 'Vous paierez ${price} à partir du ${date}. Vous gardez ${current} jusque-là.',
+			'sub_switch_desc_no_date' => ({required Object price, required Object current}) => 'Vous paierez ${price} à partir de votre prochain renouvellement. Vous gardez ${current} jusque-là.',
+			'sub_switch_confirm' => 'Oui, changer',
+			'pricing_plans_load_error' => 'Impossible de charger les offres',
+			'pricing_plans_load_hint' => 'Vérifiez votre connexion et réessayez.',
+			'pricing_store_price_later' => 'La boutique affichera le prix avant le paiement.',
 			'sub_note_lightning' => 'Vous pourrez changer d\'offre ou de moyen de paiement à la fin de votre cycle de facturation en cours.',
 			'sub_note_stripe' => 'Changer de moyen de paiement nécessite la résiliation de votre abonnement actuel, puis un réabonnement à la fin du cycle de facturation en cours.',
 			'sub_payment_history' => 'Historique des paiements',
@@ -1963,13 +1977,13 @@ extension on TranslationsFr {
 			'pricing_pill_pay' => 'Payez en sats ou en fiat',
 			'pricing_pill_sovereign' => 'Identité auto-souveraine',
 			'pricing_trial_ended_title' => 'Votre essai est terminé',
-			'pricing_trial_ended_body' => 'Choisissez une offre ci-dessous pour continuer à utiliser YakiHonne. Votre contenu, vos clés et votre liste d\'abonnés sont en sécurité — ils vous attendront à votre retour.',
+			'pricing_trial_ended_body' => 'Choisissez une offre pour continuer. Votre contenu, vos clés et vos abonnés sont en sécurité.',
 			'pricing_change_user' => 'Changer d\'utilisateur',
 			'pricing_ln_discount_off' => 'Payez avec Bitcoin Lightning et obtenez 10 % de remise sur toutes les offres.',
 			'pricing_ln_discount_on' => 'Les prix en sats incluent déjà une remise Lightning de 10 %.',
 			'pricing_most_popular' => 'Le plus populaire',
 			'pricing_cta_subscribe' => 'S\'abonner',
-			'pricing_footer' => 'Résiliable à tout moment depuis les paramètres. Facturation mensuelle.',
+			'pricing_footer' => 'Résiliable à tout moment. Facturation mensuelle.',
 			'legal' => 'Mentions légales',
 			'termsOfUse' => 'Conditions d\'utilisation',
 			'privacyPolicy' => 'Politique de confidentialité',
@@ -2366,6 +2380,8 @@ extension on TranslationsFr {
 			'onboarding_done_cta' => 'Continuer',
 			'onboarding_wallet_backup' => 'Connexion du portefeuille',
 			'onboarding_wallet_backup_desc' => 'Sauvegardez cette chaîne de connexion pour utiliser votre portefeuille ailleurs. Quiconque la possède peut dépenser vos fonds.',
+			_ => null,
+		} ?? switch (path) {
 			'onboarding_wallet_backup_failed' => 'Impossible d\'enregistrer le fichier',
 			'onboarding_maybe_later' => 'Peut-être plus tard',
 			'onboarding_override_nip05' => 'Remplacer l\'adresse NIP-05 de mon profil Nostr',
@@ -2373,8 +2389,6 @@ extension on TranslationsFr {
 			'onboarding_override_both' => 'Remplacer les adresses NIP-05 et Lightning de mon profil Nostr',
 			'onboarding_override_desc' => ({required Object current}) => 'Votre profil utilise actuellement ${current}. Si vous décochez, votre profil reste inchangé — le nom est tout de même réservé sur votre compte.',
 			'onboarding_wallet_taken' => 'Ce nom est déjà pris pour un portefeuille. Essayez-en un autre.',
-			_ => null,
-		} ?? switch (path) {
 			'onboarding_claim_failed' => 'Cela n\'a pas fonctionné. Réessayez.',
 			'onboarding_wallet_uncertain' => 'Le portefeuille a peut-être déjà été créé, vous ne pouvez donc pas réessayer ici. Effacez l\'adresse Lightning pour continuer sans.',
 			'onboarding_wallet_unreadable' => 'Le portefeuille a été créé mais la réponse n\'a pas pu être lue. Réessayez.',

@@ -621,6 +621,13 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get sub_change_success => 'Mudança de plano agendada para o próximo ciclo.';
 	@override String get sub_manage_plans => 'Gerenciar planos';
 	@override String get sub_switch => 'Trocar';
+	@override String sub_switch_title({required Object plan}) => 'Trocar para ${plan}?';
+	@override String sub_switch_desc({required Object price, required Object date, required Object current}) => 'Você pagará ${price} a partir de ${date}. Até lá, você mantém ${current}.';
+	@override String sub_switch_desc_no_date({required Object price, required Object current}) => 'Você pagará ${price} a partir da próxima renovação. Até lá, você mantém ${current}.';
+	@override String get sub_switch_confirm => 'Sim, trocar';
+	@override String get pricing_plans_load_error => 'Não foi possível carregar os planos';
+	@override String get pricing_plans_load_hint => 'Verifique sua conexão e tente novamente.';
+	@override String get pricing_store_price_later => 'A loja mostrará o preço antes do pagamento.';
 	@override String get sub_note_lightning => 'Você pode fazer upgrade do seu plano ou trocar de método de pagamento quando o ciclo de cobrança atual terminar.';
 	@override String get sub_note_stripe => 'Alterar o método de pagamento exige o cancelamento da assinatura atual; basta assinar novamente quando o ciclo de cobrança atual terminar.';
 	@override String get sub_payment_history => 'Histórico de pagamentos';
@@ -725,13 +732,13 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_pill_pay => 'Pague em sats ou moeda fiduciária';
 	@override String get pricing_pill_sovereign => 'Identidade autossoberana';
 	@override String get pricing_trial_ended_title => 'Seu teste terminou';
-	@override String get pricing_trial_ended_body => 'Escolha um plano abaixo para continuar usando o YakiHonne. Seu conteúdo, chaves e lista de assinantes estão seguros — estarão aqui quando você voltar.';
+	@override String get pricing_trial_ended_body => 'Escolha um plano para continuar. Seu conteúdo, suas chaves e seus assinantes estão seguros.';
 	@override String get pricing_change_user => 'Trocar usuário';
 	@override String get pricing_ln_discount_off => 'Pague com Bitcoin Lightning e ganhe 10% de desconto em qualquer plano.';
 	@override String get pricing_ln_discount_on => 'Os preços em sats já incluem 10% de desconto Lightning.';
 	@override String get pricing_most_popular => 'Mais popular';
 	@override String get pricing_cta_subscribe => 'Assinar';
-	@override String get pricing_footer => 'Cancele quando quiser nas configurações. Cobrado mensalmente.';
+	@override String get pricing_footer => 'Cancele quando quiser. Cobrado mensalmente.';
 	@override String get legal => 'Jurídico';
 	@override String get termsOfUse => 'Termos de Uso';
 	@override String get privacyPolicy => 'Política de Privacidade';
@@ -1931,6 +1938,13 @@ extension on TranslationsPt {
 			'sub_change_success' => 'Mudança de plano agendada para o próximo ciclo.',
 			'sub_manage_plans' => 'Gerenciar planos',
 			'sub_switch' => 'Trocar',
+			'sub_switch_title' => ({required Object plan}) => 'Trocar para ${plan}?',
+			'sub_switch_desc' => ({required Object price, required Object date, required Object current}) => 'Você pagará ${price} a partir de ${date}. Até lá, você mantém ${current}.',
+			'sub_switch_desc_no_date' => ({required Object price, required Object current}) => 'Você pagará ${price} a partir da próxima renovação. Até lá, você mantém ${current}.',
+			'sub_switch_confirm' => 'Sim, trocar',
+			'pricing_plans_load_error' => 'Não foi possível carregar os planos',
+			'pricing_plans_load_hint' => 'Verifique sua conexão e tente novamente.',
+			'pricing_store_price_later' => 'A loja mostrará o preço antes do pagamento.',
 			'sub_note_lightning' => 'Você pode fazer upgrade do seu plano ou trocar de método de pagamento quando o ciclo de cobrança atual terminar.',
 			'sub_note_stripe' => 'Alterar o método de pagamento exige o cancelamento da assinatura atual; basta assinar novamente quando o ciclo de cobrança atual terminar.',
 			'sub_payment_history' => 'Histórico de pagamentos',
@@ -2035,13 +2049,13 @@ extension on TranslationsPt {
 			'pricing_pill_pay' => 'Pague em sats ou moeda fiduciária',
 			'pricing_pill_sovereign' => 'Identidade autossoberana',
 			'pricing_trial_ended_title' => 'Seu teste terminou',
-			'pricing_trial_ended_body' => 'Escolha um plano abaixo para continuar usando o YakiHonne. Seu conteúdo, chaves e lista de assinantes estão seguros — estarão aqui quando você voltar.',
+			'pricing_trial_ended_body' => 'Escolha um plano para continuar. Seu conteúdo, suas chaves e seus assinantes estão seguros.',
 			'pricing_change_user' => 'Trocar usuário',
 			'pricing_ln_discount_off' => 'Pague com Bitcoin Lightning e ganhe 10% de desconto em qualquer plano.',
 			'pricing_ln_discount_on' => 'Os preços em sats já incluem 10% de desconto Lightning.',
 			'pricing_most_popular' => 'Mais popular',
 			'pricing_cta_subscribe' => 'Assinar',
-			'pricing_footer' => 'Cancele quando quiser nas configurações. Cobrado mensalmente.',
+			'pricing_footer' => 'Cancele quando quiser. Cobrado mensalmente.',
 			'legal' => 'Jurídico',
 			'termsOfUse' => 'Termos de Uso',
 			'privacyPolicy' => 'Política de Privacidade',
@@ -2366,6 +2380,8 @@ extension on TranslationsPt {
 			'submitValidLud' => 'Envie um endereço Lightning válido',
 			'textSuccesfulyCopied' => 'O texto foi copiado com sucesso',
 			'yakiUsername' => 'Nome de usuário Yaki',
+			_ => null,
+		} ?? switch (path) {
 			'yakiNip05' => 'Yaki NIP-05',
 			'yakiNip05AlreadySet' => 'Este endereço já está definido no seu perfil Nostr.',
 			'yakiNip05ChangeName' => 'Alterar nome',
@@ -2373,8 +2389,6 @@ extension on TranslationsPt {
 			'yakiNip05ClaimAndUse' => 'Reivindicar e usar',
 			'yakiNip05Revert' => 'Reverter alterações',
 			'linkWallet' => 'Vincular carteira',
-			_ => null,
-		} ?? switch (path) {
 			'addWallet' => 'Adicionar carteira',
 			'createWallet' => 'Criar carteira',
 			'noWalletsLinked' => 'Nenhuma carteira vinculada ainda.',

@@ -621,6 +621,13 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get sub_change_success => 'กำหนดการเปลี่ยนแผนสำหรับรอบถัดไปแล้ว';
 	@override String get sub_manage_plans => 'จัดการแผน';
 	@override String get sub_switch => 'สลับ';
+	@override String sub_switch_title({required Object plan}) => 'สลับเป็น ${plan} หรือไม่?';
+	@override String sub_switch_desc({required Object price, required Object date, required Object current}) => 'คุณจะจ่าย ${price} ตั้งแต่วันที่ ${date} และยังใช้ ${current} ได้จนถึงตอนนั้น';
+	@override String sub_switch_desc_no_date({required Object price, required Object current}) => 'คุณจะจ่าย ${price} ตั้งแต่การต่ออายุครั้งถัดไป และยังใช้ ${current} ได้จนถึงตอนนั้น';
+	@override String get sub_switch_confirm => 'ใช่ สลับ';
+	@override String get pricing_plans_load_error => 'ไม่สามารถโหลดแผนได้';
+	@override String get pricing_plans_load_hint => 'ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง';
+	@override String get pricing_store_price_later => 'สโตร์จะแสดงราคาก่อนที่คุณจะชำระเงิน';
 	@override String get sub_note_lightning => 'คุณสามารถอัปเกรดแผนหรือสลับวิธีการชำระเงินได้เมื่อสิ้นสุดรอบการเรียกเก็บเงินปัจจุบัน';
 	@override String get sub_note_stripe => 'การเปลี่ยนวิธีการชำระเงินต้องยกเลิกการสมัครสมาชิกปัจจุบัน แล้วเพียงสมัครใหม่เมื่อสิ้นสุดรอบการเรียกเก็บเงินปัจจุบัน';
 	@override String get sub_payment_history => 'ประวัติการชำระเงิน';
@@ -725,13 +732,13 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override String get pricing_pill_pay => 'ชำระเป็น sats หรือเงินสกุลปกติ';
 	@override String get pricing_pill_sovereign => 'อัตลักษณ์ที่เป็นของตัวเอง';
 	@override String get pricing_trial_ended_title => 'การทดลองใช้ของคุณสิ้นสุดแล้ว';
-	@override String get pricing_trial_ended_body => 'เลือกแผนด้านล่างเพื่อใช้ YakiHonne ต่อ เนื้อหา คีย์ และรายชื่อผู้สมัครของคุณปลอดภัย — จะอยู่ตรงนี้เมื่อคุณกลับมา';
+	@override String get pricing_trial_ended_body => 'เลือกแผนเพื่อใช้งานต่อ เนื้อหา คีย์ และผู้สมัครของคุณปลอดภัย';
 	@override String get pricing_change_user => 'เปลี่ยนผู้ใช้';
 	@override String get pricing_ln_discount_off => 'ชำระด้วย Bitcoin Lightning และรับส่วนลด 10% สำหรับทุกแผน';
 	@override String get pricing_ln_discount_on => 'ราคาเป็น sats รวมส่วนลด Lightning 10% ไว้แล้ว';
 	@override String get pricing_most_popular => 'ยอดนิยมที่สุด';
 	@override String get pricing_cta_subscribe => 'สมัครสมาชิก';
-	@override String get pricing_footer => 'ยกเลิกได้ทุกเมื่อจากการตั้งค่า เรียกเก็บเงินรายเดือน';
+	@override String get pricing_footer => 'ยกเลิกได้ทุกเมื่อ เรียกเก็บเงินรายเดือน';
 	@override String get legal => 'กฎหมาย';
 	@override String get termsOfUse => 'เงื่อนไขการใช้งาน';
 	@override String get privacyPolicy => 'นโยบายความเป็นส่วนตัว';
@@ -1931,6 +1938,13 @@ extension on TranslationsTh {
 			'sub_change_success' => 'กำหนดการเปลี่ยนแผนสำหรับรอบถัดไปแล้ว',
 			'sub_manage_plans' => 'จัดการแผน',
 			'sub_switch' => 'สลับ',
+			'sub_switch_title' => ({required Object plan}) => 'สลับเป็น ${plan} หรือไม่?',
+			'sub_switch_desc' => ({required Object price, required Object date, required Object current}) => 'คุณจะจ่าย ${price} ตั้งแต่วันที่ ${date} และยังใช้ ${current} ได้จนถึงตอนนั้น',
+			'sub_switch_desc_no_date' => ({required Object price, required Object current}) => 'คุณจะจ่าย ${price} ตั้งแต่การต่ออายุครั้งถัดไป และยังใช้ ${current} ได้จนถึงตอนนั้น',
+			'sub_switch_confirm' => 'ใช่ สลับ',
+			'pricing_plans_load_error' => 'ไม่สามารถโหลดแผนได้',
+			'pricing_plans_load_hint' => 'ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง',
+			'pricing_store_price_later' => 'สโตร์จะแสดงราคาก่อนที่คุณจะชำระเงิน',
 			'sub_note_lightning' => 'คุณสามารถอัปเกรดแผนหรือสลับวิธีการชำระเงินได้เมื่อสิ้นสุดรอบการเรียกเก็บเงินปัจจุบัน',
 			'sub_note_stripe' => 'การเปลี่ยนวิธีการชำระเงินต้องยกเลิกการสมัครสมาชิกปัจจุบัน แล้วเพียงสมัครใหม่เมื่อสิ้นสุดรอบการเรียกเก็บเงินปัจจุบัน',
 			'sub_payment_history' => 'ประวัติการชำระเงิน',
@@ -2035,13 +2049,13 @@ extension on TranslationsTh {
 			'pricing_pill_pay' => 'ชำระเป็น sats หรือเงินสกุลปกติ',
 			'pricing_pill_sovereign' => 'อัตลักษณ์ที่เป็นของตัวเอง',
 			'pricing_trial_ended_title' => 'การทดลองใช้ของคุณสิ้นสุดแล้ว',
-			'pricing_trial_ended_body' => 'เลือกแผนด้านล่างเพื่อใช้ YakiHonne ต่อ เนื้อหา คีย์ และรายชื่อผู้สมัครของคุณปลอดภัย — จะอยู่ตรงนี้เมื่อคุณกลับมา',
+			'pricing_trial_ended_body' => 'เลือกแผนเพื่อใช้งานต่อ เนื้อหา คีย์ และผู้สมัครของคุณปลอดภัย',
 			'pricing_change_user' => 'เปลี่ยนผู้ใช้',
 			'pricing_ln_discount_off' => 'ชำระด้วย Bitcoin Lightning และรับส่วนลด 10% สำหรับทุกแผน',
 			'pricing_ln_discount_on' => 'ราคาเป็น sats รวมส่วนลด Lightning 10% ไว้แล้ว',
 			'pricing_most_popular' => 'ยอดนิยมที่สุด',
 			'pricing_cta_subscribe' => 'สมัครสมาชิก',
-			'pricing_footer' => 'ยกเลิกได้ทุกเมื่อจากการตั้งค่า เรียกเก็บเงินรายเดือน',
+			'pricing_footer' => 'ยกเลิกได้ทุกเมื่อ เรียกเก็บเงินรายเดือน',
 			'legal' => 'กฎหมาย',
 			'termsOfUse' => 'เงื่อนไขการใช้งาน',
 			'privacyPolicy' => 'นโยบายความเป็นส่วนตัว',
@@ -2366,6 +2380,8 @@ extension on TranslationsTh {
 			'submitValidLud' => 'ส่งที่อยู่ Lightning ที่ถูกต้อง',
 			'textSuccesfulyCopied' => 'คัดลอกข้อความเรียบร้อยแล้ว',
 			'yakiUsername' => 'ชื่อผู้ใช้ Yaki',
+			_ => null,
+		} ?? switch (path) {
 			'yakiNip05' => 'Yaki NIP-05',
 			'yakiNip05AlreadySet' => 'ที่อยู่นี้ถูกตั้งค่าไว้บนโปรไฟล์ Nostr ของคุณแล้ว',
 			'yakiNip05ChangeName' => 'เปลี่ยนชื่อ',
@@ -2373,8 +2389,6 @@ extension on TranslationsTh {
 			'yakiNip05ClaimAndUse' => 'จองและใช้งาน',
 			'yakiNip05Revert' => 'ย้อนกลับการเปลี่ยนแปลง',
 			'linkWallet' => 'เชื่อมโยงกระเป๋าเงิน',
-			_ => null,
-		} ?? switch (path) {
 			'addWallet' => 'เพิ่มกระเป๋าเงิน',
 			'createWallet' => 'สร้างกระเป๋าเงิน',
 			'noWalletsLinked' => 'ยังไม่มีกระเป๋าเงินที่เชื่อมโยง',
